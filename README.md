@@ -122,7 +122,7 @@ Os sistemas atrás do Hub, de qualquer stack, cumprem um contrato: validar o tok
 - `templates/hub-system/`: o repositório template, com o `AGENTS.md` (o contrato, para agentes de LLM e pessoas), os arquivos do contrato e o passo de pipeline. `./scripts/export-template.sh <destino>` exporta o template como um repositório git próprio.
 - `hub-dev-gateway`: o Hub local, que fica na frente do sistema em desenvolvimento.
 - `hub-conformance`: a suíte que verifica o contrato com o sistema rodando, usada no pipeline.
-- `docs/identity-token.md`, `docs/permission-model.md`, `docs/authz-api.md` e `docs/hub-menu.md`: as referências. O gateway injeta o menu do Hub nas páginas dos sistemas; `docs/hub-menu.md` diz quando e o que isso exige da página.
+- `docs/identity-token.md`, `docs/permission-model.md`, `docs/authz-api.md`, `docs/hub-menu.md` e `docs/notifications.md`: as referências. O gateway injeta o menu do Hub nas páginas dos sistemas; `docs/hub-menu.md` diz quando e o que isso exige da página.
 
 ```bash
 make tools        # bin/hub-dev-gateway e bin/hub-conformance

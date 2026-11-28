@@ -12,6 +12,7 @@ import (
 	"github.com/alanyoshida/hub_portal/internal/authz"
 	"github.com/alanyoshida/hub_portal/internal/config"
 	"github.com/alanyoshida/hub_portal/internal/identity"
+	"github.com/alanyoshida/hub_portal/internal/notify"
 )
 
 type Server struct {
@@ -20,10 +21,11 @@ type Server struct {
 	verifier *identity.Verifier
 	fga      *authz.Client
 	audit    audit.Writer
+	notes    *notify.PG
 }
 
 func New(cfg config.Admin, pool *pgxpool.Pool, verifier *identity.Verifier, fga *authz.Client) *Server {
-	return &Server{cfg: cfg, pool: pool, verifier: verifier, fga: fga, audit: audit.Postgres{}}
+	return &Server{cfg: cfg, pool: pool, verifier: verifier, fga: fga, audit: audit.Postgres{}, notes: notify.NewPG(pool)}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -31,6 +33,9 @@ func (s *Server) Handler() http.Handler {
 	authed.HandleFunc("GET /api/me", s.handleMe)
 	authed.HandleFunc("GET /api/launcher", s.handleLauncher)
 	authed.HandleFunc("GET /api/my-systems", s.handleMySystems)
+	(&notify.PersonAPI{Store: s.notes, Viewer: s.notificationViewer}).Register(authed)
+	authed.HandleFunc("GET /api/admin/notifications", s.requireAdmin(s.handleSentNotifications))
+	authed.HandleFunc("POST /api/admin/notifications", s.requireAdmin(s.handleSendNotification))
 	authed.HandleFunc("GET /api/admin/audit", s.requireAdmin(s.handleAuditQuery))
 	authed.HandleFunc("GET /api/admin/registration-keys", s.requireAdmin(s.handleListKeys))
 	authed.HandleFunc("POST /api/admin/registration-keys", s.requireAdmin(s.handleIssueKey))

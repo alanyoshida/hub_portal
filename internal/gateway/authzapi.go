@@ -5,11 +5,13 @@ import (
 	"crypto/sha256"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/alanyoshida/hub_portal/internal/authzapi"
+	"github.com/alanyoshida/hub_portal/internal/notify"
 )
 
 // authzBackend answers the authorization API's questions from the Hub's
@@ -87,11 +89,36 @@ func (g *Gateway) AuthzHandler() http.Handler {
 	if g.systems == nil {
 		return mux
 	}
+	backend := &authzBackend{pool: g.systems.pool, catalog: g.systems.catalog}
 	h := &authzapi.Handler{
 		Engine:   authzapi.Remote{Client: g.systems.fga},
-		Backend:  &authzBackend{pool: g.systems.pool, catalog: g.systems.catalog},
+		Backend:  backend,
 		Verifier: g.systems.verifier,
 	}
 	h.Register(mux)
+	mux.HandleFunc("POST "+notify.SendPath, notify.SystemSend(notify.NewPG(g.systems.pool), backend.notificationSender))
 	return mux
+}
+
+// notificationSender is the system behind a runtime credential, as the
+// sender of its notifications.
+func (b *authzBackend) notificationSender(r *http.Request) (notify.Sender, error) {
+	value, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok || value == "" {
+		return notify.Sender{}, notify.ErrUnauthorized
+	}
+	sys, err := b.SystemByCredential(r.Context(), value)
+	switch {
+	case errors.Is(err, authzapi.ErrUnknownCredential):
+		return notify.Sender{}, notify.ErrUnauthorized
+	case errors.Is(err, authzapi.ErrNotLive):
+		return notify.Sender{}, notify.ErrNotLive
+	case err != nil:
+		return notify.Sender{}, err
+	}
+	var name string
+	if err := b.pool.QueryRow(r.Context(), `SELECT name FROM systems WHERE id = $1`, sys.ID).Scan(&name); err != nil {
+		return notify.Sender{}, err
+	}
+	return notify.Sender{Kind: notify.FromSystem, ID: sys.ID, Name: name, SystemID: sys.ID, Route: sys.Route}, nil
 }

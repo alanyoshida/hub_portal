@@ -91,6 +91,9 @@ func runServe() error {
 	defer pool.Close()
 
 	srv := admin.New(cfg, pool, identity.NewVerifier(cfg.GatewayJWKSURL, nil), authz.New(cfg.OpenFGA, nil))
+	listen, stop := context.WithCancel(ctx)
+	defer stop()
+	go srv.ListenNotifications(listen)
 	return server.Run("admin", cfg.Addr, srv.Handler())
 }
 

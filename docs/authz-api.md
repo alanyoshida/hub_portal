@@ -133,6 +133,7 @@ Na dúvida, negue: se a API não responder, o sistema não deve liberar a ação
 - `docs/identity-token.md`: o token de identidade e como validá-lo.
 - `docs/permission-model.md`: o modelo de permissões e as regras por registro.
 - `docs/hub-menu.md`: o menu que o Hub injeta nas páginas do sistema.
+- `docs/notifications.md`: como o sistema envia notificações, com a mesma credencial.
 
 ## O que não é registrado
 
