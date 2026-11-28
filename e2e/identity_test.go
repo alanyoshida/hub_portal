@@ -7,23 +7,34 @@ import (
 	"testing"
 )
 
-func TestLoggedInPersonReachesAdmin(t *testing.T) {
-	b := newBrowser(t)
-	if code := b.getJSON("/api/me", nil); code != http.StatusUnauthorized {
-		t.Fatalf("sem sessão esperava 401, veio %d", code)
+func TestRealmUsersGetTheirProfiles(t *testing.T) {
+	cases := []struct {
+		user, name string
+		admin      bool
+	}{
+		{"ana.admin", "Ana Admin", true},
+		{"bruno.dono", "Bruno Dono", false},
+		{"carla.usuaria", "Carla Usuaria", false},
 	}
+	for _, c := range cases {
+		t.Run(c.user, func(t *testing.T) {
+			b := newBrowser(t)
+			if code := b.getJSON("/api/me", nil); code != http.StatusUnauthorized {
+				t.Fatalf("sem sessão esperava 401, veio %d", code)
+			}
+			b.login("/", c.user).Body.Close()
 
-	resp := b.login("/", "ana.admin")
-	resp.Body.Close()
-
-	var me struct {
-		Name string `json:"name"`
-	}
-	if code := b.getJSON("/api/me", &me); code != http.StatusOK {
-		t.Fatalf("depois do login esperava 200, veio %d", code)
-	}
-	if me.Name != "Ana Admin" {
-		t.Fatalf("o admin deveria receber a identidade da pessoa, veio %q", me.Name)
+			var me struct {
+				Name    string `json:"name"`
+				IsAdmin bool   `json:"is_admin"`
+			}
+			if code := b.getJSON("/api/me", &me); code != http.StatusOK {
+				t.Fatalf("depois do login esperava 200, veio %d", code)
+			}
+			if me.Name != c.name || me.IsAdmin != c.admin {
+				t.Fatalf("perfil = %+v, esperava nome %q e admin %v", me, c.name, c.admin)
+			}
+		})
 	}
 }
 

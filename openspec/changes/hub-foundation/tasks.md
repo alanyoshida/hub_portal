@@ -30,9 +30,9 @@
 
 ## 4. Perfis
 
-- [ ] 4.1 Derivar os perfis de admin e usuário a partir dos grupos do token e do grupo configurado, e verificar com testes o grupo padrão `hub-admins` e um nome alterado por configuração
-- [ ] 4.2 Aplicar a restrição de admin às operações de administração com resposta 403 e verificar com teste que um usuário comum é recusado e nada é alterado
-- [ ] 4.3 Implementar a consulta da própria identidade (nome, admin ou não, sistemas de que é dono) e verificar com teste para os três usuários do realm de exemplo
+- [x] 4.1 Derivar os perfis de admin e usuário a partir dos grupos do token e do grupo configurado, e verificar com testes o grupo padrão `hub-admins` e um nome alterado por configuração
+- [x] 4.2 Aplicar a restrição de admin às operações de administração com resposta 403 e verificar com teste que um usuário comum é recusado e nada é alterado
+- [x] 4.3 Implementar a consulta da própria identidade (nome, admin ou não, sistemas de que é dono) e verificar com teste para os três usuários do realm de exemplo
 
 ## 5. Auditoria
 
@@ -49,7 +49,7 @@
 
 ## 7. Registro e ciclo de vida dos sistemas
 
-- [ ] 7.1 Criar as migrações das tabelas de sistemas e de imagens, com unicidade da rota entre sistemas não recusados, e verificar que aplicam e revertem sem erro
+- [x] 7.1 Criar as migrações das tabelas de sistemas e de imagens, com unicidade da rota entre sistemas não recusados, e verificar que aplicam e revertem sem erro
 - [ ] 7.2 Implementar a API de registro autenticada por chave, criando o sistema como pendente e ligando a chave a ele, e verificar com testes o primeiro registro, a chave ausente ou desconhecida e os campos obrigatórios ausentes
 - [ ] 7.3 Validar a rota (um segmento, minúsculas, números e hífens, única, fora das reservadas) e verificar com testes os casos de formato inválido (400), rota em uso (409) e rota reservada (400)
 - [ ] 7.4 Validar o endereço interno como nome de serviço do cluster e verificar com testes a aceitação de um serviço com porta e a recusa de domínio público, IP e endereço do próprio Hub

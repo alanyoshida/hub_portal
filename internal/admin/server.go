@@ -2,6 +2,7 @@ package admin
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -32,9 +33,9 @@ func (s *Server) Handler() http.Handler {
 	return mux
 }
 
-func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
-	id, _ := identityFrom(r.Context())
-	writeJSON(w, http.StatusOK, map[string]any{"name": id.Name})
+func (s *Server) internalError(w http.ResponseWriter, what string, err error) {
+	slog.Error(what, "erro", err)
+	writeError(w, http.StatusInternalServerError, "erro_interno", "Não foi possível concluir a operação.")
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

@@ -1,53 +1,23 @@
 package admin
 
 import (
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/rand"
 	"encoding/json"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/alanyoshida/hub_portal/internal/config"
 	"github.com/alanyoshida/hub_portal/internal/identity"
 )
 
-func identityFixture(t *testing.T) (http.Handler, *identity.Signer) {
-	t.Helper()
-	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	signer, err := identity.NewSigner(key)
-	if err != nil {
-		t.Fatal(err)
-	}
-	jwks := httptest.NewServer(signer.JWKSHandler())
-	t.Cleanup(jwks.Close)
-	srv := New(config.Admin{AdminGroup: "hub-admins"}, nil, identity.NewVerifier(jwks.URL, jwks.Client()))
-	return srv.Handler(), signer
-}
-
-func callWithToken(h http.Handler, token string) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodGet, "/api/me", nil)
-	if token != "" {
-		req.Header.Set(identity.Header, token)
-	}
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-	return rec
-}
-
-var ana = identity.Claims{Subject: "sub-ana", Name: "Ana Admin", Groups: []string{"hub-admins"}}
-
 func TestAdminRequiresGatewayIdentity(t *testing.T) {
-	h, signer := identityFixture(t)
+	h := newHarness(t)
 
-	expired, _ := signer.IssueAt(ana, Audience, time.Now().Add(-2*identity.TTL))
-	otherAudience, _ := signer.Issue(ana, "cadastro-pets")
-	valid, _ := signer.Issue(ana, Audience)
+	expired, _ := h.signer.IssueAt(ana, Audience, time.Now().Add(-2*identity.TTL))
+	otherAudience, _ := h.signer.Issue(ana, "cadastro-pets")
+	valid := h.token(ana)
 	parts := strings.Split(valid, ".")
 	tampered := parts[0] + ".eyJpc3MiOiJodWIiLCJhdWQiOlsiaHViLWFkbWluIl0sInN1YiI6Im1hbGxvcnkiLCJleHAiOjk5OTk5OTk5OTl9." + parts[2]
 
@@ -59,23 +29,23 @@ func TestAdminRequiresGatewayIdentity(t *testing.T) {
 		"texto qualquer": "abc",
 	} {
 		t.Run(name, func(t *testing.T) {
-			if rec := callWithToken(h, tok); rec.Code != http.StatusUnauthorized {
-				t.Fatalf("esperava 401, veio %d", rec.Code)
+			var hdr []string
+			if tok != "" {
+				hdr = []string{identity.Header, tok}
 			}
+			h.mustCode(h.call(http.MethodGet, "/api/me", identity.Claims{}, nil, hdr...), http.StatusUnauthorized)
 		})
 	}
 
-	if rec := callWithToken(h, valid); rec.Code != http.StatusOK {
-		t.Fatalf("token válido deveria passar, veio %d: %s", rec.Code, rec.Body)
-	}
+	h.mustCode(h.call(http.MethodGet, "/api/me", identity.Claims{}, nil, identity.Header, valid), http.StatusOK)
 }
 
 func TestHealthCheckNeedsNoIdentity(t *testing.T) {
-	h, _ := identityFixture(t)
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
-	if rec.Code != http.StatusNoContent {
-		t.Fatalf("checagem de saúde deveria responder 204, veio %d", rec.Code)
+	h := newHarness(t)
+	r := h.call(http.MethodGet, "/healthz", identity.Claims{}, nil)
+	h.mustCode(r, http.StatusNoContent)
+	if len(r.Body) != 0 {
+		t.Fatalf("checagem de saúde não deve expor dados: %s", r.Body)
 	}
 }
 
@@ -109,13 +79,15 @@ func TestDocumentedExampleIsAccepted(t *testing.T) {
 		t.Fatalf("exemplo documenta validade de %ds, o gateway usa %s", ex.Exp-ex.Iat, identity.TTL)
 	}
 
-	h, signer := identityFixture(t)
-	tok, _ := signer.Issue(identity.Claims{Subject: ex.Sub, Name: ex.Name, Groups: ex.Groups}, ex.Aud[0])
-	rec := callWithToken(h, tok)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("token com o conteúdo do exemplo deveria ser aceito, veio %d", rec.Code)
+	h := newHarness(t)
+	r := h.call(http.MethodGet, "/api/me", identity.Claims{Subject: ex.Sub, Name: ex.Name, Groups: ex.Groups}, nil)
+	h.mustCode(r, http.StatusOK)
+	var me struct {
+		Name    string `json:"name"`
+		IsAdmin bool   `json:"is_admin"`
 	}
-	if !strings.Contains(rec.Body.String(), ex.Name) {
-		t.Errorf("identidade do exemplo não chegou ao serviço: %s", rec.Body)
+	r.decode(t, &me)
+	if me.Name != ex.Name || !me.IsAdmin {
+		t.Errorf("identidade do exemplo não chegou ao serviço: %s", r.Body)
 	}
 }
