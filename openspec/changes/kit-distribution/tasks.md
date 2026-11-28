@@ -14,8 +14,8 @@
 
 ## 3. Publicação
 
-- [ ] 3.1 Enviar ao `main`, acompanhar o workflow até publicar as duas imagens e verificar baixando-as do GHCR
-- [ ] 3.2 Publicar `alanyoshida/hub-system-template` marcado como template e verificar no GitHub
+- [x] 3.1 Enviar ao `main`, acompanhar o workflow até publicar as duas imagens e verificar baixando-as do GHCR
+- [x] 3.2 Publicar `alanyoshida/hub-system-template` marcado como template e verificar no GitHub
 
 ## 4. Piloto
 
