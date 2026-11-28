@@ -28,6 +28,9 @@ func (s *Server) Handler() http.Handler {
 	authed := http.NewServeMux()
 	authed.HandleFunc("GET /api/me", s.handleMe)
 	authed.HandleFunc("GET /api/admin/audit", s.requireAdmin(s.handleAuditQuery))
+	authed.HandleFunc("GET /api/admin/registration-keys", s.requireAdmin(s.handleListKeys))
+	authed.HandleFunc("POST /api/admin/registration-keys", s.requireAdmin(s.handleIssueKey))
+	authed.HandleFunc("POST /api/admin/registration-keys/{id}/revoke", s.requireAdmin(s.handleRevokeKey))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {

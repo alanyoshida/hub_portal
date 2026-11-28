@@ -38,14 +38,14 @@
 
 - [x] 5.1 Criar a migração da tabela de auditoria, que só aceita inserção, e verificar com teste que alterar ou apagar um registro falha no banco
 - [x] 5.2 Implementar a gravação do registro na mesma transação da mudança (autor, ação, item, momento, valores antes e depois) e verificar com teste que uma falha na gravação desfaz a mudança
-- [ ] 5.3 Garantir que valores de chaves e tokens nunca entram nos registros e verificar com teste na emissão de chave
+- [x] 5.3 Garantir que valores de chaves e tokens nunca entram nos registros e verificar com teste na emissão de chave
 - [x] 5.4 Implementar a consulta da auditoria para admins, da mais recente para a mais antiga, com filtros por sistema, autor e período, e verificar com testes os filtros e a recusa 403 para quem não é admin
 
 ## 6. Chaves de registro
 
-- [ ] 6.1 Criar a migração da tabela de chaves de registro, guardando apenas o hash, e verificar que ela aplica e reverte sem erro
-- [ ] 6.2 Implementar a emissão de chave pelo admin, com o valor exibido uma única vez, e verificar com teste que consultas posteriores não devolvem o valor e que a emissão gera registro de auditoria
-- [ ] 6.3 Implementar a listagem e a revogação de chaves e verificar com teste que uma chave revogada é recusada com 401 e que o sistema ligado a ela não muda de estado
+- [x] 6.1 Criar a migração da tabela de chaves de registro, guardando apenas o hash, e verificar que ela aplica e reverte sem erro
+- [x] 6.2 Implementar a emissão de chave pelo admin, com o valor exibido uma única vez, e verificar com teste que consultas posteriores não devolvem o valor e que a emissão gera registro de auditoria
+- [x] 6.3 Implementar a listagem e a revogação de chaves e verificar com teste que uma chave revogada é recusada com 401 e que o sistema ligado a ela não muda de estado
 
 ## 7. Registro e ciclo de vida dos sistemas
 
