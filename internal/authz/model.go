@@ -1,6 +1,7 @@
 package authz
 
 import (
+	"context"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 
 	openfgav1 "github.com/openfga/api/proto/openfga/v1"
 	"github.com/openfga/language/pkg/go/transformer"
+	"github.com/openfga/openfga/pkg/typesystem"
 )
 
 //go:embed hub.fga
@@ -35,16 +37,18 @@ func (e *ModelError) Error() string {
 
 var (
 	typeLine       = regexp.MustCompile(`^\s*(extend\s+)?type\s+([A-Za-z0-9_-]+)`)
+	defineLine     = regexp.MustCompile(`^\s*define\s+([A-Za-z0-9_-]+)\s*:`)
+	conditionLine  = regexp.MustCompile(`^\s*condition\s+`)
 	defineAccess   = regexp.MustCompile(`^\s*define\s+access\s*:`)
 	permissionName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
 	errLine        = regexp.MustCompile(`line=(\d+)`)
 )
 
 // Compile joins the Hub base module with a system's module and checks the
-// rules of this stage: the system module only extends type system, and each of
-// its relations is a permission granted to roles. An empty module yields the
-// base model, with access as the only relation. It returns the model and the
-// sorted permission names.
+// rules: the module extends type system with permissions granted to roles, and
+// may declare types of its own for record-level rules, which never reach role
+// or system. An empty module yields the base model, with access as the only
+// relation. It returns the model and the sorted permission names.
 func Compile(module string) (*openfgav1.AuthorizationModel, []string, error) {
 	files := []transformer.ModuleFile{{Name: "hub.fga", Contents: baseModule}}
 	if strings.TrimSpace(module) != "" {
@@ -57,29 +61,124 @@ func Compile(module string) (*openfgav1.AuthorizationModel, []string, error) {
 	if err != nil {
 		return nil, nil, moduleError(err)
 	}
-	perms, err := permissions(model)
+	lines := indexLines(module)
+	perms, err := permissions(model, lines)
 	if err != nil {
 		return nil, nil, err
+	}
+	if err := checkOwnTypes(model, lines); err != nil {
+		return nil, nil, err
+	}
+	if _, err := typesystem.NewAndValidate(context.Background(), model); err != nil {
+		return nil, nil, &ModelError{Msg: "modelo inválido: " + err.Error()}
 	}
 	return model, perms, nil
 }
 
-// precheck gives clear messages for what this stage does not accept, before
-// the generic transformer errors would.
+// OwnTypes lists the types a system declared for record-level rules, sorted.
+func OwnTypes(model *openfgav1.AuthorizationModel) []string {
+	var out []string
+	for _, td := range model.GetTypeDefinitions() {
+		if _, base := baseRelations[td.GetType()]; !base {
+			out = append(out, td.GetType())
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// IsHubType says whether a type belongs to the Hub's base module.
+func IsHubType(t string) bool {
+	_, ok := baseRelations[t]
+	return ok
+}
+
+// precheck gives clear messages for what is never accepted, before the
+// generic transformer errors would.
 func precheck(module string) error {
 	for i, line := range strings.Split(module, "\n") {
 		if m := typeLine.FindStringSubmatch(line); m != nil {
 			switch t := m[2]; {
 			case t == "user" || t == "group" || t == "role":
 				return &ModelError{Line: i + 1, Msg: fmt.Sprintf("o tipo %s é reservado ao Hub", t)}
-			case t != "system":
-				return &ModelError{Line: i + 1, Msg: fmt.Sprintf("o tipo %s não é aceito: regras por registro ainda não são suportadas, declare só permissões em extend type system", t)}
-			case m[1] == "":
+			case t == "system" && m[1] == "":
 				return &ModelError{Line: i + 1, Msg: "use extend type system: o tipo system é declarado pelo Hub"}
+			case t != "system" && m[1] != "":
+				return &ModelError{Line: i + 1, Msg: fmt.Sprintf("declare o tipo %s com type %s: só o tipo system é estendido", t, t)}
+			case t != "system" && !permissionName.MatchString(t):
+				return &ModelError{Line: i + 1, Msg: fmt.Sprintf("o tipo %q deve usar letras minúsculas, números e sublinhado, começando por letra", t)}
 			}
 		}
 		if defineAccess.MatchString(line) {
 			return &ModelError{Line: i + 1, Msg: "a relação access é reservada ao Hub"}
+		}
+		if conditionLine.MatchString(line) {
+			return &ModelError{Line: i + 1, Msg: "condições não são aceitas nos modelos dos sistemas"}
+		}
+	}
+	return nil
+}
+
+// moduleLines maps "type" and "type#relation" to their 1-based line in the
+// system's module, so later checks can point at the line.
+type moduleLines map[string]int
+
+func indexLines(module string) moduleLines {
+	lines := moduleLines{}
+	current := ""
+	for i, line := range strings.Split(module, "\n") {
+		if m := typeLine.FindStringSubmatch(line); m != nil {
+			current = m[2]
+			lines[current] = i + 1
+			continue
+		}
+		if m := defineLine.FindStringSubmatch(line); m != nil && current != "" {
+			lines[current+"#"+m[1]] = i + 1
+		}
+	}
+	return lines
+}
+
+func (l moduleLines) err(typ, rel, msg string) *ModelError {
+	key := typ
+	if rel != "" {
+		key += "#" + rel
+	}
+	return &ModelError{Line: l[key], Msg: msg}
+}
+
+// checkOwnTypes enforces what record-level types may reference: people,
+// members of groups and the system's own types, never role or system.
+func checkOwnTypes(model *openfgav1.AuthorizationModel, lines moduleLines) error {
+	own := map[string]bool{}
+	for _, t := range OwnTypes(model) {
+		own[t] = true
+	}
+	for _, td := range model.GetTypeDefinitions() {
+		typ := td.GetType()
+		if !own[typ] {
+			continue
+		}
+		for name := range td.GetRelations() {
+			if !permissionName.MatchString(name) {
+				return lines.err(typ, name, fmt.Sprintf("a relação %s#%s deve usar letras minúsculas, números e sublinhado, começando por letra", typ, name))
+			}
+			for _, ref := range td.GetMetadata().GetRelations()[name].GetDirectlyRelatedUserTypes() {
+				where := fmt.Sprintf("a relação %s#%s", typ, name)
+				switch {
+				case ref.GetCondition() != "":
+					return lines.err(typ, name, where+" não pode usar condições")
+				case ref.GetWildcard() != nil:
+					return lines.err(typ, name, where+" não pode usar curinga (:*)")
+				case ref.GetType() == "role" || ref.GetType() == "system":
+					return lines.err(typ, name, fmt.Sprintf("%s não pode referir %s: roles e acesso ao sistema são do Hub", where, ref.GetType()))
+				case ref.GetType() == "user" && ref.GetRelation() == "":
+				case ref.GetType() == "group" && ref.GetRelation() == "member":
+				case own[ref.GetType()]:
+				default:
+					return lines.err(typ, name, fmt.Sprintf("%s só aceita user, group#member e tipos do próprio sistema", where))
+				}
+			}
 		}
 	}
 	return nil
@@ -118,12 +217,12 @@ var baseRelations = map[string][]string{
 	"system": {AccessRelation},
 }
 
-func permissions(model *openfgav1.AuthorizationModel) ([]string, error) {
+func permissions(model *openfgav1.AuthorizationModel, lines moduleLines) ([]string, error) {
 	var perms []string
 	for _, td := range model.GetTypeDefinitions() {
 		want, known := baseRelations[td.GetType()]
 		if !known {
-			return nil, &ModelError{Msg: fmt.Sprintf("o tipo %s não é aceito nesta etapa", td.GetType())}
+			continue
 		}
 		if td.GetType() != "system" {
 			if len(td.GetRelations()) != len(want) {
@@ -136,14 +235,14 @@ func permissions(model *openfgav1.AuthorizationModel) ([]string, error) {
 				continue
 			}
 			if !permissionName.MatchString(name) {
-				return nil, &ModelError{Msg: fmt.Sprintf("a permissão %q deve usar letras minúsculas, números e sublinhado, começando por letra", name)}
+				return nil, lines.err("system", name, fmt.Sprintf("a permissão %q deve usar letras minúsculas, números e sublinhado, começando por letra", name))
 			}
 			if _, direct := rewrite.GetUserset().(*openfgav1.Userset_This); !direct {
-				return nil, &ModelError{Msg: fmt.Sprintf("a permissão %s deve ser atribuída diretamente: define %s: [role#assignee]", name, name)}
+				return nil, lines.err("system", name, fmt.Sprintf("a permissão %s deve ser atribuída diretamente: define %s: [role#assignee]", name, name))
 			}
 			refs := td.GetMetadata().GetRelations()[name].GetDirectlyRelatedUserTypes()
 			if len(refs) != 1 || refs[0].GetType() != "role" || refs[0].GetRelation() != "assignee" || refs[0].GetCondition() != "" {
-				return nil, &ModelError{Msg: fmt.Sprintf("a permissão %s só pode ser atribuída a role#assignee", name)}
+				return nil, lines.err("system", name, fmt.Sprintf("a permissão %s só pode ser atribuída a role#assignee", name))
 			}
 			perms = append(perms, name)
 		}

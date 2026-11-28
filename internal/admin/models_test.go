@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/alanyoshida/hub_portal/internal/authz"
@@ -107,7 +108,7 @@ func TestPublishModelRefusesInvalidModule(t *testing.T) {
 	if body.Error != "modelo_invalido" || body.Linha != 5 {
 		t.Fatalf("resposta = %s", r.Body)
 	}
-	h.mustCode(h.publish(k.Value, "module x\n\ntype pet\n  relations\n    define dono: [user]\n"), http.StatusBadRequest)
+	h.mustCode(h.publish(k.Value, "module x\n\ntype pet\n  relations\n    define dono: [role#assignee]\n"), http.StatusBadRequest)
 	if n := h.count(`SELECT count(*) FROM permission_models`); n != 0 {
 		t.Fatal("modelos inválidos não podem ser guardados")
 	}
@@ -191,6 +192,65 @@ func TestRemovedPermissionLeavesRoles(t *testing.T) {
 	}
 	if got := h.checkRelations(sys.ID, sys.Route, "veterinarios", "pets_ler", "access"); !got["pets_ler"] || !got["access"] {
 		t.Fatalf("as demais permissões continuam: %v", got)
+	}
+}
+
+const petsClinicModule = `module cadastro-pets
+
+extend type system
+  relations
+    define pets_ler: [role#assignee]
+    define pets_criar: [role#assignee]
+    define pets_excluir: [role#assignee]
+
+type clinic
+  relations
+    define member: [user, group#member]
+
+type pet
+  relations
+    define clinic: [clinic]
+    define editor: member from clinic
+`
+
+// TestPublishModelWithRecordTypes: own types reach the store, while the
+// general permissions stay the relations of system only.
+func TestPublishModelWithRecordTypes(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	k, sys := h.registerPets()
+	h.mustCode(h.approve(sys.ID, "time-pets"), http.StatusOK)
+
+	r := h.publish(k.Value, petsClinicModule)
+	h.mustCode(r, http.StatusOK)
+	var res publishResult
+	r.decode(t, &res)
+	if !slices.Equal(res.Permissions, []string{"pets_criar", "pets_excluir", "pets_ler"}) {
+		t.Fatalf("permissões gerais = %v", res.Permissions)
+	}
+	var v permissionsView
+	h.call(http.MethodGet, "/api/systems/"+sys.ID+"/permissions", ana, nil).decode(t, &v)
+	if len(v.Permissions) != 3 {
+		t.Fatalf("a consulta só mostra permissões gerais: %+v", v)
+	}
+
+	store := h.storeOf(sys.ID)
+	if err := h.fga.Write(ctx, store, []authz.Tuple{
+		{User: "group:veterinarios#member", Relation: "member", Object: "clinic:centro"},
+		{User: "clinic:centro", Relation: "clinic", Object: "pet:7"},
+	}, nil); err != nil {
+		t.Fatal(err)
+	}
+	got, err := h.fga.BatchCheck(ctx, store, authz.User("sub-x"), "pet:7", []string{"editor"}, []authz.Tuple{authz.Membership("sub-x", "veterinarios")})
+	if err != nil || !got["editor"] {
+		t.Fatalf("membro da clínica deveria editar o pet: %v %v", got, err)
+	}
+
+	// Dropping a general permission still works with own types around.
+	h.mustCode(h.publish(k.Value, strings.Replace(petsClinicModule, "    define pets_excluir: [role#assignee]\n", "", 1)), http.StatusOK)
+	h.call(http.MethodGet, "/api/systems/"+sys.ID+"/permissions", ana, nil).decode(t, &v)
+	if len(v.Permissions) != 2 || v.Version != 2 {
+		t.Fatalf("depois de retirar pets_excluir: %+v", v)
 	}
 }
 

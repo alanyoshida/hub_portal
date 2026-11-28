@@ -2,10 +2,10 @@
 
 ## 1. Modelo com regras por registro
 
-- [ ] 1.1 Ampliar `Compile` para aceitar tipos próprios (nomes válidos, nada de `user`/`group`/`role`/`system`, tipos diretos `user`, `group#member` e tipos do módulo, sem condições, curingas, `role` nem `system`), mantendo `system` só com `[role#assignee]`, e verificar com testes de aceitação do modelo da clínica e de cada recusa com a relação indicada
-- [ ] 1.2 Garantir que as permissões gerais continuam sendo só as relações de `system` (publicação, retirada de permissões, consulta) e verificar com teste de publicação de um modelo com tipos próprios
-- [ ] 1.3 Restringir a reconstrução do espelho às tuplas de objetos `role` e `system`, e verificar com teste que uma tupla `pet`/`clinic` sobrevive à reconstrução enquanto tuplas estranhas de `role` são apagadas
-- [ ] 1.4 Documentar regras por registro em `docs/permission-model.md` (tipos próprios, o que é recusado, limpeza de dados de tipos removidos) e verificar com o teste de exemplos do documento
+- [x] 1.1 Ampliar `Compile` para aceitar tipos próprios (nomes válidos, nada de `user`/`group`/`role`/`system`, tipos diretos `user`, `group#member` e tipos do módulo, sem condições, curingas, `role` nem `system`), mantendo `system` só com `[role#assignee]`, e verificar com testes de aceitação do modelo da clínica e de cada recusa com a relação indicada
+- [x] 1.2 Garantir que as permissões gerais continuam sendo só as relações de `system` (publicação, retirada de permissões, consulta) e verificar com teste de publicação de um modelo com tipos próprios
+- [x] 1.3 Restringir a reconstrução do espelho às tuplas de objetos `role` e `system`, e verificar com teste que uma tupla `pet`/`clinic` sobrevive à reconstrução enquanto tuplas estranhas de `role` são apagadas
+- [x] 1.4 Documentar regras por registro em `docs/permission-model.md` (tipos próprios, o que é recusado, limpeza de dados de tipos removidos) e verificar com o teste de exemplos do documento
 
 ## 2. Credenciais de execução
 

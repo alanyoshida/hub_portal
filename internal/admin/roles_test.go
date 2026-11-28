@@ -223,3 +223,41 @@ func TestAccessChangesAreAudited(t *testing.T) {
 		t.Fatalf("auditoria = %v\nesperava %v", got, want)
 	}
 }
+
+// TestSyncKeepsSystemTuples: the rebuild only manages role and system tuples;
+// what the system wrote on its own types survives.
+func TestSyncKeepsSystemTuples(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	k, sys := h.registerPets()
+	h.mustCode(h.publish(k.Value, petsClinicModule), http.StatusOK)
+	h.mustCode(h.approve(sys.ID, "time-pets"), http.StatusOK)
+	op := h.createRole(bruno, sys.ID, "Operador")
+
+	store := h.storeOf(sys.ID)
+	own := []authz.Tuple{
+		{User: "clinic:centro", Relation: "clinic", Object: "pet:7"},
+		{User: "group:veterinarios#member", Relation: "member", Object: "clinic:centro"},
+	}
+	stray := authz.RoleGrant("intrusos", op.ID)
+	if err := h.fga.Write(ctx, store, append([]authz.Tuple{stray}, own...), nil); err != nil {
+		t.Fatal(err)
+	}
+
+	r := h.call(http.MethodPost, "/api/admin/systems/"+sys.ID+"/authz-sync", ana, nil)
+	h.mustCode(r, http.StatusOK)
+	var res syncResult
+	r.decode(t, &res)
+	if res.Removed != 1 {
+		t.Fatalf("só a concessão estranha deveria sair: %+v", res)
+	}
+	tuples, _ := h.fga.Read(ctx, store)
+	if slices.Contains(tuples, stray) {
+		t.Fatal("a concessão estranha deveria ter sido apagada")
+	}
+	for _, tp := range own {
+		if !slices.Contains(tuples, tp) {
+			t.Fatalf("a relação do sistema %v deveria continuar: %v", tp, tuples)
+		}
+	}
+}

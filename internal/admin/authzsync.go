@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -18,8 +19,10 @@ type syncResult struct {
 }
 
 // syncStore makes the system's OpenFGA store match the Hub's tables, which are
-// the source of truth: it rewrites the current model, adds missing tuples and
-// deletes tuples the Hub does not know.
+// the source of truth for roles, permissions and grants: it rewrites the
+// current model, adds missing tuples and deletes role and system tuples the Hub
+// does not know. Tuples on the system's own types are the system's data and
+// are left alone.
 func (s *Server) syncStore(ctx context.Context, actor audit.Actor, systemID string) (syncResult, error) {
 	var res syncResult
 	err := s.changeFGA(ctx, func(tx pgx.Tx, u *undo) (audit.Entry, error) {
@@ -55,6 +58,9 @@ func (s *Server) syncStore(ctx context.Context, actor audit.Actor, systemID stri
 		var writes, deletes []authz.Tuple
 		seen := map[authz.Tuple]bool{}
 		for _, t := range have {
+			if !hubOwned(t) {
+				continue
+			}
 			seen[t] = true
 			if !want[t] {
 				deletes = append(deletes, t)
@@ -75,6 +81,13 @@ func (s *Server) syncStore(ctx context.Context, actor audit.Actor, systemID stri
 		}, nil
 	})
 	return res, err
+}
+
+// hubOwned says whether the Hub manages the tuple: its object is a role or the
+// system itself.
+func hubOwned(t authz.Tuple) bool {
+	typ, _, _ := strings.Cut(t.Object, ":")
+	return typ == "role" || typ == "system"
 }
 
 func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
