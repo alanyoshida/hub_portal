@@ -2,9 +2,9 @@
 
 ## 1. Injeção
 
-- [ ] 1.1 Criar `internal/hubmenu` com o injetor em streaming (após `<head>`, nunca `<header>`; senão antes de `</body>`; senão no fim; tags partidas entre pedaços; maiúsculas) e a descompressão gzip, e verificar com testes de cada caso e de pedaços de 1 byte
-- [ ] 1.2 Implementar `Rewrite` (condições do pedido e da resposta, `Content-Length` removido, `ETag` fraco, outras codificações intactas) e verificar com testes de navegação, `fetch`, `iframe`, `HEAD`, JSON, `HX-Request` e brotli
-- [ ] 1.3 Servir `/_hub/menu.js` embutido, com `ETag` e `Cache-Control: no-cache`, e verificar com teste de 200 e 304
+- [x] 1.1 Criar `internal/hubmenu` com o injetor em streaming (após `<head>`, nunca `<header>`; senão antes de `</body>`; senão no fim; tags partidas entre pedaços; maiúsculas) e a descompressão gzip, e verificar com testes de cada caso e de pedaços de 1 byte
+- [x] 1.2 Implementar `Rewrite` (condições do pedido e da resposta, `Content-Length` removido, `ETag` fraco, outras codificações intactas) e verificar com testes de navegação, `fetch`, `iframe`, `HEAD`, JSON, `HX-Request` e brotli
+- [x] 1.3 Servir `/_hub/menu.js` embutido, com `ETag` e `Cache-Control: no-cache`, e verificar com teste de 200 e 304
 
 ## 2. Gateway
 
