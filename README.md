@@ -104,10 +104,10 @@ Para subir tudo num cluster [kind](https://kind.sigs.k8s.io/) próprio, chamado 
 make kind-up
 ```
 
-O Hub fica em `http://localhost:18300` e o Keycloak em `http://localhost:18280`, por port-forward, até você encerrar com Ctrl+C. Para conferir que o admin só é alcançável pelo gateway e que uma sessão criada numa réplica vale na outra, com o cluster no ar:
+O Hub fica em `http://localhost:18300` e o Keycloak em `http://localhost:18280`, por port-forward, até você encerrar com Ctrl+C. O sistema de exemplo (`examples/cadastro-pets`) é implantado com `make kind-example`. Para conferir que o admin e o exemplo só são alcançáveis pelo gateway, que uma sessão criada numa réplica vale na outra e que o exemplo funciona de ponta a ponta pelo Hub, com o cluster no ar:
 
 ```bash
-./scripts/kind-replicas-check.sh
+./scripts/kind-check.sh
 ```
 
 Para remover o cluster, use `make kind-down`.

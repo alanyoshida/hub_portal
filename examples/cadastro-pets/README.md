@@ -47,7 +47,7 @@ A imagem é construída a partir da raiz do repositório, porque o exemplo usa a
 docker build -f examples/cadastro-pets/Dockerfile -t cadastro-pets:dev .
 ```
 
-`deploy/k8s.yaml` cria o namespace `pets`, o Deployment, o Service e uma NetworkPolicy que só aceita conexões do gateway do Hub. Com o cluster local no ar (`make kind-up`), `make kind-example` constrói a imagem, carrega no cluster e aplica os manifests.
+`deploy/k8s.yaml` cria o namespace `pets`, o Deployment, o Service e uma NetworkPolicy que só aceita conexões do gateway do Hub. Com o cluster local no ar (`make kind-up`), `make kind-example` constrói a imagem, carrega no cluster e aplica os manifests, e `./scripts/kind-check.sh` roda o pipeline do exemplo contra o Hub do cluster e testa o caminho completo.
 
 ## Configuração
 

@@ -43,7 +43,7 @@ if ! k -n hub get secret hub-signing-key >/dev/null 2>&1; then
 fi
 
 k apply -k deploy/k8s/dev
-k -n hub-deps rollout status deploy/postgres deploy/keycloak --timeout=300s
+k -n hub-deps rollout status deploy/postgres deploy/keycloak deploy/openfga --timeout=300s
 k -n hub rollout restart deploy/hub-admin deploy/hub-gateway
 k -n hub rollout status deploy/hub-admin deploy/hub-gateway --timeout=300s
 
