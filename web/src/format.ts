@@ -28,6 +28,7 @@ export const actionLabel: Record<string, string> = {
   conceder_role: "Concedeu role",
   retirar_role: "Retirou role",
   reconstruir_espelho: "Reconstruiu o espelho de autorização",
+  enviar_notificacao: "Enviou notificação",
   entrar: "Entrou no sistema",
   acesso_recusado: "Teve o acesso recusado",
 };
@@ -52,6 +53,10 @@ export const fieldLabel: Record<string, string> = {
   groups: "grupos",
   added: "tuplas criadas",
   removed: "tuplas apagadas",
+  title: "título",
+  audience: "público",
+  urgent: "urgente",
+  link: "link",
 };
 
 const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });

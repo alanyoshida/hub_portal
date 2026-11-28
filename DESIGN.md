@@ -342,6 +342,12 @@ O Hub entra na página de cada sistema como um selo pequeno e um painel, dentro 
 - **Urgente:** cartão em papel alto com fio carbono de 2px junto ao ícone, com o carimbo "Urgente" (vermelho, fio duplo, -4deg), título 17px 700, texto, remetente, o botão primário pequeno "Entendi" e o link "Abrir". Entra com a pressão do carimbo (420ms) e não tira o foco; fica numa região de alerta para leitores de tela.
 - **Movimento:** o painel aparece em 160ms, subindo ou descendo 6px na direção do ícone; sem movimento com movimento reduzido.
 
+### Notificações nas telas do Hub
+- **Barra superior:** "Notificações" fica junto da pessoa, com o mesmo contador carbono do menu dos sistemas; o item atual segue a regra da navegação (azul com sublinhado de 3px).
+- **Faixa de urgente:** no topo do conteúdo de qualquer tela, papel alto com fio carbono de 2px, o carimbo "Urgente" em vermelho, título de 19px, texto, remetente e momento, e as ações "Entendi" (primário pequeno) e "Abrir" (fantasma pequeno). Fica numa região de alerta e some ao confirmar.
+- **Página de notificações:** lista sob um fio carbono, com fio claro entre os itens; título em 700 quando não lida, texto em grafite, linha de dados com "Urgente" em vermelho de carimbo, "Nova" em carbono, remetente e data em mono. Ações à direita: "Abrir" (fantasma) e "Marcar como lida" (discreto).
+- **Envio pelo admin:** formulário de até 640px com título, texto, link, público em botões de opção e "Urgente" como caixa de seleção com a consequência escrita ao lado; abaixo, a tabela das enviadas com quantas pessoas leram.
+
 ### Avisos e estados vazios
 Aviso padrão em papel alto com fio forte; o aviso de confirmação usa fio violeta (registra uma decisão); o aviso de erro usa véu vermelho, fio vermelho e texto vermelho escuro, e recebe foco ao aparecer. O estado vazio é texto puro: título de 19px e uma frase em grafite, até 60ch, com 48px de respiro vertical.
 

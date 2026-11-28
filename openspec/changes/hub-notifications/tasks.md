@@ -24,9 +24,9 @@
 
 ## 4. Telas do Hub
 
-- [ ] 4.1 Acrescentar à barra superior o item Notificações com o contador ao vivo e a página `/notificacoes`, e verificar com `npm run build` e no navegador
-- [ ] 4.2 Mostrar a faixa de urgente no topo das telas do Hub com "Entendi", e verificar no navegador
-- [ ] 4.3 Criar a tela `/admin/notificacoes` (enviar para todos ou grupos, link, urgente; lista das enviadas), registrar o rótulo da ação na auditoria, e verificar no navegador enviando uma notificação
+- [x] 4.1 Acrescentar à barra superior o item Notificações com o contador ao vivo e a página `/notificacoes`, e verificar com `npm run build` e no navegador
+- [x] 4.2 Mostrar a faixa de urgente no topo das telas do Hub com "Entendi", e verificar no navegador
+- [x] 4.3 Criar a tela `/admin/notificacoes` (enviar para todos ou grupos, link, urgente; lista das enviadas), registrar o rótulo da ação na auditoria, e verificar no navegador enviando uma notificação
 
 ## 5. Kit e exemplo
 

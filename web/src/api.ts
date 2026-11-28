@@ -149,3 +149,37 @@ export function readFileAsBase64(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
+export interface HubNotification {
+  id: number;
+  created_at: string;
+  sender_kind: "admin" | "system";
+  sender_name: string;
+  system_id?: string;
+  title: string;
+  body: string;
+  link: string;
+  urgent: boolean;
+  audience: "all" | "groups" | "people" | "users";
+  groups?: string[];
+  read: boolean;
+}
+
+export interface NotificationState {
+  unread: number;
+  recent: HubNotification[];
+  urgent: HubNotification[];
+}
+
+export interface SentNotification {
+  id: number;
+  created_at: string;
+  sender_name: string;
+  title: string;
+  body: string;
+  link: string;
+  urgent: boolean;
+  audience: "all" | "groups";
+  groups: string[] | null;
+  reads: number;
+}

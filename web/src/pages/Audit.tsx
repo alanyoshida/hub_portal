@@ -202,6 +202,10 @@ function target(e: AuditEntry, names: Map<string, System>) {
     const name = (e.after?.name ?? e.before?.name) as string | undefined;
     return <>Chave {name}</>;
   }
+  if (e.target_kind === "notificacao") {
+    const title = (e.after?.title ?? e.before?.title) as string | undefined;
+    return <>Notificação “{title}”</>;
+  }
   if (e.target_kind === "credencial") {
     const name = (e.after?.name ?? e.before?.name) as string | undefined;
     const s = e.system_id ? names.get(e.system_id) : undefined;

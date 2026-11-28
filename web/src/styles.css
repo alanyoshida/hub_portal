@@ -1040,7 +1040,197 @@ textarea::placeholder {
   padding: calc(var(--u) * 4) 0;
 }
 
+
+/* Notifications */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.notes-link {
+  display: flex;
+  align-items: center;
+  gap: var(--u);
+  align-self: stretch;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+  padding-top: 3px;
+}
+
+.notes-link:hover {
+  color: var(--pen);
+}
+
+.notes-link[aria-current="page"] {
+  color: var(--pen);
+  border-bottom-color: var(--pen);
+}
+
+.count {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--paper-raised);
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.urgent-banner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: calc(var(--u) * 3);
+  max-width: 1040px;
+  padding: calc(var(--u) * 2) calc(var(--u) * 3);
+  margin-bottom: calc(var(--u) * 4);
+  background: var(--paper-raised);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+}
+
+.urgent-banner .stamp {
+  margin-top: 2px;
+}
+
+.urgent-text h2 {
+  font-size: 19px;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.urgent-text p {
+  margin-top: calc(var(--u) / 2);
+  max-width: 70ch;
+  white-space: pre-line;
+}
+
+.urgent-actions {
+  display: flex;
+  gap: var(--u);
+}
+
+.notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 1040px;
+  border-top: 1px solid var(--ink);
+}
+
+.note {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 2) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.note-title {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.note.unread .note-title {
+  font-weight: 700;
+}
+
+.note-body {
+  margin-top: calc(var(--u) / 2);
+  max-width: 70ch;
+  color: var(--ink-2);
+  white-space: pre-line;
+}
+
+.note-meta {
+  margin-top: calc(var(--u) / 2);
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.note-new {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.note-urgent {
+  font-weight: 700;
+  color: var(--stamp-red);
+}
+
+.sys .note-urgent,
+.sent-body {
+  display: block;
+  margin-top: 2px;
+}
+
+.note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--u);
+  flex: none;
+}
+
+.send-form {
+  max-width: 640px;
+  display: grid;
+  gap: calc(var(--u) * 2);
+}
+
+.send-form .form-actions {
+  margin-top: 0;
+}
+
+.choice {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--u);
+}
+
+.choice legend {
+  margin-bottom: var(--u);
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.choice label,
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--u);
+  min-height: 24px;
+}
+
+.check {
+  font-weight: 600;
+}
+
 @media (max-width: 900px) {
+  .page-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
   :root {
     --page-x: calc(var(--u) * 2);
   }
@@ -1121,5 +1311,15 @@ textarea::placeholder {
   .receipt .stamp {
     position: static;
     margin-bottom: var(--u);
+  }
+  .urgent-banner {
+    grid-template-columns: 1fr;
+    gap: calc(var(--u) * 2);
+  }
+  .note {
+    flex-direction: column;
+  }
+  .note-actions {
+    justify-content: flex-start;
   }
 }
