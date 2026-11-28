@@ -13,12 +13,17 @@ O contrato com o Hub está em [AGENTS.md](AGENTS.md): validação do token, perm
 
 ## Ferramentas
 
-`hub-dev-gateway` (o Hub local) e `hub-conformance` (a suíte) vêm do repositório do Hub, como binários (`make tools` lá) ou imagens. Se não estiverem no `PATH`, aponte para elas:
+`hub-dev-gateway` (o Hub local) e `hub-conformance` (a suíte) vêm do [repositório do Hub](https://github.com/alanyoshida/hub_portal). O `Makefile` usa o que estiver no `PATH` e, na falta, as imagens publicadas no GitHub Container Registry, com Docker. Para instalar:
 
 ```bash
-make dev HUB_DEV_GATEWAY=/caminho/hub-dev-gateway
-make conformance HUB_CONFORMANCE=/caminho/hub-conformance
+go install github.com/alanyoshida/hub_portal/cmd/hub-dev-gateway@main
 ```
+
+```bash
+go install github.com/alanyoshida/hub_portal/cmd/hub-conformance@main
+```
+
+`HUB_TOOLS_VERSION` escolhe a versão das imagens (padrão `main`; use uma tag do Hub, como `v1.0.0`, para fixar). As imagens rodam com `--network host`, para alcançar o sistema em `localhost`.
 
 Os testes do modelo usam Docker (`openfga/cli`).
 
@@ -28,6 +33,8 @@ Os testes do modelo usam Docker (`openfga/cli`).
 | `make dev` | Sobe o Hub local em `http://localhost:18400` |
 | `make conformance` | Verifica o contrato com o sistema rodando |
 | `make pipeline` | Passo de pipeline completo |
+
+A documentação do Hub para os times está em [docs/](https://github.com/alanyoshida/hub_portal/tree/main/docs).
 
 ## Pipeline
 

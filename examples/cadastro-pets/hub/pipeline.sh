@@ -11,8 +11,9 @@
 # register and publish need HUB_URL and HUB_REGISTRATION_KEY, the key a Hub
 # admin issued for this system. HUB_INTERNAL_ADDRESS overrides the address in
 # registration.json. conformance needs the system running with the variables
-# hub-conformance prints in its help, and hub-conformance in PATH (or
-# HUB_CONFORMANCE pointing to it).
+# hub-conformance prints in its help; it uses HUB_CONFORMANCE, or
+# hub-conformance from PATH, or else the published image
+# (${HUB_TOOLS_IMAGES-ghcr.io/alanyoshida/}hub-conformance:${HUB_TOOLS_VERSION:-main}).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -23,12 +24,17 @@ model_test() {
 
 conformance() {
   echo "== conformidade com o Hub"
-  local bin="${HUB_CONFORMANCE:-hub-conformance}"
-  if ! command -v "$bin" >/dev/null; then
-    echo "hub-conformance não encontrado: instale-o ou defina HUB_CONFORMANCE" >&2
+  if [[ -n "${HUB_CONFORMANCE:-}" ]]; then
+    "$HUB_CONFORMANCE" -config conformance.yaml
+  elif command -v hub-conformance >/dev/null; then
+    hub-conformance -config conformance.yaml
+  elif command -v docker >/dev/null; then
+    docker run --rm --network host -v "$PWD:$PWD:ro" \
+      "${HUB_TOOLS_IMAGES-ghcr.io/alanyoshida/}hub-conformance:${HUB_TOOLS_VERSION:-main}" -config "$PWD/conformance.yaml"
+  else
+    echo "hub-conformance não encontrado: instale com go install github.com/alanyoshida/hub_portal/cmd/hub-conformance@main ou instale o Docker" >&2
     exit 2
   fi
-  "$bin" -config conformance.yaml
 }
 
 need_hub() {

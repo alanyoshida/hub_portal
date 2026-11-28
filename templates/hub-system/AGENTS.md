@@ -49,7 +49,7 @@ Se o token faltar ou falhar em qualquer item, responda **401** e não faça mais
 - **recusa token expirado**
 - **recusa token de outra chave**
 
-Do token, use `sub` como identificador estável da pessoa, `name` para exibição, `groups` (grupos do diretório) e `permissions` (permissões gerais neste sistema).
+O formato completo do token está em [docs/identity-token.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/identity-token.md). Do token, use `sub` como identificador estável da pessoa, `name` para exibição, `groups` (grupos do diretório) e `permissions` (permissões gerais neste sistema).
 
 ## Regra 2: permissões gerais vêm no token
 
@@ -60,7 +60,7 @@ Antes de cada ação protegida, confira a permissão no token. Sem ela, responda
 - **recusa sem <permissao>**: 403 com um token sem a permissão
 - **atende com <permissao>**: o status esperado com ela
 
-Nomes de permissão: letras minúsculas, números e sublinhado, começando por letra, como `itens_editar`.
+Nomes de permissão: letras minúsculas, números e sublinhado, começando por letra, como `itens_editar`. O que o modelo aceita está em [docs/permission-model.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/permission-model.md).
 
 ## Regra 3: regras por registro vão para a API de autorização do Hub
 
@@ -68,7 +68,7 @@ Quando a regra depende do registro ("só a equipe dona do item pode editá-lo"),
 
 No modelo, tipos próprios usam `type <nome>`; atribuições diretas aceitam `user`, `group#member` e tipos do próprio sistema; relações derivadas (`or`, `and`, `but not`, `x from y`) são livres. `role`, `system`, curingas e condições não são aceitos. Teste cada regra em `hub/authz/model.fga.yaml`.
 
-A API tem três chamadas JSON (detalhes em `docs/authz-api.md` do repositório do Hub):
+A API tem três chamadas JSON (detalhes em [docs/authz-api.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/authz-api.md)):
 
 | Chamada | Autenticação | Para quê |
 |---------|--------------|----------|
@@ -107,7 +107,7 @@ Authorization: Bearer $HUB_RUNTIME_CREDENTIAL
 - `urgent: true` faz a notificação aparecer sozinha na tela da pessoa até ela confirmar. Use só para o que precisa de atenção imediata.
 - Um aviso que falha não deve desfazer a ação que o motivou: registre no log e siga.
 
-Detalhes em `docs/notifications.md` do repositório do Hub. O Hub local aceita e mostra as notificações do sistema em desenvolvimento.
+Detalhes em [docs/notifications.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/notifications.md). O Hub local aceita e mostra as notificações do sistema em desenvolvimento.
 
 ## Regra 4: tudo sob o prefixo da rota
 
@@ -136,9 +136,11 @@ A suíte verifica, na página inicial:
 
 - **permite o menu do Hub**: a CSP, se houver, não bloqueia o menu
 
-Detalhes em `docs/hub-menu.md` do repositório do Hub.
+Detalhes em [docs/hub-menu.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/hub-menu.md).
 
 ## Antes de entregar
+
+As ferramentas do Hub (`hub-dev-gateway` e `hub-conformance`) são usadas do `PATH` quando instaladas (`go install github.com/alanyoshida/hub_portal/cmd/hub-dev-gateway@main` e `.../cmd/hub-conformance@main`); sem elas, o `Makefile` usa as imagens publicadas em `ghcr.io/alanyoshida/`, o que exige Docker. `make model-test` sempre usa Docker.
 
 1. Testes do modelo: `make model-test`.
 2. Rode o sistema na porta de `upstream` do `hub/hub-dev.yaml` (padrão 8080), com:
