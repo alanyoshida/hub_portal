@@ -124,6 +124,26 @@ Os sistemas atrás do Hub, de qualquer stack, cumprem um contrato: validar o tok
 - `hub-conformance`: a suíte que verifica o contrato com o sistema rodando, usada no pipeline.
 - `docs/identity-token.md`, `docs/permission-model.md`, `docs/authz-api.md`, `docs/hub-menu.md` e `docs/notifications.md`: as referências. O gateway injeta o menu do Hub nas páginas dos sistemas; `docs/hub-menu.md` diz quando e o que isso exige da página.
 
+Times de fora do Hub obtêm as ferramentas sem clonar este repositório:
+
+```bash
+go install github.com/alanyoshida/hub_portal/cmd/hub-dev-gateway@main
+```
+
+```bash
+go install github.com/alanyoshida/hub_portal/cmd/hub-conformance@main
+```
+
+ou usam as imagens publicadas pelo workflow `tools.yml` a cada mudança no `main` (etiqueta `main`) e a cada tag de versão, para amd64 e arm64:
+
+```bash
+docker run --rm --network host -v "$PWD/hub:/hub" ghcr.io/alanyoshida/hub-dev-gateway:main -config /hub/hub-dev.yaml
+```
+
+O template publicado em [alanyoshida/hub-system-template](https://github.com/alanyoshida/hub-system-template) já usa o que estiver instalado ou, na falta, as imagens. `./scripts/publish-template.sh` sincroniza o template publicado com `templates/hub-system`.
+
+Dentro deste repositório:
+
 ```bash
 make tools        # bin/hub-dev-gateway e bin/hub-conformance
 make tool-images  # imagens hub-dev-gateway:dev e hub-conformance:dev

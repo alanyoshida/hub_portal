@@ -1,23 +1,27 @@
 # Builds the Hub services and the contract tools. Pick one with --target
 # gateway, admin, hub-dev-gateway or hub-conformance.
 
-FROM node:24-bookworm-slim AS web
+# Build stages run on the builder's platform and cross-compile, so images
+# for other architectures do not emulate the compilers.
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM golang:1.26-bookworm AS go
+FROM --platform=$BUILDPLATFORM golang:1.26-bookworm AS go
+ARG TARGETOS TARGETARCH
+ENV CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway \
- && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/admin ./cmd/admin \
- && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/hub-dev-gateway ./cmd/hub-dev-gateway \
- && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/hub-conformance ./cmd/hub-conformance
+RUN go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway \
+ && go build -trimpath -ldflags="-s -w" -o /out/admin ./cmd/admin \
+ && go build -trimpath -ldflags="-s -w" -o /out/hub-dev-gateway ./cmd/hub-dev-gateway \
+ && go build -trimpath -ldflags="-s -w" -o /out/hub-conformance ./cmd/hub-conformance
 
 FROM gcr.io/distroless/static-debian12:nonroot AS gateway
 COPY --from=go /out/gateway /usr/local/bin/gateway

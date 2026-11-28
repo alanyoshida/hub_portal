@@ -2,9 +2,9 @@
 
 ## 1. Ferramentas publicadas
 
-- [ ] 1.1 Fazer o `Dockerfile` compilar de forma cruzada (`BUILDPLATFORM`, `TARGETOS`, `TARGETARCH`) e verificar construindo os alvos das ferramentas para amd64 e arm64 com Buildx
-- [ ] 1.2 Criar `.github/workflows/tools.yml` (testes sem serviços, build e publicação no GHCR com as etiquetas `main`, `sha-` e de versão) e verificar a sintaxe com `actionlint` ou, sem ele, revisando o YAML contra a documentação
-- [ ] 1.3 Documentar no README do Hub como obter as ferramentas (imagens e `go install`) e verificar que `go install ./cmd/hub-dev-gateway ./cmd/hub-conformance` funciona a partir do módulo
+- [x] 1.1 Fazer o `Dockerfile` compilar de forma cruzada (`BUILDPLATFORM`, `TARGETOS`, `TARGETARCH`) e verificar construindo os alvos das ferramentas para amd64 e arm64 com Buildx
+- [x] 1.2 Criar `.github/workflows/tools.yml` (testes sem serviços, build e publicação no GHCR com as etiquetas `main`, `sha-` e de versão) e verificar a sintaxe com `actionlint` ou, sem ele, revisando o YAML contra a documentação
+- [x] 1.3 Documentar no README do Hub como obter as ferramentas (imagens e `go install`) e verificar que `go install ./cmd/hub-dev-gateway ./cmd/hub-conformance` funciona a partir do módulo
 
 ## 2. Template independente do Hub
 
