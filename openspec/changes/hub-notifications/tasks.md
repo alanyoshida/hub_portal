@@ -17,10 +17,10 @@
 
 ## 3. Menu
 
-- [ ] 3.1 Mostrar o contador no ícone a partir do fluxo, com o nome acessível incluindo a quantidade, e verificar no navegador com notificações chegando
-- [ ] 3.2 Acrescentar ao painel a seção de notificações (recentes, nova destacada, marcar todas, seguir link marca como lida), e verificar no navegador
-- [ ] 3.3 Mostrar a urgente não lida como cartão junto ao ícone, anunciado sem tirar o foco, com "Entendi", e verificar no navegador, inclusive a urgente que chegou antes da página abrir
-- [ ] 3.4 Aplicar o `DESIGN.md` (carimbo Urgente, contador, estados) e rodar o detector de design sem achados
+- [x] 3.1 Mostrar o contador no ícone a partir do fluxo, com o nome acessível incluindo a quantidade, e verificar no navegador com notificações chegando
+- [x] 3.2 Acrescentar ao painel a seção de notificações (recentes, nova destacada, marcar todas, seguir link marca como lida), e verificar no navegador
+- [x] 3.3 Mostrar a urgente não lida como cartão junto ao ícone, anunciado sem tirar o foco, com "Entendi", e verificar no navegador, inclusive a urgente que chegou antes da página abrir
+- [x] 3.4 Aplicar o `DESIGN.md` (carimbo Urgente, contador, estados) e rodar o detector de design sem achados
 
 ## 4. Telas do Hub
 
@@ -30,7 +30,7 @@
 
 ## 5. Kit e exemplo
 
-- [ ] 5.1 Ligar o `Store` em memória ao emulador (envio no endereço da API de autorização, APIs da pessoa e fluxo no público), e verificar com testes do emulador
+- [x] 5.1 Ligar o `Store` em memória ao emulador (envio no endereço da API de autorização, APIs da pessoa e fluxo no público), e verificar com testes do emulador
 - [ ] 5.2 Fazer o cadastro-pets avisar quem cadastra um pet, e verificar com os testes do exemplo contra o núcleo local
 - [ ] 5.3 Acrescentar ao `AGENTS.md` do template o envio de notificações e verificar com `make example-test`
 

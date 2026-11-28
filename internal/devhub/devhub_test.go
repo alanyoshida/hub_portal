@@ -17,6 +17,7 @@ import (
 	"github.com/alanyoshida/hub_portal/internal/authzapi"
 	"github.com/alanyoshida/hub_portal/internal/hubmenu"
 	"github.com/alanyoshida/hub_portal/internal/identity"
+	"github.com/alanyoshida/hub_portal/internal/notify"
 )
 
 const clinicModule = `module cadastro-pets
@@ -284,5 +285,46 @@ func TestEmulatorShowsTheHubMenu(t *testing.T) {
 	resp, err := client.Post(pub.URL+"/_hub/auth/logout", "", nil)
 	if err != nil || resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != DevPage {
 		t.Fatalf("saída no emulador: %v %v", resp, err)
+	}
+}
+
+func TestEmulatorTakesNotifications(t *testing.T) {
+	h := newHub(t, "http://localhost:1")
+	authz := httptest.NewServer(h.AuthzHandler())
+	defer authz.Close()
+	pub := httptest.NewServer(h.PublicHandler())
+	defer pub.Close()
+	send := func(cred, body string) int {
+		req, _ := http.NewRequest(http.MethodPost, authz.URL+notify.SendPath, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+cred)
+		resp, err := authz.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if code := send("errada", `{"title":"x","audience":"users"}`); code != http.StatusUnauthorized {
+		t.Fatalf("credencial errada: %d", code)
+	}
+	if code := send(h.Config.Credential, `{"title":"x","audience":"users","link":"/outro/"}`); code != http.StatusBadRequest {
+		t.Fatalf("link fora da rota: %d", code)
+	}
+	if code := send(h.Config.Credential, `{"title":"Só para carla","audience":"people","subjects":["carla"],"urgent":true}`); code != http.StatusCreated {
+		t.Fatalf("envio: %d", code)
+	}
+	list := func(person string) string {
+		req, _ := http.NewRequest(http.MethodGet, pub.URL+notify.ListPath, nil)
+		req.Header.Set(PersonHeader, person)
+		resp, err := pub.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return string(b)
+	}
+	if c, d := list("carla"), list("davi"); !strings.Contains(c, "Só para carla") || !strings.Contains(c, `"unread":1`) || strings.Contains(d, "Só para carla") {
+		t.Fatalf("carla: %s\ndavi: %s", c, d)
 	}
 }

@@ -23,6 +23,7 @@
   const css = `
 :host { all: initial !important; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 .root {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Liberation Sans", sans-serif;
   font-size: 15px;
@@ -175,6 +176,132 @@ form { margin: 0; }
   transition: background-color 120ms ease-out, border-color 120ms ease-out;
 }
 .quiet:hover { background: #e7e9e3; border-color: #1d1f24; }
+
+.badge {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  background: #1d1f24;
+  color: #fbfbf9;
+  border: 2px solid #fbfbf9;
+  border-radius: 2px;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 1;
+  pointer-events: none;
+}
+.badge[hidden] { display: none; }
+
+.notes-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.notes-head .col-head { margin: 0; }
+.mark-all {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: #1f3fa6;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.mark-all:hover { color: #172f80; }
+.mark-all[hidden] { display: none; }
+.note-item {
+  display: block;
+  margin: 0 -8px;
+  width: calc(100% + 16px);
+  padding: 8px;
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  color: #1d1f24;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.note-item:hover { background: #fbfbf9; }
+.note-item:hover .note-title { color: #1f3fa6; text-decoration: underline; text-underline-offset: 3px; }
+.note-title { display: block; font-weight: 400; overflow-wrap: anywhere; }
+.note-item.unread .note-title { font-weight: 700; }
+.note-body {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 13px;
+  color: #474b54;
+  overflow-wrap: anywhere;
+}
+.note-meta { display: block; margin-top: 2px; font-size: 13px; color: #62666f; }
+.note-new { font-weight: 700; color: #1d1f24; }
+.note-urgent { font-weight: 700; color: #b3261e; }
+.see-all { display: inline-block; margin-top: 4px; font-size: 13px; }
+
+.urgent {
+  position: fixed;
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  padding: 16px;
+  background: #fbfbf9;
+  border: 2px solid #1d1f24;
+  border-radius: 2px;
+}
+.urgent[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .urgent.arriving { animation: press 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes press {
+    0% { opacity: 0; transform: scale(1.06) rotate(-1deg); filter: blur(1px); }
+    60% { opacity: 1; transform: scale(0.99) rotate(0); filter: none; }
+  }
+}
+.stamp {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 3px 10px 2px;
+  color: #b3261e;
+  border: 3px double #b3261e;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  opacity: 0.9;
+}
+.urgent-title { display: block; margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.urgent-body { margin: 4px 0 0; color: #1d1f24; overflow-wrap: anywhere; white-space: pre-line; }
+.urgent-meta { display: block; margin-top: 8px; font-size: 13px; color: #62666f; }
+.urgent-actions { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+.primary {
+  height: 30px;
+  padding: 0 12px;
+  background: #1f3fa6;
+  color: #ffffff;
+  border: 1px solid #1f3fa6;
+  border-radius: 2px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.primary:hover { background: #172f80; border-color: #172f80; }
+.urgent-actions .link { min-height: 30px; font-size: 14px; }
 .sr {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -238,16 +365,46 @@ form { margin: 0; }
     title: "Menu do Hub (arraste para mudar de lugar)",
     text: "H",
   });
+  const badge = el("span", { class: "badge", "aria-hidden": "true", hidden: true });
+  icon.append(badge);
   const who = el("span", { class: "who", text: "" });
   const closeBtn = el("button", { type: "button", class: "close", "aria-label": "Fechar o menu do Hub" }, svg(["M3 3l10 10", "M13 3L3 13"]));
   const systemsList = el("ul");
   const systemsNote = el("p", { class: "note", text: "Carregando seus sistemas…" });
   const corner = el("button", { type: "button", class: "quiet", text: "Mudar de canto" });
+  const notesList = el("ul");
+  const notesNote = el("p", { class: "note", text: "Carregando suas notificações…" });
+  const markAll = el("button", { type: "button", class: "mark-all", text: "Marcar todas como lidas", hidden: true });
+  const urgentTitle = el("p", { class: "urgent-title" });
+  const urgentBody = el("p", { class: "urgent-body" });
+  const urgentMeta = el("span", { class: "urgent-meta" });
+  const urgentLink = el("a", { class: "link", text: "Abrir" });
+  const urgentOk = el("button", { type: "button", class: "primary", text: "Entendi" });
+  const urgent = el(
+    "div",
+    { class: "urgent", hidden: true },
+    el("span", { class: "stamp", text: "Urgente" }),
+    urgentTitle,
+    urgentBody,
+    urgentMeta,
+    el("div", { class: "urgent-actions" }, urgentOk, urgentLink),
+  );
+  // The alert region exists from the start, so screen readers announce what
+  // goes into it.
+  const alertRegion = el("div", { role: "alert" }, urgent);
   const live = el("p", { class: "sr", "aria-live": "polite" });
   const panel = el(
     "div",
     { class: "panel", id: "hub-menu-panel", role: "dialog", "aria-label": "Menu do Hub", hidden: true },
     el("div", { class: "head" }, el("div", {}, el("span", { class: "mark", text: "Hub" }), who), closeBtn),
+    el(
+      "section",
+      { class: "section", "aria-label": "Notificações" },
+      el("div", { class: "notes-head" }, el("span", { class: "col-head", text: "Notificações" }), markAll),
+      notesList,
+      notesNote,
+      el("a", { class: "link see-all", href: "/notificacoes", text: "Ver todas no Hub" }),
+    ),
     el("nav", { class: "section", "aria-label": "Seus sistemas" }, el("span", { class: "col-head", text: "Seus sistemas" }), systemsList, systemsNote),
     el(
       "div",
@@ -262,7 +419,7 @@ form { margin: 0; }
     ),
     live,
   );
-  root.append(icon, panel);
+  root.append(icon, panel, alertRegion);
   shadow.append(root);
 
   // Position: the nearest corner and the distances to its two edges, so the
@@ -319,22 +476,24 @@ form { margin: 0; }
     icon.style.left = left + "px";
     icon.style.top = top + "px";
     if (!panel.hidden) anchorPanel();
+    if (!urgent.hidden) anchor(urgent);
   };
 
-  // The panel opens next to the icon, toward the side with more room.
-  const anchorPanel = () => {
+  // Panel and urgent card open next to the icon, toward the side with more room.
+  const anchor = (node) => {
     const { w, h } = viewport();
     const r = icon.getBoundingClientRect();
-    const pw = panel.offsetWidth;
-    const ph = panel.offsetHeight;
+    const pw = node.offsetWidth;
+    const ph = node.offsetHeight;
     const below = r.top + r.height / 2 < h / 2;
     const leftSide = r.left + r.width / 2 < w / 2;
     const left = leftSide ? r.left : r.right - pw;
-    const top = below ? r.bottom + 8 : r.top - 8 - ph;
-    panel.style.left = clamp(left, MARGIN, w - pw - MARGIN) + "px";
-    panel.style.top = clamp(top, MARGIN, h - ph - MARGIN) + "px";
-    panel.style.setProperty("--from", below ? "-6px" : "6px");
+    const top = below ? r.bottom + 12 : r.top - 12 - ph;
+    node.style.left = clamp(left, MARGIN, w - pw - MARGIN) + "px";
+    node.style.top = clamp(top, MARGIN, h - ph - MARGIN) + "px";
+    node.style.setProperty("--from", below ? "-6px" : "6px");
   };
+  const anchorPanel = () => anchor(panel);
 
   // Data: the person on mount (her icon position), her systems on first open.
   let systemsLoaded = false;
@@ -416,6 +575,7 @@ form { margin: 0; }
     void panel.offsetWidth;
     panel.classList.add("opening");
     icon.setAttribute("aria-expanded", "true");
+    urgent.hidden = true;
     anchorPanel();
     focusFirst();
   };
@@ -424,6 +584,7 @@ form { margin: 0; }
     panel.hidden = true;
     icon.setAttribute("aria-expanded", "false");
     if (returnFocus) icon.focus();
+    showUrgent();
   };
 
   // Drag with pointer events; a short move still counts as a click.
@@ -499,6 +660,113 @@ form { margin: 0; }
   // Fetch the systems as soon as the person shows intent, not on every page.
   icon.addEventListener("pointerenter", loadSystems, { once: true });
   icon.addEventListener("focus", loadSystems, { once: true });
+
+
+  // Notifications: one stream with the person's whole state, kept open; the
+  // browser reconnects it by itself.
+  let state = { unread: 0, recent: [], urgent: [] };
+  const timeFmt = typeof Intl.RelativeTimeFormat === "function" ? new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" }) : null;
+  const ago = (iso) => {
+    const secs = (new Date(iso).getTime() - Date.now()) / 1000;
+    if (!timeFmt || !Number.isFinite(secs)) return "";
+    const steps = [[60, "second"], [60, "minute"], [24, "hour"], [7, "day"], [4.35, "week"], [12, "month"], [Infinity, "year"]];
+    let v = secs;
+    for (const [size, unit] of steps) {
+      if (Math.abs(v) < size) return timeFmt.format(Math.round(v), unit);
+      v /= size;
+    }
+    return "";
+  };
+  const post = (url) =>
+    fetch(url, { method: "POST", credentials: "same-origin", keepalive: true, headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((st) => st && applyState(st))
+      .catch(() => {});
+  const markRead = (n) => post("/api/notifications/" + n.id + "/read");
+
+  const renderNotes = () => {
+    const items = state.recent.slice(0, 6).map((n) => {
+      const meta = el("span", { class: "note-meta" }, n.sender_name + " · " + ago(n.created_at));
+      if (!n.read) meta.prepend(el("span", { class: "note-new", text: "Nova · " }));
+      if (n.urgent) meta.prepend(el("span", { class: "note-urgent", text: "Urgente · " }));
+      const content = [
+        el("span", { class: "note-title", text: n.title }),
+        n.body ? el("span", { class: "note-body", text: n.body }) : null,
+        meta,
+      ];
+      const cls = "note-item" + (n.read ? "" : " unread");
+      const item = n.link
+        ? el("a", { class: cls, href: n.link }, ...content)
+        : el("button", { type: "button", class: cls }, ...content);
+      item.addEventListener("click", () => {
+        if (!n.read) markRead(n);
+      });
+      return el("li", {}, item);
+    });
+    notesList.replaceChildren(...items);
+    notesNote.hidden = items.length > 0;
+    notesNote.textContent = "Nenhuma notificação nos últimos 90 dias.";
+    markAll.hidden = state.unread === 0;
+  };
+  const renderBadge = () => {
+    const n = state.unread;
+    badge.hidden = n === 0;
+    badge.textContent = n > 99 ? "99+" : String(n);
+    icon.setAttribute(
+      "aria-label",
+      n === 0 ? "Menu do Hub" : "Menu do Hub, " + n + (n === 1 ? " notificação não lida" : " notificações não lidas"),
+    );
+  };
+  let shownUrgent = null;
+  const showUrgent = () => {
+    const n = state.urgent[0];
+    if (!n || !panel.hidden) {
+      urgent.hidden = true;
+      shownUrgent = null;
+      return;
+    }
+    if (shownUrgent === n.id && !urgent.hidden) return;
+    shownUrgent = n.id;
+    urgentTitle.textContent = n.title;
+    urgentBody.textContent = n.body || "";
+    urgentBody.hidden = !n.body;
+    urgentMeta.textContent = n.sender_name + " · " + ago(n.created_at);
+    if (n.link) urgentLink.setAttribute("href", n.link);
+    urgentLink.hidden = !n.link;
+    urgent.hidden = false;
+    urgent.classList.remove("arriving");
+    void urgent.offsetWidth;
+    urgent.classList.add("arriving");
+    anchor(urgent);
+  };
+  urgentOk.addEventListener("click", () => {
+    const n = state.urgent.find((u) => u.id === shownUrgent);
+    urgent.hidden = true;
+    if (n) {
+      state = { ...state, urgent: state.urgent.filter((u) => u.id !== n.id) };
+      markRead(n);
+    }
+    showUrgent();
+  });
+  urgentLink.addEventListener("click", () => {
+    const n = state.urgent.find((u) => u.id === shownUrgent);
+    if (n) markRead(n);
+  });
+  markAll.addEventListener("click", () => post("/api/notifications/read-all"));
+  const applyState = (st) => {
+    state = { unread: st.unread || 0, recent: st.recent || [], urgent: st.urgent || [] };
+    renderBadge();
+    renderNotes();
+    showUrgent();
+  };
+  if (typeof EventSource === "function") {
+    const stream = new EventSource("/api/notifications/stream");
+    stream.addEventListener("state", (e) => {
+      try {
+        applyState(JSON.parse(e.data));
+      } catch (_) {}
+    });
+  }
 
   // Single-page apps may rewrite the document; put the menu back if removed.
   const mount = () => {

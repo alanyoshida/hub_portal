@@ -12,6 +12,7 @@ import (
 
 	"github.com/alanyoshida/hub_portal/internal/hubmenu"
 	"github.com/alanyoshida/hub_portal/internal/identity"
+	"github.com/alanyoshida/hub_portal/internal/notify"
 )
 
 // Person selection, by cookie from the browser page or by header from
@@ -71,8 +72,9 @@ func (h *Hub) PublicHandler() http.Handler {
 		writeJSON(w, map[string]any{"subject": p.ID, "name": personName(p), "is_admin": false, "is_owner": false, "owned_systems": []string{}})
 	})
 	mux.HandleFunc("GET /api/launcher", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, map[string]any{"systems": []map[string]any{{"id": "local", "name": h.Config.systemName(), "description": "", "route": h.Config.Route}}})
+		writeJSON(w, map[string]any{"systems": []map[string]any{{"id": localSystem, "name": h.Config.systemName(), "description": "", "route": h.Config.Route}}})
 	})
+	(&notify.PersonAPI{Store: h.Notes, Viewer: h.viewer}).Register(mux)
 	mux.HandleFunc("POST /_hub/auth/logout", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, DevPage, http.StatusSeeOther)
 	})

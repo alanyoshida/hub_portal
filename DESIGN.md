@@ -337,6 +337,9 @@ O Hub entra na página de cada sistema como um selo pequeno e um painel, dentro 
 - **Painel:** 304px de largura, papel ofício, fio carbono de 2px, abre ao lado do ícone, para o lado com mais espaço. Cabeçalho com "Hub" na fonte da marca e o nome da pessoa em grafite 13px sobre fio carbono de 2px, como a barra superior; fechar com um X desenhado.
 - **Sistemas:** cabeçalho de coluna "Seus sistemas"; cada sistema é um link de 44px de altura com o nome em 600 e a rota em mono 13px grafite claro abaixo. O sistema atual fica em azul de caneta, como a navegação atual, com "você está aqui" ao lado da rota.
 - **Ações:** "Tela inicial do Hub" como link sublinhado; "Mudar de canto" e "Sair do Hub" como botões discretos pequenos.
+- **Contador:** quadrado carbono de 22px com o número em papel, 800 tabular, preso ao canto superior direito do ícone por um fio de papel; some quando não há não lidas, e o nome acessível do ícone diz a quantidade.
+- **Notificações no painel:** primeira seção, com "Marcar todas como lidas" como link; cada notificação tem o título (700 quando não lida), até duas linhas do texto em grafite 13px e a linha de dados com "Urgente" em vermelho de carimbo, "Nova" em carbono, remetente e momento relativo.
+- **Urgente:** cartão em papel alto com fio carbono de 2px junto ao ícone, com o carimbo "Urgente" (vermelho, fio duplo, -4deg), título 17px 700, texto, remetente, o botão primário pequeno "Entendi" e o link "Abrir". Entra com a pressão do carimbo (420ms) e não tira o foco; fica numa região de alerta para leitores de tela.
 - **Movimento:** o painel aparece em 160ms, subindo ou descendo 6px na direção do ícone; sem movimento com movimento reduzido.
 
 ### Avisos e estados vazios

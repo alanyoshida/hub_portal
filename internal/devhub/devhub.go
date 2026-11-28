@@ -16,6 +16,7 @@ import (
 	"github.com/alanyoshida/hub_portal/internal/authz"
 	"github.com/alanyoshida/hub_portal/internal/authzapi"
 	"github.com/alanyoshida/hub_portal/internal/identity"
+	"github.com/alanyoshida/hub_portal/internal/notify"
 )
 
 const JWKSPath = "/_hub/.well-known/jwks.json"
@@ -27,6 +28,8 @@ type Hub struct {
 	Engine *Embedded
 	// Permissions are the general permissions the model declares.
 	Permissions []string
+	// Notes keeps what the system sends, for the menu of the chosen person.
+	Notes *notify.Memory
 }
 
 // New compiles the system's model with the Hub's rules, starts the embedded
@@ -48,7 +51,7 @@ func New(ctx context.Context, cfg Config) (*Hub, error) {
 	if err != nil {
 		return nil, err
 	}
-	h := &Hub{Config: cfg, Signer: signer, Engine: engine, Permissions: perms}
+	h := &Hub{Config: cfg, Signer: signer, Engine: engine, Permissions: perms, Notes: notify.NewMemory()}
 	if len(cfg.Relations) > 0 {
 		writes := make([]authz.Tuple, 0, len(cfg.Relations))
 		for i, r := range cfg.Relations {
@@ -100,14 +103,31 @@ func (h *Hub) AuthzHandler() http.Handler {
 	mux.Handle("GET "+JWKSPath, h.Signer.JWKSHandler())
 	mux.HandleFunc("GET /_hub/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	(&authzapi.Handler{Engine: h.Engine, Backend: backend{h}, Verifier: h.Signer.Verifier()}).Register(mux)
+	mux.HandleFunc("POST "+notify.SendPath, notify.SystemSend(h.Notes, h.notificationSender))
 	return mux
+}
+
+// localSystem is the id of the one system the emulator serves.
+const localSystem = "local"
+
+func (h *Hub) notificationSender(r *http.Request) (notify.Sender, error) {
+	if r.Header.Get("Authorization") != "Bearer "+h.Config.Credential {
+		return notify.Sender{}, notify.ErrUnauthorized
+	}
+	return notify.Sender{Kind: notify.FromSystem, ID: localSystem, Name: h.Config.systemName(), SystemID: localSystem, Route: h.Config.Route}, nil
+}
+
+// viewer is the chosen person, who always uses the local system.
+func (h *Hub) viewer(r *http.Request) (notify.Viewer, error) {
+	p := h.current(r)
+	return notify.Viewer{Subject: p.ID, Groups: p.Groups, Systems: []string{localSystem}}, nil
 }
 
 // backend: there is one system, its route and its local credential.
 type backend struct{ h *Hub }
 
 func (b backend) system() authzapi.System {
-	return authzapi.System{ID: "local", Route: b.h.Config.Route, Store: b.h.Engine.Store}
+	return authzapi.System{ID: localSystem, Route: b.h.Config.Route, Store: b.h.Engine.Store}
 }
 
 func (b backend) SystemByRoute(_ context.Context, route string) (authzapi.System, error) {
