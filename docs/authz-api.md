@@ -128,6 +128,12 @@ Toda resposta de erro tem o formato `{"error": "<código>", "mensagem": "<explic
 
 Na dúvida, negue: se a API não responder, o sistema não deve liberar a ação.
 
+## Veja também
+
+- `docs/identity-token.md`: o token de identidade e como validá-lo.
+- `docs/permission-model.md`: o modelo de permissões e as regras por registro.
+- `docs/hub-menu.md`: o menu que o Hub injeta nas páginas do sistema.
+
 ## O que não é registrado
 
 As relações gravadas pelos sistemas são dados do próprio sistema e não entram na auditoria do Hub. A reconstrução do espelho feita por um admin nunca mexe nelas.

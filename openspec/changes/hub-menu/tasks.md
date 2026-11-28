@@ -8,9 +8,9 @@
 
 ## 2. Gateway
 
-- [ ] 2.1 Ligar `Rewrite` ao proxy de sistemas, pedir gzip ao sistema nas navegações e servir `/_hub/menu.js`, e verificar com testes de integração: página com o script, API e fragmento sem, página do Hub sem, sistema com gzip e página em streaming chegando antes do fim
-- [ ] 2.2 Registrar no log, uma vez por sistema, as páginas sem menu por codificação não suportada, e verificar com teste
-- [ ] 2.3 Documentar o menu para os times em `docs/hub-menu.md` (quando aparece, o que exige da página, CSP) e verificar que o README e `docs/authz-api.md` apontam para ele
+- [x] 2.1 Ligar `Rewrite` ao proxy de sistemas, pedir gzip ao sistema nas navegações e servir `/_hub/menu.js`, e verificar com testes de integração: página com o script, API e fragmento sem, página do Hub sem, sistema com gzip e página em streaming chegando antes do fim
+- [x] 2.2 Registrar no log, uma vez por sistema, as páginas sem menu por codificação não suportada, e verificar com teste
+- [x] 2.3 Documentar o menu para os times em `docs/hub-menu.md` (quando aparece, o que exige da página, CSP) e verificar que o README e `docs/authz-api.md` apontam para ele
 
 ## 3. Menu
 

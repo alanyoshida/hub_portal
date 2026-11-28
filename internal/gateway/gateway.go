@@ -14,6 +14,7 @@ import (
 
 	"github.com/alanyoshida/hub_portal/internal/authz"
 	"github.com/alanyoshida/hub_portal/internal/config"
+	"github.com/alanyoshida/hub_portal/internal/hubmenu"
 	"github.com/alanyoshida/hub_portal/internal/identity"
 )
 
@@ -89,6 +90,7 @@ func (g *Gateway) Handler() http.Handler {
 	if g.jwks != nil {
 		mux.Handle("GET /_hub/.well-known/jwks.json", g.jwks)
 	}
+	mux.Handle("GET "+hubmenu.Path, hubmenu.Handler())
 	// Pipelines authenticate with a registration key, checked by the admin.
 	mux.Handle("/api/registration/", g.forward)
 	mux.HandleFunc("/", g.dispatch)

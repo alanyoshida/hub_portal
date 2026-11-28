@@ -16,6 +16,7 @@ import (
 
 	"github.com/alanyoshida/hub_portal/internal/audit"
 	"github.com/alanyoshida/hub_portal/internal/authz"
+	"github.com/alanyoshida/hub_portal/internal/hubmenu"
 	"github.com/alanyoshida/hub_portal/internal/identity"
 )
 
@@ -215,8 +216,10 @@ type forwardInfo struct {
 }
 
 // newSystemProxy forwards to whichever system the request context names, with
-// an identity token whose audience is that system's route.
+// an identity token whose audience is that system's route, and puts the Hub
+// menu on the pages the system answers.
 func newSystemProxy(signer *identity.Signer) http.Handler {
+	var warned sync.Map // routes already warned about pages without the menu
 	return &httputil.ReverseProxy{
 		FlushInterval: -1,
 		Rewrite: func(pr *httputil.ProxyRequest) {
@@ -232,6 +235,17 @@ func newSystemProxy(signer *identity.Signer) http.Handler {
 				return
 			}
 			pr.Out.Header.Set(identity.Header, tok)
+			hubmenu.PrepareRequest(pr.Out)
+		},
+		ModifyResponse: func(resp *http.Response) error {
+			if hubmenu.Rewrite(resp.Request, resp) == hubmenu.Unsupported {
+				info := resp.Request.Context().Value(forwardKey{}).(forwardInfo)
+				if _, seen := warned.LoadOrStore(info.route, true); !seen {
+					slog.Warn("página do sistema sem o menu do Hub: codificação não suportada; envie HTML sem compressão ou com gzip",
+						"sistema", info.route, "codificacao", resp.Header.Get("Content-Encoding"))
+				}
+			}
+			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			info := r.Context().Value(forwardKey{}).(forwardInfo)
