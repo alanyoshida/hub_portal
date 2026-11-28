@@ -9,32 +9,34 @@ web
 ## Users
 
 - **Usuários**: funcionários da organização que abrem o Hub no navegador do computador de trabalho para chegar aos sistemas internos a que têm acesso. Querem encontrar o sistema certo e entrar nele sem pensar em login.
-- **Admins do Hub**: integrantes do grupo de admin no AD. Aprovam ou recusam sistemas registrados pelos pipelines, indicam o grupo dono, desativam sistemas, emitem e revogam chaves de registro e consultam a auditoria.
-- **Donos de sistema**: integrantes do grupo dono de um sistema. Mantêm o nome, a descrição e a imagem do card dos próprios sistemas.
+- **Admins do Hub**: integrantes do grupo de admin no AD. Aprovam ou recusam sistemas registrados pelos pipelines, indicam o grupo dono, desativam sistemas, emitem e revogam chaves de registro, enviam notificações e consultam a auditoria.
+- **Donos de sistema**: integrantes do grupo dono de um sistema. Mantêm o nome, a descrição e a imagem do card dos próprios sistemas, montam as roles com as permissões do sistema, concedem roles a grupos e emitem as credenciais de execução.
+- **Times dos sistemas e agentes de LLM**: escrevem os sistemas em qualquer stack seguindo o contrato do Hub (`templates/hub-system/AGENTS.md`), com o Hub local e a suíte de conformidade.
 
 O uso principal é em desktop. Celular é secundário.
 
 ## Product Purpose
 
-O Hub centraliza identidade e acesso aos sistemas internos. Cada sistema é desenvolvido separadamente, por times diferentes e com agentes de LLM, e entregue como container no Kubernetes; o Hub é a porta de entrada única, com login pelo Keycloak (integrado ao AD) e, nas próximas etapas, autorização central e proxy para os sistemas.
+O Hub centraliza identidade e acesso aos sistemas internos. Cada sistema é desenvolvido separadamente, por times diferentes e com agentes de LLM, e entregue como container no Kubernetes; o Hub é a porta de entrada única, com login pelo Keycloak (integrado ao AD), autorização central no OpenFGA, proxy para os sistemas, o menu do Hub dentro de cada sistema e as notificações.
 
-Sucesso nesta etapa: a pessoa entra uma vez e vê os sistemas ligados a ela; o admin coloca um sistema no ar com segurança e sabe depois quem mudou o quê.
+Sucesso: a pessoa entra uma vez, vê e usa os sistemas ligados a ela e é avisada do que importa onde estiver; o admin coloca um sistema no ar com segurança e sabe depois quem mudou o quê; um time entrega um sistema novo cumprindo o contrato sem conhecer os detalhes internos do Hub.
 
 ## Positioning
 
-Os sistemas não implementam login nem cadastro de permissões: eles se registram pelo pipeline e o Hub decide quem entra. Grupos vêm do AD e o Hub nunca os edita.
+Os sistemas não implementam login nem cadastro de permissões: eles se registram pelo pipeline, declaram o modelo de permissões como código e o Hub decide quem entra e com quais permissões. Grupos vêm do AD e o Hub nunca os edita.
 
 ## Operating Context
 
 - Login pelo Keycloak com Authorization Code Flow; o Hub não tem tela de usuário e senha.
 - Sistemas chegam pelo pipeline com uma chave de registro e ficam pendentes até um admin aprovar.
 - Toda mudança administrativa fica na auditoria.
-- Termos usados na interface: sistema, rota, endereço interno, grupo dono, chave de registro, pendente, aprovado, recusado, desativado.
+- O gateway encaminha `/<rota>/` ao sistema com um token de identidade assinado e as permissões gerais, e injeta o menu do Hub nas páginas.
+- Termos usados na interface: sistema, rota, endereço interno, grupo dono, chave de registro, credencial de execução, role, permissão, concessão, notificação, urgente, pendente, aprovado, recusado, desativado.
 
 ## Capabilities and Constraints
 
-- Etapa 1 de 5: login, perfis, registro e aprovação de sistemas, tela inicial com cards, auditoria. Proxy, roles e permissões (etapa 2), kit do contrato (3), menu injetado nos sistemas (4) e notificações (5) ainda não existem.
-- Nesta etapa os cards ainda não levam a um sistema em funcionamento.
+- As cinco etapas planejadas estão entregues: fundação (login, perfis, registro e aprovação, cards, auditoria), acesso (OpenFGA, roles, proxy com token), kit do contrato (regras por registro, API de autorização, Hub local, conformidade, template), menu injetado e notificações.
+- Fora do escopo atual: e-mail e outros canais fora do navegador, preferências de notificação e integração real com o AD (o desenvolvimento usa um realm pré-carregado).
 - Perfis são derivados dos grupos do AD; não existe tela para promover alguém.
 - Interface em português do Brasil.
 - Stack: React com Vite, servido pelo serviço admin em Go, sem biblioteca de componentes.
