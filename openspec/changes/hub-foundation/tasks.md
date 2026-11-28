@@ -11,14 +11,14 @@
 
 ## 2. Login e sessão no gateway
 
-- [ ] 2.1 Criar a migração da tabela de sessões e verificar que ela aplica e reverte sem erro
-- [ ] 2.2 Implementar o início do login com redirecionamento ao Keycloak, guardando estado e endereço de retorno, e verificar com teste que uma tela aberta sem sessão redireciona ao Keycloak
-- [ ] 2.3 Implementar o retorno do login com troca do código por tokens e criação da sessão, e verificar com testes o caso de sucesso (volta ao endereço original) e os casos de estado ausente, repetido e diferente
-- [ ] 2.4 Emitir o cookie de sessão opaco com os atributos de segurança e verificar com teste que o cookie não carrega tokens e tem `HttpOnly`, `Secure` e `SameSite=Lax`
-- [ ] 2.5 Implementar a renovação transparente do token do Keycloak e o encerramento da sessão quando a renovação é recusada, e verificar os dois casos com testes
-- [ ] 2.6 Atualizar os grupos guardados na sessão a cada renovação e normalizar o formato do claim de grupos em um único ponto, e verificar com teste usando grupos em formato de nome e de caminho
-- [ ] 2.7 Implementar o logout que apaga a sessão e encerra a sessão no Keycloak, e verificar com teste que o cookie antigo deixa de ser aceito
-- [ ] 2.8 Responder 401 sem redirecionar para chamadas de API sem sessão e verificar com teste
+- [x] 2.1 Criar a migração da tabela de sessões e verificar que ela aplica e reverte sem erro
+- [x] 2.2 Implementar o início do login com redirecionamento ao Keycloak, guardando estado e endereço de retorno, e verificar com teste que uma tela aberta sem sessão redireciona ao Keycloak
+- [x] 2.3 Implementar o retorno do login com troca do código por tokens e criação da sessão, e verificar com testes o caso de sucesso (volta ao endereço original) e os casos de estado ausente, repetido e diferente
+- [x] 2.4 Emitir o cookie de sessão opaco com os atributos de segurança e verificar com teste que o cookie não carrega tokens e tem `HttpOnly`, `Secure` e `SameSite=Lax`
+- [x] 2.5 Implementar a renovação transparente do token do Keycloak e o encerramento da sessão quando a renovação é recusada, e verificar os dois casos com testes
+- [x] 2.6 Atualizar os grupos guardados na sessão a cada renovação e normalizar o formato do claim de grupos em um único ponto, e verificar com teste usando grupos em formato de nome e de caminho
+- [x] 2.7 Implementar o logout que apaga a sessão e encerra a sessão no Keycloak, e verificar com teste que o cookie antigo deixa de ser aceito
+- [x] 2.8 Responder 401 sem redirecionar para chamadas de API sem sessão e verificar com teste
 
 ## 3. Token de identidade e encaminhamento ao admin
 

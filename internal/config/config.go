@@ -7,15 +7,15 @@ import (
 )
 
 type Gateway struct {
-	Addr              string
-	DatabaseURL       string
-	PublicURL         string
-	OIDCIssuer        string
-	OIDCDiscoveryURL  string
-	OIDCClientID      string
-	OIDCClientSecret  string
-	AdminURL          string
-	SigningKeyFile    string
+	Addr             string
+	DatabaseURL      string
+	PublicURL        string
+	OIDCIssuer       string
+	OIDCDiscoveryURL string
+	OIDCClientID     string
+	OIDCClientSecret string
+	AdminURL         string
+	SigningKeyFile   string
 }
 
 type Admin struct {

@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"fmt"
-	"net/http"
 	"os"
 
 	"github.com/alanyoshida/hub_portal/internal/config"
+	"github.com/alanyoshida/hub_portal/internal/db"
+	"github.com/alanyoshida/hub_portal/internal/gateway"
 	"github.com/alanyoshida/hub_portal/internal/server"
 )
 
@@ -21,11 +23,16 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	ctx := context.Background()
+	pool, err := db.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /_hub/healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	})
-
-	return server.Run("gateway", cfg.Addr, mux)
+	gw, err := gateway.New(ctx, cfg, pool, gateway.Options{})
+	if err != nil {
+		return err
+	}
+	return server.Run("gateway", cfg.Addr, gw.Handler())
 }
