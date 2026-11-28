@@ -78,6 +78,8 @@ func (g *Gateway) Handler() http.Handler {
 	if g.jwks != nil {
 		mux.Handle("GET /_hub/.well-known/jwks.json", g.jwks)
 	}
+	// Pipelines authenticate with a registration key, checked by the admin.
+	mux.Handle("/api/registration/", g.forward)
 	mux.HandleFunc("/", g.requireSession)
 	return mux
 }

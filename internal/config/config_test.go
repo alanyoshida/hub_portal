@@ -66,6 +66,9 @@ func TestLoadAdminDefaultsAndMissing(t *testing.T) {
 	if c.AdminGroup != "hub-admins" {
 		t.Errorf("grupo de admin padrão = %q", c.AdminGroup)
 	}
+	if c.Namespace != "hub" {
+		t.Errorf("namespace padrão = %q", c.Namespace)
+	}
 
 	c, _ = LoadAdmin(lookupFrom(map[string]string{
 		"HUB_DATABASE_URL":     "postgres://x",

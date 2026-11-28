@@ -31,11 +31,21 @@ func (s *Server) Handler() http.Handler {
 	authed.HandleFunc("GET /api/admin/registration-keys", s.requireAdmin(s.handleListKeys))
 	authed.HandleFunc("POST /api/admin/registration-keys", s.requireAdmin(s.handleIssueKey))
 	authed.HandleFunc("POST /api/admin/registration-keys/{id}/revoke", s.requireAdmin(s.handleRevokeKey))
+	authed.HandleFunc("GET /api/admin/systems", s.requireAdmin(s.handleListSystems))
+	authed.HandleFunc("POST /api/admin/systems/{id}/approve", s.requireAdmin(s.handleApprove))
+	authed.HandleFunc("POST /api/admin/systems/{id}/refuse", s.requireAdmin(s.handleRefuse))
+	authed.HandleFunc("POST /api/admin/systems/{id}/disable", s.requireAdmin(s.handleDisable))
+	authed.HandleFunc("POST /api/admin/systems/{id}/enable", s.requireAdmin(s.handleEnable))
+	authed.HandleFunc("PUT /api/admin/systems/{id}/owner", s.requireAdmin(s.handleChangeOwner))
+	authed.HandleFunc("GET /api/systems/{id}", s.handleGetSystem)
+	authed.HandleFunc("PATCH /api/systems/{id}", s.handleEditPresentation)
+	authed.HandleFunc("GET /api/systems/{id}/image", s.handleImage)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
+	mux.HandleFunc("PUT /api/registration/system", s.requireRegistrationKey(s.handleRegister))
 	mux.Handle("/", requireIdentity(s.verifier, authed))
 	return mux
 }

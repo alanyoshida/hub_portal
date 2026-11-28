@@ -22,11 +22,15 @@ O gateway MUST autenticar as pessoas pelo Keycloak usando o Authorization Code F
 - **THEN** o Hub recusa o retorno, não cria sessão e mostra uma mensagem de erro com opção de tentar de novo
 
 ### Requirement: Chamadas de API sem sessão
-O gateway MUST responder com status 401, sem redirecionar, quando uma chamada de API do Hub chegar sem sessão válida.
+O gateway MUST responder com status 401, sem redirecionar, quando uma chamada de API do Hub chegar sem sessão válida. A API de registro de sistemas é a exceção: o gateway a encaminha sem exigir sessão e sem identidade de pessoa, e a autenticação fica a cargo da chave de registro.
 
 #### Scenario: Chamada de API sem sessão
 - **WHEN** a aplicação web faz uma chamada de API e a sessão não existe ou já terminou
 - **THEN** a resposta tem status 401 e a aplicação leva a pessoa ao login
+
+#### Scenario: Pipeline chama a API de registro
+- **WHEN** um pipeline chama a API de registro sem sessão
+- **THEN** o gateway encaminha a chamada ao serviço de administração sem token de identidade
 
 ### Requirement: Sessão por cookie opaco
 O Hub MUST manter a sessão no servidor e entregar ao navegador apenas um identificador opaco, em cookie inacessível a scripts, restrito a conexões seguras e não enviado em requisições originadas de outros sites. Os tokens do Keycloak MUST NOT chegar ao navegador.

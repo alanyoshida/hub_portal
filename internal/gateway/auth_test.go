@@ -245,3 +245,20 @@ func TestAPIWithoutSessionGets401(t *testing.T) {
 		t.Fatal("nada deveria ser encaminhado sem sessão")
 	}
 }
+
+func TestRegistrationAPIPassesWithoutSession(t *testing.T) {
+	h := newHarness(t)
+	resp := h.do(http.MethodPut, "/api/registration/system")
+	if resp.StatusCode != http.StatusOK || len(h.forwarded) != 1 {
+		t.Fatalf("a API de registro deveria ser encaminhada sem sessão, veio %d", resp.StatusCode)
+	}
+	if _, ok := PrincipalFrom(h.forwarded[0].Context()); ok {
+		t.Fatal("chamada de pipeline não pode levar identidade de pessoa")
+	}
+
+	sess := h.login("ana", "/")
+	h.do(http.MethodPut, "/api/registration/system", sess)
+	if _, ok := PrincipalFrom(h.forwarded[len(h.forwarded)-1].Context()); ok {
+		t.Fatal("mesmo com sessão, a API de registro não leva identidade de pessoa")
+	}
+}

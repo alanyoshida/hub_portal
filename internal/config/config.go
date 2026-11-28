@@ -24,6 +24,8 @@ type Admin struct {
 	GatewayJWKSURL string
 	AdminGroup     string
 	WebDir         string
+	// Namespace is where the Hub runs; systems may not point into it.
+	Namespace string
 }
 
 type LookupFunc func(string) (string, bool)
@@ -52,6 +54,7 @@ func LoadAdmin(lookup LookupFunc) (Admin, error) {
 		GatewayJWKSURL: r.required("HUB_GATEWAY_JWKS_URL"),
 		AdminGroup:     strings.TrimPrefix(r.optional("HUB_ADMIN_GROUP", "hub-admins"), "/"),
 		WebDir:         r.optional("HUB_WEB_DIR", ""),
+		Namespace:      r.optional("HUB_NAMESPACE", "hub"),
 	}
 	return c, r.err()
 }

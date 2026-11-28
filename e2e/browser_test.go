@@ -85,3 +85,40 @@ func (b *browser) getJSON(path string, v any) int {
 	}
 	return resp.StatusCode
 }
+
+func (b *browser) send(method, path string, body any) (int, []byte) {
+	b.t.Helper()
+	var rd io.Reader
+	if body != nil {
+		buf, _ := json.Marshal(body)
+		rd = strings.NewReader(string(buf))
+	}
+	req, err := http.NewRequest(method, hubURL()+path, rd)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := b.c.Do(req)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	out, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, out
+}
+
+// issueKey issues a registration key as the logged-in admin and returns its value.
+func (b *browser) issueKey(name string) string {
+	b.t.Helper()
+	code, body := b.send(http.MethodPost, "/api/admin/registration-keys", map[string]string{"name": name})
+	if code != http.StatusCreated {
+		b.t.Fatalf("emitir chave: esperava 201, veio %d: %s", code, body)
+	}
+	var k struct {
+		Value string `json:"value"`
+	}
+	_ = json.Unmarshal(body, &k)
+	return k.Value
+}

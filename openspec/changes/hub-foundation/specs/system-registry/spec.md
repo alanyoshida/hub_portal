@@ -44,7 +44,7 @@ O Hub MUST oferecer uma API pela qual um pipeline, autenticado com uma chave de 
 - **THEN** ele é recusado com status 400 e a resposta indica cada campo com problema
 
 ### Requirement: Chave ligada a um único sistema
-Após o primeiro registro bem-sucedido, a chave MUST servir apenas para atualizar o sistema ao qual ficou ligada.
+Após o primeiro registro bem-sucedido, a chave MUST servir apenas para atualizar o sistema ao qual ficou ligada. A rota identifica o sistema e MUST NOT mudar por meio do pipeline.
 
 #### Scenario: Chave usada para outro sistema
 - **WHEN** um pipeline usa uma chave já ligada ao sistema A para registrar um sistema com outra rota
@@ -120,9 +120,9 @@ O Hub MUST aplicar imediatamente as atualizações enviadas pelo pipeline com a 
 - **WHEN** o pipeline envia novos dados para um sistema ainda pendente
 - **THEN** os dados são atualizados e o sistema continua pendente
 
-#### Scenario: Atualização para rota em uso
-- **WHEN** a atualização tenta trocar a rota por uma já usada por outro sistema
-- **THEN** ela é recusada com status 409 e nada é alterado
+#### Scenario: Atualização sem mudanças
+- **WHEN** o pipeline reenvia exatamente os dados atuais do sistema
+- **THEN** a resposta confirma o sistema sem alterá-lo e sem gerar registro de auditoria
 
 ### Requirement: Desativação e reativação
 O Hub MUST permitir que um admin desative um sistema aprovado e reative um sistema desativado. Um sistema desativado MUST manter a rota reservada e os demais dados.

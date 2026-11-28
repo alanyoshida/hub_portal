@@ -70,6 +70,7 @@ Os serviços são configurados por variáveis de ambiente e se recusam a iniciar
 | `HUB_GATEWAY_JWKS_URL`   | admin   | sim | Chaves públicas do gateway |
 | `HUB_ADMIN_GROUP`        | admin   | não (`hub-admins`) | Grupo cujos integrantes são admins do Hub |
 | `HUB_WEB_DIR`            | admin   | não | Pasta com a aplicação web compilada |
+| `HUB_NAMESPACE`          | admin   | não (`hub`) | Namespace do Hub no cluster; nenhum sistema pode apontar para ele |
 
 ## Testes
 

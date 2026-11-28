@@ -50,17 +50,17 @@
 ## 7. Registro e ciclo de vida dos sistemas
 
 - [x] 7.1 Criar as migrações das tabelas de sistemas e de imagens, com unicidade da rota entre sistemas não recusados, e verificar que aplicam e revertem sem erro
-- [ ] 7.2 Implementar a API de registro autenticada por chave, criando o sistema como pendente e ligando a chave a ele, e verificar com testes o primeiro registro, a chave ausente ou desconhecida e os campos obrigatórios ausentes
-- [ ] 7.3 Validar a rota (um segmento, minúsculas, números e hífens, única, fora das reservadas) e verificar com testes os casos de formato inválido (400), rota em uso (409) e rota reservada (400)
-- [ ] 7.4 Validar o endereço interno como nome de serviço do cluster e verificar com testes a aceitação de um serviço com porta e a recusa de domínio público, IP e endereço do próprio Hub
-- [ ] 7.5 Aceitar e guardar a imagem com limite de tamanho e formatos permitidos e verificar com testes a imagem válida, o arquivo grande demais e o arquivo que não é imagem
-- [ ] 7.6 Restringir a chave ao sistema ligado e aplicar atualizações sem nova aprovação, e verificar com testes a recusa 403 para outra rota e a atualização de sistema aprovado e de sistema pendente
-- [ ] 7.7 Implementar a aprovação com grupo dono obrigatório e a recusa com motivo, liberando a rota e o vínculo da chave, e verificar com testes a aprovação sem grupo dono e o novo registro após recusa
-- [ ] 7.8 Implementar desativação, reativação e troca do grupo dono pelo admin e verificar com testes as transições de estado e a preservação dos dados
-- [ ] 7.9 Implementar a edição de nome, descrição e imagem por admins e donos, derivando o perfil de dono do grupo dono, e verificar com testes o dono no próprio sistema, o dono em sistema alheio (403) e o dono tentando alterar rota ou endereço (403)
-- [ ] 7.10 Implementar a listagem de sistemas para o admin com filtro por estado e verificar com teste a lista de pendentes
-- [ ] 7.11 Verificar com teste que cada operação dos itens 7.2 a 7.9 gera o registro de auditoria correspondente e que operações recusadas não geram
-- [ ] 7.12 Documentar a API de registro em `docs/registration-api.md`, com um exemplo de chamada para uso em pipeline, e verificar executando o exemplo contra o ambiente local
+- [x] 7.2 Implementar a API de registro autenticada por chave, criando o sistema como pendente e ligando a chave a ele, e verificar com testes o primeiro registro, a chave ausente ou desconhecida e os campos obrigatórios ausentes
+- [x] 7.3 Validar a rota (um segmento, minúsculas, números e hífens, única, fora das reservadas) e verificar com testes os casos de formato inválido (400), rota em uso (409) e rota reservada (400)
+- [x] 7.4 Validar o endereço interno como nome de serviço do cluster e verificar com testes a aceitação de um serviço com porta e a recusa de domínio público, IP e endereço do próprio Hub
+- [x] 7.5 Aceitar e guardar a imagem com limite de tamanho e formatos permitidos e verificar com testes a imagem válida, o arquivo grande demais e o arquivo que não é imagem
+- [x] 7.6 Restringir a chave ao sistema ligado e aplicar atualizações sem nova aprovação, e verificar com testes a recusa 403 para outra rota e a atualização de sistema aprovado e de sistema pendente
+- [x] 7.7 Implementar a aprovação com grupo dono obrigatório e a recusa com motivo, liberando a rota e o vínculo da chave, e verificar com testes a aprovação sem grupo dono e o novo registro após recusa
+- [x] 7.8 Implementar desativação, reativação e troca do grupo dono pelo admin e verificar com testes as transições de estado e a preservação dos dados
+- [x] 7.9 Implementar a edição de nome, descrição e imagem por admins e donos, derivando o perfil de dono do grupo dono, e verificar com testes o dono no próprio sistema, o dono em sistema alheio (403) e o dono tentando alterar rota ou endereço (403)
+- [x] 7.10 Implementar a listagem de sistemas para o admin com filtro por estado e verificar com teste a lista de pendentes
+- [x] 7.11 Verificar com teste que cada operação dos itens 7.2 a 7.9 gera o registro de auditoria correspondente e que operações recusadas não geram
+- [x] 7.12 Documentar a API de registro em `docs/registration-api.md`, com um exemplo de chamada para uso em pipeline, e verificar executando o exemplo contra o ambiente local
 
 ## 8. Tela inicial e telas de administração
 

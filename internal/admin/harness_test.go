@@ -43,7 +43,7 @@ func newHarness(t *testing.T) *harness {
 	jwks := httptest.NewServer(signer.JWKSHandler())
 	t.Cleanup(jwks.Close)
 	pool := pgtest.New(t)
-	srv := New(config.Admin{AdminGroup: "hub-admins"}, pool, identity.NewVerifier(jwks.URL, jwks.Client()))
+	srv := New(config.Admin{AdminGroup: "hub-admins", Namespace: "hub"}, pool, identity.NewVerifier(jwks.URL, jwks.Client()))
 	return &harness{t: t, pool: pool, srv: srv, h: srv.Handler(), signer: signer}
 }
 

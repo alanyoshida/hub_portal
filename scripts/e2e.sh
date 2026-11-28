@@ -8,6 +8,12 @@ set -a
 . deploy/local/dev.env
 set +a
 
+# Each run starts from an empty database of its own, so results do not depend
+# on earlier runs or on what was done by hand in the local environment.
+compose="docker compose -f deploy/local/compose.yaml"
+$compose exec -T postgres psql -q -U hub -d hub -c 'DROP DATABASE IF EXISTS hub_e2e WITH (FORCE)' -c 'CREATE DATABASE hub_e2e'
+export HUB_DATABASE_URL="postgres://hub:hub@localhost:55432/hub_e2e?sslmode=disable"
+
 make -s keys
 go build -o bin/ ./cmd/...
 ./bin/admin migrate up
