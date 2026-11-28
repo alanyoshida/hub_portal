@@ -14,8 +14,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/alanyoshida/hub_portal/internal/authz"
 	"github.com/alanyoshida/hub_portal/internal/config"
 	"github.com/alanyoshida/hub_portal/internal/identity"
+	"github.com/alanyoshida/hub_portal/internal/testutil/fgatest"
 	"github.com/alanyoshida/hub_portal/internal/testutil/pgtest"
 )
 
@@ -31,6 +33,7 @@ type harness struct {
 	srv    *Server
 	h      http.Handler
 	signer *identity.Signer
+	fga    *authz.Client
 }
 
 func newHarness(t *testing.T) *harness {
@@ -43,8 +46,26 @@ func newHarness(t *testing.T) *harness {
 	jwks := httptest.NewServer(signer.JWKSHandler())
 	t.Cleanup(jwks.Close)
 	pool := pgtest.New(t)
-	srv := New(config.Admin{AdminGroup: "hub-admins", Namespace: "hub"}, pool, identity.NewVerifier(jwks.URL, jwks.Client()))
-	return &harness{t: t, pool: pool, srv: srv, h: srv.Handler(), signer: signer}
+	fga := fgatest.Client(t)
+	srv := New(config.Admin{AdminGroup: "hub-admins", Namespace: "hub"}, pool, identity.NewVerifier(jwks.URL, jwks.Client()), fga)
+	h := &harness{t: t, pool: pool, srv: srv, h: srv.Handler(), signer: signer, fga: fga}
+	// Stores created by the code under test are removed with the test database.
+	fgatest.TrackStores(t, fga, func() []string {
+		var ids []string
+		rows, err := pool.Query(context.Background(), `SELECT fga_store_id FROM systems WHERE fga_store_id IS NOT NULL`)
+		if err != nil {
+			return nil
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id string
+			if rows.Scan(&id) == nil {
+				ids = append(ids, id)
+			}
+		}
+		return ids
+	})
+	return h
 }
 
 func (h *harness) token(who identity.Claims) string {

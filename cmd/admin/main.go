@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/alanyoshida/hub_portal/internal/admin"
+	"github.com/alanyoshida/hub_portal/internal/authz"
 	"github.com/alanyoshida/hub_portal/internal/config"
 	"github.com/alanyoshida/hub_portal/internal/db"
 	"github.com/alanyoshida/hub_portal/internal/identity"
@@ -86,6 +87,6 @@ func runServe() error {
 	}
 	defer pool.Close()
 
-	srv := admin.New(cfg, pool, identity.NewVerifier(cfg.GatewayJWKSURL, nil))
+	srv := admin.New(cfg, pool, identity.NewVerifier(cfg.GatewayJWKSURL, nil), authz.New(cfg.OpenFGA, nil))
 	return server.Run("admin", cfg.Addr, srv.Handler())
 }

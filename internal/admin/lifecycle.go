@@ -16,7 +16,7 @@ var errWrongState = errors.New("estado não permite a operação")
 
 // transition applies an admin decision to a system that must currently be in
 // one of the from states. apply makes the change inside the transaction.
-func (s *Server) transition(w http.ResponseWriter, r *http.Request, action string, from []string, apply func(tx pgx.Tx, id string) error) {
+func (s *Server) transition(w http.ResponseWriter, r *http.Request, action string, from []string, apply func(tx pgx.Tx, u *undo, id string) error) {
 	id := r.PathValue("id")
 	if !isUUID(id) {
 		writeError(w, http.StatusNotFound, "nao_encontrado", "Sistema não encontrado.")
@@ -24,7 +24,7 @@ func (s *Server) transition(w http.ResponseWriter, r *http.Request, action strin
 	}
 	p := s.profileOf(r.Context())
 	var after system
-	err := s.change(r.Context(), func(tx pgx.Tx) (audit.Entry, error) {
+	err := s.changeFGA(r.Context(), func(tx pgx.Tx, u *undo) (audit.Entry, error) {
 		before, err := getSystem(r.Context(), tx, id, true)
 		if err != nil {
 			return audit.Entry{}, err
@@ -36,7 +36,7 @@ func (s *Server) transition(w http.ResponseWriter, r *http.Request, action strin
 		if !allowed {
 			return audit.Entry{}, errWrongState
 		}
-		if err := apply(tx, id); err != nil {
+		if err := apply(tx, u, id); err != nil {
 			return audit.Entry{}, err
 		}
 		if after, err = getSystem(r.Context(), tx, id, false); err != nil {
@@ -81,8 +81,15 @@ func (s *Server) handleApprove(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	s.transition(w, r, "aprovar", []string{statusPending}, func(tx pgx.Tx, id string) error {
-		_, err := tx.Exec(r.Context(), `UPDATE systems SET status = 'approved', owner_group = $2, updated_at = now() WHERE id = $1`, id, group)
+	s.transition(w, r, "aprovar", []string{statusPending}, func(tx pgx.Tx, u *undo, id string) error {
+		if _, err := tx.Exec(r.Context(), `UPDATE systems SET status = 'approved', owner_group = $2, updated_at = now() WHERE id = $1`, id, group); err != nil {
+			return err
+		}
+		sys, err := getSystem(r.Context(), tx, id, false)
+		if err != nil {
+			return err
+		}
+		_, err = s.ensureStore(r.Context(), tx, u, sys)
 		return err
 	})
 }
@@ -100,7 +107,7 @@ func (s *Server) handleRefuse(w http.ResponseWriter, r *http.Request) {
 		writeFieldErrors(w, map[string]string{"reason": "Informe o motivo da recusa, com até 500 caracteres."})
 		return
 	}
-	s.transition(w, r, "recusar", []string{statusPending}, func(tx pgx.Tx, id string) error {
+	s.transition(w, r, "recusar", []string{statusPending}, func(tx pgx.Tx, u *undo, id string) error {
 		if _, err := tx.Exec(r.Context(), `UPDATE systems SET status = 'refused', refusal_reason = $2, updated_at = now() WHERE id = $1`, id, reason); err != nil {
 			return err
 		}
@@ -112,14 +119,14 @@ func (s *Server) handleRefuse(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDisable(w http.ResponseWriter, r *http.Request) {
-	s.transition(w, r, "desativar", []string{statusApproved}, func(tx pgx.Tx, id string) error {
+	s.transition(w, r, "desativar", []string{statusApproved}, func(tx pgx.Tx, u *undo, id string) error {
 		_, err := tx.Exec(r.Context(), `UPDATE systems SET status = 'disabled', updated_at = now() WHERE id = $1`, id)
 		return err
 	})
 }
 
 func (s *Server) handleEnable(w http.ResponseWriter, r *http.Request) {
-	s.transition(w, r, "reativar", []string{statusDisabled}, func(tx pgx.Tx, id string) error {
+	s.transition(w, r, "reativar", []string{statusDisabled}, func(tx pgx.Tx, u *undo, id string) error {
 		_, err := tx.Exec(r.Context(), `UPDATE systems SET status = 'approved', updated_at = now() WHERE id = $1`, id)
 		return err
 	})
@@ -130,7 +137,7 @@ func (s *Server) handleChangeOwner(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	s.transition(w, r, "trocar_dono", []string{statusApproved, statusDisabled}, func(tx pgx.Tx, id string) error {
+	s.transition(w, r, "trocar_dono", []string{statusApproved, statusDisabled}, func(tx pgx.Tx, u *undo, id string) error {
 		_, err := tx.Exec(r.Context(), `UPDATE systems SET owner_group = $2, updated_at = now() WHERE id = $1`, id, group)
 		return err
 	})

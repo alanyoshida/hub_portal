@@ -39,6 +39,7 @@ type system struct {
 	RefusalReason   *string   `json:"refusal_reason"`
 	HasImage        bool      `json:"has_image"`
 	ImageVersion    int64     `json:"image_version,omitempty"`
+	FGAStoreID      *string   `json:"-"`
 	RegisteredAt    time.Time `json:"registered_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
 }
@@ -67,13 +68,13 @@ func (s system) ownedBy(groups []string) bool {
 const systemSelect = `
 	SELECT s.id, s.protocol, s.name, s.description, s.route, s.internal_address, s.status, s.owner_group,
 	       s.refusal_reason, i.system_id IS NOT NULL, coalesce(extract(epoch FROM i.updated_at)::bigint, 0),
-	       s.registered_at, s.updated_at
+	       s.fga_store_id, s.registered_at, s.updated_at
 	FROM systems s LEFT JOIN system_images i ON i.system_id = s.id`
 
 func scanSystem(row pgx.Row) (system, error) {
 	var s system
 	err := row.Scan(&s.ID, &s.Protocol, &s.Name, &s.Description, &s.Route, &s.InternalAddress, &s.Status, &s.OwnerGroup,
-		&s.RefusalReason, &s.HasImage, &s.ImageVersion, &s.RegisteredAt, &s.UpdatedAt)
+		&s.RefusalReason, &s.HasImage, &s.ImageVersion, &s.FGAStoreID, &s.RegisteredAt, &s.UpdatedAt)
 	return s, err
 }
 

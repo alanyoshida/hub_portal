@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/alanyoshida/hub_portal/internal/audit"
+	"github.com/alanyoshida/hub_portal/internal/authz"
 	"github.com/alanyoshida/hub_portal/internal/config"
 	"github.com/alanyoshida/hub_portal/internal/identity"
 )
@@ -17,11 +18,12 @@ type Server struct {
 	cfg      config.Admin
 	pool     *pgxpool.Pool
 	verifier *identity.Verifier
+	fga      *authz.Client
 	audit    audit.Writer
 }
 
-func New(cfg config.Admin, pool *pgxpool.Pool, verifier *identity.Verifier) *Server {
-	return &Server{cfg: cfg, pool: pool, verifier: verifier, audit: audit.Postgres{}}
+func New(cfg config.Admin, pool *pgxpool.Pool, verifier *identity.Verifier, fga *authz.Client) *Server {
+	return &Server{cfg: cfg, pool: pool, verifier: verifier, fga: fga, audit: audit.Postgres{}}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -41,6 +43,7 @@ func (s *Server) Handler() http.Handler {
 	authed.HandleFunc("GET /api/systems/{id}", s.handleGetSystem)
 	authed.HandleFunc("PATCH /api/systems/{id}", s.handleEditPresentation)
 	authed.HandleFunc("GET /api/systems/{id}/image", s.handleImage)
+	authed.HandleFunc("GET /api/systems/{id}/permissions", s.handleSystemPermissions)
 	authed.Handle("/", webHandler(s.cfg.WebDir))
 
 	mux := http.NewServeMux()
@@ -48,6 +51,7 @@ func (s *Server) Handler() http.Handler {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("PUT /api/registration/system", s.requireRegistrationKey(s.handleRegister))
+	mux.HandleFunc("PUT /api/registration/system/permissions", s.requireRegistrationKey(s.handlePublishModel))
 	mux.Handle("/", requireIdentity(s.verifier, authed))
 	return mux
 }

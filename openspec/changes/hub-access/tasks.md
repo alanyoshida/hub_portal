@@ -9,17 +9,17 @@
 
 ## 2. Modelo de permissões
 
-- [ ] 2.1 Criar as migrações (store e versão atual do modelo em `systems`, tabela de versões com texto e permissões) e verificar que aplicam e revertem
-- [ ] 2.2 Embutir o módulo base, juntar com o módulo do sistema pela biblioteca de linguagem do OpenFGA e validar as regras da etapa (só tipo `system`, relações `[role#assignee]`, nomes válidos, nomes reservados), com testes para cada recusa e para a linha do erro de sintaxe
-- [ ] 2.3 Implementar `PUT /api/registration/system/permissions` (chave ligada obrigatória, versões, republicação idêntica sem nova versão) e verificar com testes de 401, 403, primeira versão, nova versão e republicação
-- [ ] 2.4 Criar o store do sistema na aprovação e na primeira publicação de sistema já aprovado, gravando o modelo nele, e verificar com testes que o store recebe o modelo combinado
-- [ ] 2.5 Retirar das roles as permissões removidas por uma nova versão, listando as roles afetadas na resposta, e verificar com teste que tabelas e tuplas perdem a permissão
-- [ ] 2.6 Implementar a consulta das permissões do sistema para admins e donos (versão, data, lista; vazio sem modelo) e verificar com testes de acesso permitido e 403
-- [ ] 2.7 Documentar a publicação do modelo em `docs/permission-model.md`, com um módulo de exemplo, e verificar com teste que o exemplo do documento é aceito
+- [x] 2.1 Criar as migrações (store e versão atual do modelo em `systems`, tabela de versões com texto e permissões) e verificar que aplicam e revertem
+- [x] 2.2 Embutir o módulo base, juntar com o módulo do sistema pela biblioteca de linguagem do OpenFGA e validar as regras da etapa (só tipo `system`, relações `[role#assignee]`, nomes válidos, nomes reservados), com testes para cada recusa e para a linha do erro de sintaxe
+- [x] 2.3 Implementar `PUT /api/registration/system/permissions` (chave ligada obrigatória, versões, republicação idêntica sem nova versão) e verificar com testes de 401, 403, primeira versão, nova versão e republicação
+- [x] 2.4 Criar o store do sistema na aprovação e na primeira publicação de sistema já aprovado, gravando o modelo nele, e verificar com testes que o store recebe o modelo combinado
+- [x] 2.5 Retirar das roles as permissões removidas por uma nova versão, listando as roles afetadas na resposta, e verificar com teste que tabelas e tuplas perdem a permissão
+- [x] 2.6 Implementar a consulta das permissões do sistema para admins e donos (versão, data, lista; vazio sem modelo) e verificar com testes de acesso permitido e 403
+- [x] 2.7 Documentar a publicação do modelo em `docs/permission-model.md`, com um módulo de exemplo, e verificar com teste que o exemplo do documento é aceito
 
 ## 3. Roles e concessões
 
-- [ ] 3.1 Criar as migrações de roles, permissões das roles e concessões, com nome de role único por sistema, e verificar que aplicam e revertem
+- [x] 3.1 Criar as migrações de roles, permissões das roles e concessões, com nome de role único por sistema, e verificar que aplicam e revertem
 - [ ] 3.2 Implementar criação, renomeação e exclusão de roles e a definição das permissões de uma role, com escrita no OpenFGA antes do commit, e verificar com testes de nome repetido (409), permissão inexistente (400) e tuplas resultantes
 - [ ] 3.3 Implementar concessão e retirada de role a grupo, com escrita no OpenFGA, e verificar com teste que o `BatchCheck` passa a responder conforme a concessão
 - [ ] 3.4 Garantir que falha no OpenFGA desfaz a mudança no banco e não gera auditoria, e verificar com teste usando um OpenFGA inacessível

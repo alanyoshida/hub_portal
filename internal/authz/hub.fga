@@ -1,0 +1,15 @@
+module hub
+
+type user
+
+type group
+  relations
+    define member: [user]
+
+type role
+  relations
+    define assignee: [group#member]
+
+type system
+  relations
+    define access: [role#assignee]
