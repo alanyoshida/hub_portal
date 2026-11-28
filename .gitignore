@@ -1,0 +1,6 @@
+/bin/
+/web/node_modules/
+/web/dist/
+/deploy/local/dev-signing-key.pem
+.env
+/web/*.tsbuildinfo

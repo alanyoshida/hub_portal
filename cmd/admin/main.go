@@ -1,0 +1,87 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+
+	"github.com/alanyoshida/hub_portal/internal/config"
+	"github.com/alanyoshida/hub_portal/internal/db"
+	"github.com/alanyoshida/hub_portal/internal/server"
+)
+
+const usage = `uso: admin [serve | migrate up | migrate down | migrate status]`
+
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "admin:", err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string) error {
+	if len(args) == 0 || args[0] == "serve" {
+		return runServe()
+	}
+	if args[0] == "migrate" && len(args) == 2 {
+		return runMigrate(args[1])
+	}
+	return errors.New(usage)
+}
+
+func runMigrate(cmd string) error {
+	url, ok := os.LookupEnv("HUB_DATABASE_URL")
+	if !ok || url == "" {
+		return errors.New("configuração incompleta: defina HUB_DATABASE_URL")
+	}
+	ctx := context.Background()
+	pool, err := db.Open(ctx, url)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	p, sqlDB, err := db.Migrator(pool)
+	if err != nil {
+		return err
+	}
+	defer sqlDB.Close()
+
+	switch cmd {
+	case "up":
+		res, err := p.Up(ctx)
+		for _, r := range res {
+			slog.Info("migração aplicada", "versao", r.Source.Version, "arquivo", r.Source.Path)
+		}
+		return err
+	case "down":
+		r, err := p.Down(ctx)
+		if r != nil {
+			slog.Info("migração revertida", "versao", r.Source.Version)
+		}
+		return err
+	case "status":
+		st, err := p.Status(ctx)
+		for _, s := range st {
+			fmt.Printf("%5d  %-8s  %s\n", s.Source.Version, s.State, s.Source.Path)
+		}
+		return err
+	}
+	return errors.New(usage)
+}
+
+func runServe() error {
+	cfg, err := config.LoadAdmin(config.Env())
+	if err != nil {
+		return err
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	return server.Run("admin", cfg.Addr, mux)
+}

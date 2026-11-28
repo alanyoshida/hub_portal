@@ -2,12 +2,12 @@
 
 ## 1. Estrutura do projeto e ambiente local
 
-- [ ] 1.1 Criar o módulo Go com os dois executáveis (gateway e admin) e a aplicação React, e verificar que `go build ./...` e o build da aplicação web terminam sem erro
-- [ ] 1.2 Criar o ambiente local com Postgres e Keycloak e verificar que os dois sobem com um único comando e respondem às checagens de saúde
-- [ ] 1.3 Criar o realm de exemplo do Keycloak com o cliente do Hub, o claim de grupos e usuários fictícios para admin (grupo `hub-admins`), dono e usuário comum, e verificar que cada um consegue logar na tela do Keycloak
-- [ ] 1.4 Configurar a ferramenta de migrações do banco e verificar que aplicar e reverter uma migração vazia funciona no Postgres local
-- [ ] 1.5 Definir a configuração dos dois serviços por variáveis de ambiente (endereço do Keycloak, banco, nome do grupo de admin) e verificar que cada serviço se recusa a iniciar, com mensagem clara, quando falta um valor obrigatório
-- [ ] 1.6 Escrever o README com os passos para subir o ambiente e rodar os testes, e verificar seguindo os passos em um clone limpo
+- [x] 1.1 Criar o módulo Go com os dois executáveis (gateway e admin) e a aplicação React, e verificar que `go build ./...` e o build da aplicação web terminam sem erro
+- [x] 1.2 Criar o ambiente local com Postgres e Keycloak e verificar que os dois sobem com um único comando e respondem às checagens de saúde
+- [x] 1.3 Criar o realm de exemplo do Keycloak com o cliente do Hub, o claim de grupos e usuários fictícios para admin (grupo `hub-admins`), dono e usuário comum, e verificar que cada um consegue logar na tela do Keycloak
+- [x] 1.4 Configurar a ferramenta de migrações do banco e verificar que aplicar e reverter uma migração vazia funciona no Postgres local
+- [x] 1.5 Definir a configuração dos dois serviços por variáveis de ambiente (endereço do Keycloak, banco, nome do grupo de admin) e verificar que cada serviço se recusa a iniciar, com mensagem clara, quando falta um valor obrigatório
+- [x] 1.6 Escrever o README com os passos para subir o ambiente e rodar os testes, e verificar seguindo os passos em um clone limpo
 
 ## 2. Login e sessão no gateway
 
