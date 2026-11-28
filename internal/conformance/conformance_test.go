@@ -2,11 +2,13 @@ package conformance
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -45,6 +47,7 @@ const (
 	ignoresPerm    flaw = "ignora permissão"
 	noPrefix       flaw = "sem prefixo"
 	strictCSP      flaw = "CSP sem self"
+	homeRefuses    flaw = "página inicial recusa"
 )
 
 // system is a small system that follows the contract except for one flaw.
@@ -80,6 +83,10 @@ func system(verifier *identity.Verifier, f flaw) http.Handler {
 		need := map[string]string{"GET /pets/api/pets": "pets_ler", "DELETE /pets/api/pets/1": "pets_excluir"}[r.Method+" "+path]
 		if need != "" && f != ignoresPerm && raw != "" && !slices.Contains(claims.Permissions, need) {
 			http.Error(w, "", http.StatusForbidden)
+			return
+		}
+		if f == homeRefuses && path == "/pets/" {
+			http.Error(w, "", http.StatusUnauthorized)
 			return
 		}
 		if f == strictCSP {
@@ -223,5 +230,110 @@ func TestMenuCSP(t *testing.T) {
 		if (c.blocked == "") != (got == "") || (c.blocked != "" && !strings.HasPrefix(got, strings.Fields(c.blocked)[0])) {
 			t.Errorf("%s: %q, esperava %q", name, got, c.blocked)
 		}
+	}
+}
+
+// recordSystem creates pets with an id and only lets members of the pet's
+// group delete them: a record-level rule.
+func recordSystem(verifier *identity.Verifier) http.Handler {
+	owners := map[string][]string{}
+	next := 6
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := verifier.Verify(r.Context(), r.Header.Get(identity.Header), "pets")
+		if err != nil {
+			http.Error(w, "", http.StatusUnauthorized)
+			return
+		}
+		has := func(p string) bool { return slices.Contains(c.Permissions, p) }
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/pets/":
+		case r.Method == http.MethodPost && r.URL.Path == "/pets/api/pets":
+			if !has("pets_ler") {
+				http.Error(w, "", http.StatusForbidden)
+				return
+			}
+			next++
+			id := strconv.Itoa(next)
+			owners[id] = c.Groups
+			w.WriteHeader(http.StatusCreated)
+			fmt.Fprintf(w, `{"id": %s}`, id)
+		case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/pets/api/pets/"):
+			if !has("pets_excluir") {
+				http.Error(w, "", http.StatusForbidden)
+				return
+			}
+			id := strings.TrimPrefix(r.URL.Path, "/pets/api/pets/")
+			groups, ok := owners[id]
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			if !slices.ContainsFunc(groups, func(g string) bool { return slices.Contains(c.Groups, g) }) {
+				http.Error(w, "", http.StatusForbidden)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+func TestSavedValuesAndPersonPerCheck(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "model.fga"), []byte(module), 0o644)
+	os.WriteFile(filepath.Join(dir, "hub-dev.yaml"), []byte("route: pets\nupstream: http://localhost:1\nmodel: model.fga\npeople:\n  - id: carla\n    groups: [veterinarios]\n  - id: davi\n    groups: [recepcao]\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "conformance.yaml"), []byte(`person: carla
+checks:
+  - name: cadastrar
+    method: POST
+    path: /pets/api/pets
+    permission: pets_ler
+    expect: 201
+    save: {pet: id}
+  - name: excluir de outro grupo
+    method: DELETE
+    path: /pets/api/pets/{{pet}}
+    permission: pets_excluir
+    person: davi
+    expect: 403
+  - name: excluir do próprio grupo
+    method: DELETE
+    path: /pets/api/pets/{{pet}}
+    permission: pets_excluir
+    expect: 204
+  - name: sem valor salvo
+    method: DELETE
+    path: /pets/api/pets/{{outro}}
+    expect: 204
+`), 0o644)
+	cfg, _ := LoadConfig(filepath.Join(dir, "conformance.yaml"))
+	dev, _ := devhub.LoadConfig(cfg.DevConfigPath())
+	hub, err := devhub.New(context.Background(), dev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer hub.Close()
+	keys := httptest.NewServer(hub.AuthzHandler())
+	defer keys.Close()
+	sys := httptest.NewServer(recordSystem(identity.NewVerifier(keys.URL+devhub.JWKSPath, keys.Client())))
+	defer sys.Close()
+	s := &Suite{Config: cfg, Hub: hub, Base: sys.URL, Client: sys.Client()}
+	if err := s.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	results := s.Run(context.Background())
+	got := failed(results)
+	if !slices.Equal(got, []string{"sem valor salvo: valores salvos"}) {
+		t.Fatalf("falhas = %v", got)
+	}
+	var paths []string
+	for _, r := range results {
+		if r.Check == "excluir do próprio grupo" {
+			paths = append(paths, r.Path)
+		}
+	}
+	if len(paths) == 0 || paths[0] != "/pets/api/pets/7" {
+		t.Fatalf("o id salvo deveria entrar no caminho: %v", paths)
 	}
 }

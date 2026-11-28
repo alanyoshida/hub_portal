@@ -25,7 +25,7 @@ go install github.com/alanyoshida/hub_portal/cmd/hub-conformance@main
 
 `HUB_TOOLS_VERSION` escolhe a versão das imagens (padrão `main`; use uma tag do Hub, como `v1.0.0`, para fixar). As imagens rodam com `--network host`, para alcançar o sistema em `localhost`.
 
-Os testes do modelo usam Docker (`openfga/cli`).
+Os testes do modelo usam Docker (`openfga/cli`). O `hub/pipeline.sh` usa também `curl` e `jq` para registrar o sistema e publicar o modelo.
 
 | Comando | O que faz |
 |---------|-----------|
@@ -34,7 +34,7 @@ Os testes do modelo usam Docker (`openfga/cli`).
 | `make conformance` | Verifica o contrato com o sistema rodando |
 | `make pipeline` | Passo de pipeline completo |
 
-A documentação do Hub para os times está em [docs/](https://github.com/alanyoshida/hub_portal/tree/main/docs).
+A documentação do Hub para os times está em [docs/](https://github.com/alanyoshida/hub_portal/tree/main/docs): o formato de `hub-dev.yaml` e `conformance.yaml` em [contract-files.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/contract-files.md) e a API de registro usada pelo pipeline em [registration-api.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/registration-api.md). O nome em `module` no `hub/authz/model.fga` é livre; a rota é a de `hub/registration.json`.
 
 ## Pipeline
 
@@ -46,4 +46,4 @@ O pipeline do sistema roda `hub/pipeline.sh all` depois de subir o sistema para 
 | `HUB_REGISTRATION_KEY` | Chave de registro emitida por um admin do Hub, guardada como segredo do pipeline |
 | `HUB_INTERNAL_ADDRESS` | Opcional: substitui o endereço interno de `hub/registration.json` |
 
-Depois do primeiro registro, um admin aprova o sistema no Hub e indica o grupo dono. O dono emite a credencial de execução na página de acesso do sistema, se ele usa regras por registro, e a entrega ao deploy como Secret, na variável `HUB_RUNTIME_CREDENTIAL`.
+Depois do primeiro registro, um admin aprova o sistema no Hub e indica o grupo dono. O dono emite a credencial de execução na página de acesso do sistema, se ele usa regras por registro ou envia notificações, e a entrega ao deploy como Secret, na variável `HUB_RUNTIME_CREDENTIAL`.

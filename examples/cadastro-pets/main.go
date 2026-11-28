@@ -156,19 +156,22 @@ func (a *app) seed(ctx context.Context) error {
 	return nil
 }
 
-// seedUntilDone retries until the Hub answers; the system is not ready before.
+// seedUntilDone writes the clinics' relations until the Hub answers, then
+// again every minute: writes are idempotent, and a Hub whose authorization
+// space started over (as the local one does) gets them back.
 func (a *app) seedUntilDone(ctx context.Context) {
+	wait := 2 * time.Second
 	for {
-		err := a.seed(ctx)
-		if err == nil {
-			slog.Info("relações das clínicas gravadas no Hub")
-			return
+		if err := a.seed(ctx); err != nil {
+			slog.Warn("gravar relações das clínicas no Hub; tentando de novo", "erro", err)
+			wait = 2 * time.Second
+		} else {
+			wait = time.Minute
 		}
-		slog.Warn("gravar relações das clínicas no Hub; tentando de novo", "erro", err)
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(2 * time.Second):
+		case <-time.After(wait):
 		}
 	}
 }
@@ -277,7 +280,16 @@ func (a *app) create(r *http.Request, in pet) (pet, int, error) {
 		return pet{}, http.StatusForbidden, nil
 	}
 	p := a.pets.add(in)
-	if err := a.authz.write(r.Context(), []relation{petClinic(p)}, nil); err != nil {
+	// Ids are a counter in memory, so after a restart an id may come back
+	// while the Hub still links it to another clinic. The same call unlinks
+	// it from the other clinics; a system with a database uses unique ids.
+	var stale []relation
+	for _, c := range clinics {
+		if c.ID != p.Clinica {
+			stale = append(stale, petClinic(pet{ID: p.ID, Clinica: c.ID}))
+		}
+	}
+	if err := a.authz.write(r.Context(), []relation{petClinic(p)}, stale); err != nil {
 		a.pets.remove(p.ID)
 		return pet{}, http.StatusServiceUnavailable, err
 	}

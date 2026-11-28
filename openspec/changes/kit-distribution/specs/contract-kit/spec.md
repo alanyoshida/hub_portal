@@ -21,3 +21,21 @@ O Hub MUST publicar as imagens do emulador local e da suíte de conformidade num
 #### Scenario: Nova versão do Hub
 - **WHEN** o Hub recebe a tag `v1.2.0`
 - **THEN** as imagens `hub-dev-gateway:v1.2.0` e `hub-conformance:v1.2.0` ficam disponíveis no registry público
+
+### Requirement: Chave local estável
+O emulador local e a suíte de conformidade MUST assinar os tokens com a mesma chave de desenvolvimento em toda execução, para que um sistema possa rodar a suíte várias vezes sem reiniciar. Essa chave MUST NOT ser usada pelo Hub.
+
+#### Scenario: Conformidade duas vezes seguidas
+- **WHEN** quem desenvolve roda a suíte duas vezes com o mesmo sistema no ar
+- **THEN** os tokens da segunda execução são aceitos pelas chaves que o sistema guardou na primeira
+
+### Requirement: Roteiro com valores e pessoas
+O roteiro de conformidade MUST permitir guardar campos de uma resposta para usá-los no caminho, no corpo e nos cabeçalhos das verificações seguintes, e rodar uma verificação como outra pessoa do Hub local, de modo que uma regra por registro possa ser verificada esperando 403. A suíte MUST falhar a verificação da rota quando a página inicial não responde com sucesso a um token válido.
+
+#### Scenario: Registro criado e depois recusado a outra clínica
+- **WHEN** o roteiro cria um pet guardando o `id` e depois tenta editá-lo como alguém de outra clínica esperando 403
+- **THEN** a suíte usa o id criado e confere a recusa
+
+#### Scenario: Página inicial que recusa
+- **WHEN** a página inicial responde 401 a um token válido
+- **THEN** as verificações "responde sob /<rota>/" e "permite o menu do Hub" falham

@@ -15,7 +15,7 @@ dev: ## Hub local na frente do sistema (http://localhost:18400)
 	elif command -v hub-dev-gateway >/dev/null; then \
 	  hub-dev-gateway -config hub/hub-dev.yaml; \
 	else \
-	  docker run --rm --network host -v "$(CURDIR)/hub:$(CURDIR)/hub:ro" \
+	  docker run --rm --init --name hub-dev-gateway-$(notdir $(CURDIR)) --network host -v "$(CURDIR)/hub:$(CURDIR)/hub:ro" \
 	    $(HUB_TOOLS_IMAGES)hub-dev-gateway:$(HUB_TOOLS_VERSION) -config "$(CURDIR)/hub/hub-dev.yaml"; \
 	fi
 

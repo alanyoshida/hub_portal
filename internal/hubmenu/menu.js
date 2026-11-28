@@ -21,7 +21,16 @@
   const posKey = (subject) => "hub-menu:pos:" + subject;
 
   const css = `
-:host { all: initial !important; }
+:host {
+  all: initial !important;
+  display: block !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  z-index: 2147483000 !important;
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .root {
@@ -309,13 +318,10 @@ form { margin: 0; }
 `;
 
   // Host: an element of its own on <html>, outside what frameworks usually
-  // re-render. Inline !important keeps page CSS from moving or hiding it.
+  // re-render. Its own styles live in :host with !important, which wins over
+  // the page's !important rules, and need no inline style (so a page CSP
+  // without 'unsafe-inline' styles does not block them).
   const host = document.createElement("hub-menu");
-  host.setAttribute(
-    "style",
-    "all: initial !important; position: fixed !important; top: 0 !important; left: 0 !important; " +
-      "width: 0 !important; height: 0 !important; z-index: 2147483000 !important; display: block !important;",
-  );
   const shadow = host.attachShadow({ mode: "closed" });
   if ("adoptedStyleSheets" in shadow && typeof CSSStyleSheet === "function" && "replaceSync" in CSSStyleSheet.prototype) {
     const sheet = new CSSStyleSheet();

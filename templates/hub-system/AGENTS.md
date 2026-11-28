@@ -36,12 +36,13 @@ O Hub envia cada requisição com o cabeçalho `X-Hub-Identity`, um JWT. O siste
 Valide o token em toda requisição sob a rota do sistema, com uma biblioteca JWT da sua linguagem:
 
 1. Algoritmo `ES256`, e só ele.
-2. Assinatura conferida com a chave de `HUB_JWKS_URL` indicada pelo `kid` do cabeçalho do JWT. Guarde as chaves em cache e busque de novo quando aparecer um `kid` desconhecido.
+2. Assinatura conferida com a chave de `HUB_JWKS_URL` indicada pelo `kid` do cabeçalho do JWT. Guarde as chaves em cache por até 5 minutos e, quando aparecer um `kid` desconhecido, busque de novo, no máximo uma vez a cada 10 segundos.
 3. `iss` igual a `hub`.
-4. `aud` igual a `HUB_ROUTE`. Um token emitido para outro sistema, ou para o admin do Hub (`hub-admin`), **não** serve aqui.
-5. `exp` no futuro (o token vale 60 segundos; aceite até 5 segundos de diferença de relógio).
+4. `aud` contém `HUB_ROUTE`. O Hub manda `aud` como texto ou como lista; aceite os dois. Um token emitido para outro sistema, ou para o admin do Hub (`hub-admin`), **não** serve aqui.
+5. `exp` no futuro e `nbf` no passado (o token vale 60 segundos; aceite até 5 segundos de diferença de relógio).
+6. `sub` presente e não vazio.
 
-Se o token faltar ou falhar em qualquer item, responda **401** e não faça mais nada. A suíte verifica:
+Se o token faltar ou falhar em qualquer item, responda **401** e não faça mais nada (a suíte aceita 401 ou 403, mas 401 é o status certo). A suíte verifica:
 
 - **recusa sem token**
 - **recusa token de outro sistema**
@@ -55,7 +56,7 @@ O formato completo do token está em [docs/identity-token.md](https://github.com
 
 Cada permissão declarada em `extend type system` no `hub/authz/model.fga` é uma permissão geral ("pode editar itens"). Admins e donos do sistema montam roles com elas no Hub e concedem a grupos. O token traz, no claim `permissions`, as permissões da pessoa neste sistema; uma lista vazia quer dizer que ela entra, mas não pode nenhuma ação protegida.
 
-Antes de cada ação protegida, confira a permissão no token. Sem ela, responda **403**. Não consulte o Hub para isso. Declare cada rota protegida em `hub/conformance.yaml`, com a permissão que ela exige. A suíte verifica, em cada rota declarada:
+Antes de cada ação protegida, confira a permissão no token. Sem ela, responda **403**. Confira a permissão **antes** de validar o corpo ou de procurar o registro: a suíte manda requisições sem a permissão e espera 403, mesmo com dados que não existem. Não consulte o Hub para isso. Declare cada rota protegida em `hub/conformance.yaml`, com a permissão que ela exige. A suíte verifica, em cada rota declarada:
 
 - **recusa sem <permissao>**: 403 com um token sem a permissão
 - **atende com <permissao>**: o status esperado com ela
@@ -89,7 +90,11 @@ POST /_hub/authz/write
 - Chame a API durante o atendimento da requisição que trouxe o token; ele vale 60 segundos.
 - Para ações sensíveis logo depois de uma mudança, como excluir, peça `"fresh": true` na checagem.
 - Grave a relação quando criar o registro e apague quando excluí-lo.
-- Sem resposta da API (erro de rede, 5xx), **negue** a ação. Recusa por regra de registro é **403**.
+- **Ids únicos e estáveis.** As relações ficam no Hub mesmo quando o sistema reinicia. Use ids que nunca se repetem (UUID, ou a chave do seu banco); um contador em memória que recomeça herda relações de registros antigos.
+- **Relações fixas** (como os membros de cada equipe) são gravadas pelo próprio sistema, de forma idempotente, ao iniciar e de novo periodicamente (a cada minuto, por exemplo): o Hub local começa vazio a cada execução e o sistema se recupera sozinho. Declare as mesmas relações em `relations` do `hub/hub-dev.yaml`, para o Hub local e a suíte já começarem com elas.
+- **Ao iniciar**, tente de novo até o Hub responder; o `/healthz` só responde 2xx depois da primeira gravação das relações fixas.
+- **Grupos nas relações** usam o nome exatamente como vem no claim `groups` do token: sem a barra inicial e, para subgrupos, com o caminho (`org/veterinarios`).
+- Sem resposta da API (erro de rede, 5xx), **negue** a ação com **503**. Recusa por regra de registro é **403**.
 
 ## Avisar as pessoas: notificações do Hub
 
@@ -131,6 +136,7 @@ O Hub acrescenta a cada página do sistema uma linha que carrega o menu do Hub: 
 - Não remova, esconda nem estilize o elemento `<hub-menu>`, e não use esse nome de elemento.
 - Não reserve espaço para o menu: ele fica por cima, e a pessoa o arrasta para onde não atrapalhe.
 - Não use as rotas da raiz do domínio que são do Hub (`/api/`, `/_hub/`).
+- **Mesma origem**: os sistemas e o Hub estão no mesmo domínio. Nas ações que mudam dados, recuse requisições de outros sites (por exemplo, `Sec-Fetch-Site` diferente de `same-origin` e `none`), e não sirva scripts de terceiros: eles rodariam com a sessão da pessoa no Hub.
 
 A suíte verifica, na página inicial:
 
@@ -153,7 +159,9 @@ As ferramentas do Hub (`hub-dev-gateway` e `hub-conformance`) são usadas do `PA
    ```
 
 3. Desenvolvimento: `make dev` sobe o Hub local; abra `http://localhost:18400/meu-sistema/` e troque de pessoa em `http://localhost:18400/_hub/dev`. O Hub local também mostra o menu do Hub na página, como ele aparecerá de verdade: confira que nada do sistema fica escondido sem saída. Scripts escolhem a pessoa com o cabeçalho `X-Hub-Dev-Pessoa: <id>`.
-4. Conformidade: pare o `make dev` (as duas usam a porta 18402), reinicie o sistema e rode `make conformance`. Todas as verificações precisam passar. Ao criar uma rota nova, declare-a em `hub/conformance.yaml` antes.
+4. Conformidade: pare o `make dev` (as duas usam a porta 18402) e rode `make conformance` com o sistema no ar. Todas as verificações precisam passar. Ao criar uma rota nova, declare-a em `hub/conformance.yaml` antes. O roteiro pode guardar um valor de uma resposta para as verificações seguintes (`save`, por exemplo o id de um registro criado) e rodar uma verificação como outra pessoa (`person`), o que permite testar uma regra por registro esperando 403. O formato dos dois arquivos está em [docs/contract-files.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/contract-files.md).
+
+O Hub local e a suíte assinam com a mesma chave de desenvolvimento em toda execução, então o sistema não precisa reiniciar entre elas; o espaço de autorização, porém, começa só com as relações de `hub/hub-dev.yaml`.
 
 Não marque a tarefa como pronta com alguma verificação falhando.
 

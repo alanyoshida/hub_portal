@@ -19,9 +19,9 @@
 
 ## 4. Piloto
 
-- [ ] 4.1 Criar o repositório local do piloto a partir do template publicado e pedir a um agente isolado o sistema Agenda Clínica, e verificar que `make conformance` passa no repositório dele
-- [ ] 4.2 Implantar a Agenda Clínica no kind pelo caminho de um time (pipeline, aprovação, roles, credencial) e verificar no navegador o sistema com o menu, a regra por clínica e a notificação
-- [ ] 4.3 Corrigir no template cada lacuna que o piloto encontrar e verificar com `make example-test`
+- [x] 4.1 Criar o repositório local do piloto a partir do template publicado e pedir a um agente isolado o sistema Agenda Clínica, e verificar que `make conformance` passa no repositório dele
+- [x] 4.2 Implantar a Agenda Clínica no kind pelo caminho de um time (pipeline, aprovação, roles, credencial) e verificar no navegador o sistema com o menu, a regra por clínica e a notificação
+- [x] 4.3 Corrigir no template cada lacuna que o piloto encontrar e verificar com `make example-test`
 
 ## Workflow follow-up
 

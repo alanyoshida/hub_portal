@@ -29,7 +29,7 @@ conformance() {
   elif command -v hub-conformance >/dev/null; then
     hub-conformance -config conformance.yaml
   elif command -v docker >/dev/null; then
-    docker run --rm --network host -v "$PWD:$PWD:ro" \
+    docker run --rm --init --network host -v "$PWD:$PWD:ro" \
       "${HUB_TOOLS_IMAGES-ghcr.io/alanyoshida/}hub-conformance:${HUB_TOOLS_VERSION:-main}" -config "$PWD/conformance.yaml"
   else
     echo "hub-conformance não encontrado: instale com go install github.com/alanyoshida/hub_portal/cmd/hub-conformance@main ou instale o Docker" >&2

@@ -3,6 +3,7 @@ package conformance
 import (
 	"context"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -68,5 +69,35 @@ func TestFixedFilesMatch(t *testing.T) {
 		if string(a) != string(b) {
 			t.Errorf("%s difere de %s", p[0], p[1])
 		}
+	}
+}
+
+// TestDocumentedContractFiles keeps docs/contract-files.md honest: both
+// documented files load.
+func TestDocumentedContractFiles(t *testing.T) {
+	doc, err := os.ReadFile("../../docs/contract-files.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocks := regexp.MustCompile("(?s)```yaml\n(.*?)```").FindAllSubmatch(doc, -1)
+	if len(blocks) != 2 {
+		t.Fatalf("esperava 2 blocos yaml, achei %d", len(blocks))
+	}
+	dir := t.TempDir()
+	os.WriteFile(dir+"/hub-dev.yaml", blocks[0][1], 0o644)
+	os.WriteFile(dir+"/conformance.yaml", blocks[1][1], 0o644)
+	dev, err := devhub.LoadConfig(dir + "/hub-dev.yaml")
+	if err != nil {
+		t.Fatalf("hub-dev.yaml do documento: %v", err)
+	}
+	if dev.Route != "agenda" || len(dev.Relations) != 1 {
+		t.Fatalf("hub-dev.yaml lido = %+v", dev)
+	}
+	cfg, err := LoadConfig(dir + "/conformance.yaml")
+	if err != nil {
+		t.Fatalf("conformance.yaml do documento: %v", err)
+	}
+	if len(cfg.Checks) != 3 || cfg.Checks[0].Save["consulta"] != "id" || cfg.Checks[1].Person != "davi" || cfg.Timeout.Seconds() != 60 {
+		t.Fatalf("conformance.yaml lido = %+v", cfg)
 	}
 }

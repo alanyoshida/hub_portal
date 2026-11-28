@@ -10,6 +10,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/sha256"
 	"fmt"
 	"net/http"
 
@@ -43,7 +44,7 @@ func New(ctx context.Context, cfg Config) (*Hub, error) {
 	if err != nil {
 		return nil, fmt.Errorf("modelo de permissões %s: %w", cfg.Model, err)
 	}
-	signer, err := NewSigner()
+	signer, err := DevSigner()
 	if err != nil {
 		return nil, err
 	}
@@ -72,9 +73,25 @@ func New(ctx context.Context, cfg Config) (*Hub, error) {
 
 func (h *Hub) Close() { h.Engine.Close() }
 
-// NewSigner makes a throwaway signing key; nothing outside this process ever
-// trusts it.
-func NewSigner() (*identity.Signer, error) {
+// devSeed derives the local Hub's signing key. It is public on purpose: the
+// emulator and the conformance suite sign with the same key on every run and
+// machine, so a system's cached keys stay valid between runs. Only systems
+// pointed at the local Hub's keys trust it; the real Hub never uses it.
+const devSeed = "hub-dev-gateway: chave de desenvolvimento local, nunca confie nela fora da sua máquina"
+
+// DevSigner is the local Hub's signer, the same on every run.
+func DevSigner() (*identity.Signer, error) {
+	sum := sha256.Sum256([]byte(devSeed))
+	key, err := ecdsa.ParseRawPrivateKey(elliptic.P256(), sum[:])
+	if err != nil {
+		return nil, err
+	}
+	return identity.NewSigner(key)
+}
+
+// RandomSigner makes a throwaway key that nothing trusts, for checks that
+// need a token signed by someone else.
+func RandomSigner() (*identity.Signer, error) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		return nil, err

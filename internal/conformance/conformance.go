@@ -7,13 +7,17 @@ package conformance
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -54,6 +58,13 @@ type Check struct {
 	Permission string            `yaml:"permission"`
 	// Expect is the status with the permission; default 200.
 	Expect int `yaml:"expect"`
+	// Person, when set, is who this check runs as instead of the roteiro's
+	// person; with Expect 403 it checks a record-level refusal.
+	Person string `yaml:"person"`
+	// Save keeps top-level fields of the successful response for the next
+	// checks: {consulta: id} makes {{consulta}} usable in their path, body
+	// and headers.
+	Save map[string]string `yaml:"save"`
 }
 
 func LoadConfig(path string) (Config, error) {
@@ -158,11 +169,22 @@ func (s *Suite) route() string { return s.Hub.Config.Route }
 
 func (s *Suite) person() devhub.Person { return s.Hub.Config.Person(s.Config.Person) }
 
+func (s *Suite) personOf(c Check) devhub.Person {
+	if c.Person != "" {
+		return s.Hub.Config.Person(c.Person)
+	}
+	return s.person()
+}
+
+func (s *Suite) knows(id string) bool {
+	return slices.ContainsFunc(s.Hub.Config.People, func(p devhub.Person) bool { return p.ID == id })
+}
+
 // Validate reports configuration problems before any request.
 func (s *Suite) Validate() error {
 	var problems []string
 	prefix := "/" + s.route() + "/"
-	if s.Config.Person != "" && s.person().ID != s.Config.Person {
+	if s.Config.Person != "" && !s.knows(s.Config.Person) {
 		problems = append(problems, fmt.Sprintf("person: %q não está em people do hub-dev.yaml", s.Config.Person))
 	}
 	if len(s.Config.Checks) == 0 {
@@ -171,6 +193,9 @@ func (s *Suite) Validate() error {
 	for i, c := range s.Config.Checks {
 		if !strings.HasPrefix(c.Path, prefix) {
 			problems = append(problems, fmt.Sprintf("checks[%d] (%s): o caminho deve começar por %s", i, c.Name, prefix))
+		}
+		if c.Person != "" && !s.knows(c.Person) {
+			problems = append(problems, fmt.Sprintf("checks[%d] (%s): person %q não está em people do hub-dev.yaml", i, c.Name, c.Person))
 		}
 		if c.Permission != "" && !slices.Contains(s.Hub.Permissions, c.Permission) {
 			problems = append(problems, fmt.Sprintf("checks[%d] (%s): a permissão %s não existe no modelo (%s)", i, c.Name, c.Permission, strings.Join(s.Hub.Permissions, ", ")))
@@ -223,13 +248,13 @@ func (s *Suite) Run(ctx context.Context) []Result {
 
 	// The system answers under its route's prefix.
 	home := Check{Name: "rota", Method: http.MethodGet, Path: s.home()}
-	status, header, err := s.sendFull(ctx, home, s.token(all, s.route(), time.Now(), nil))
+	status, header, _, err := s.sendFull(ctx, home, s.token(s.person(), all, s.route(), time.Now(), nil))
 	r := Result{Check: "rota", Name: named(VerifyPrefix, s.route()), Method: http.MethodGet, Path: home.Path}
 	switch {
 	case err != nil:
 		r.Detail = err.Error()
-	case status == http.StatusNotFound || status >= 500:
-		r.Detail = fmt.Sprintf("com token válido e todas as permissões veio %d: o sistema precisa servir a página inicial sob o prefixo da rota", status)
+	case status >= 400:
+		r.Detail = fmt.Sprintf("com token válido e todas as permissões veio %d: o sistema precisa servir a página inicial sob o prefixo da rota, com sucesso", status)
 	default:
 		r.OK = true
 	}
@@ -239,6 +264,8 @@ func (s *Suite) Run(ctx context.Context) []Result {
 	menu := Result{Check: "rota", Name: VerifyMenuCSP, Method: http.MethodGet, Path: home.Path}
 	if err != nil {
 		menu.Detail = err.Error()
+	} else if status >= 400 {
+		menu.Detail = fmt.Sprintf("a página inicial respondeu %d, então não dá para conferir a CSP dela", status)
 	} else if problem := menuBlockedBy(header.Values("Content-Security-Policy")); problem != "" {
 		menu.Detail = "a CSP bloqueia o menu do Hub: " + problem + " (veja docs/hub-menu.md)"
 	} else {
@@ -246,30 +273,41 @@ func (s *Suite) Run(ctx context.Context) []Result {
 	}
 	out = append(out, menu)
 
-	other, _ := devhub.NewSigner()
-	for _, c := range s.Config.Checks {
+	other, _ := devhub.RandomSigner()
+	values := map[string]string{}
+	for _, raw := range s.Config.Checks {
+		c, missing := expand(raw, values)
+		if missing != "" {
+			out = append(out, Result{Check: c.Name, Name: "valores salvos", Method: c.Method, Path: raw.Path,
+				Detail: "{{" + missing + "}} não foi salvo por uma verificação anterior (use save nela)"})
+			continue
+		}
+		p := s.personOf(c)
 		refusals := []struct {
 			name  string
 			token func() string
 		}{
 			{VerifyNoToken, func() string { return "" }},
-			{VerifyOtherAudience, func() string { return s.token(all, "outro-sistema", time.Now(), nil) }},
-			{VerifyAdminToken, func() string { return s.adminToken() }},
-			{VerifyExpired, func() string { return s.token(all, s.route(), time.Now().Add(-2*identity.TTL), nil) }},
-			{VerifyOtherKey, func() string { return s.token(all, s.route(), time.Now(), other) }},
+			{VerifyOtherAudience, func() string { return s.token(p, all, "outro-sistema", time.Now(), nil) }},
+			{VerifyAdminToken, func() string { return s.adminToken(p) }},
+			{VerifyExpired, func() string { return s.token(p, all, s.route(), time.Now().Add(-2*identity.TTL), nil) }},
+			{VerifyOtherKey, func() string { return s.token(p, all, s.route(), time.Now(), other) }},
 		}
 		for _, f := range refusals {
 			out = append(out, s.expectRefusal(ctx, c, f.name, f.token(), http.StatusUnauthorized, http.StatusForbidden))
 		}
 		if c.Permission != "" {
-			without := slices.DeleteFunc(slices.Clone(all), func(p string) bool { return p == c.Permission })
-			out = append(out, s.expectRefusal(ctx, c, named(VerifyNoPermission, c.Permission), s.token(without, s.route(), time.Now(), nil), http.StatusForbidden))
+			without := slices.DeleteFunc(slices.Clone(all), func(x string) bool { return x == c.Permission })
+			out = append(out, s.expectRefusal(ctx, c, named(VerifyNoPermission, c.Permission), s.token(p, without, s.route(), time.Now(), nil), http.StatusForbidden))
 		}
 		name := "atende com token válido"
 		if c.Permission != "" {
 			name = named(VerifyWithPermission, c.Permission)
 		}
-		status, err := s.send(ctx, c, s.token(all, s.route(), time.Now(), nil))
+		if c.Person != "" {
+			name += " (" + c.Person + ")"
+		}
+		status, _, body, err := s.sendFull(ctx, c, s.token(p, all, s.route(), time.Now(), nil))
 		r := Result{Check: c.Name, Name: name, Method: c.Method, Path: c.Path}
 		switch {
 		case err != nil:
@@ -278,10 +316,67 @@ func (s *Suite) Run(ctx context.Context) []Result {
 			r.Detail = fmt.Sprintf("esperava %d, veio %d", c.Expect, status)
 		default:
 			r.OK = true
+			if problem := save(c.Save, body, values); problem != "" {
+				r.OK, r.Detail = false, problem
+			}
 		}
 		out = append(out, r)
 	}
 	return out
+}
+
+var placeholder = regexp.MustCompile(`\{\{(\w+)\}\}`)
+
+// expand fills {{name}} in the check with saved values; it reports the first
+// name nobody saved.
+func expand(c Check, values map[string]string) (Check, string) {
+	missing := ""
+	fill := func(v string) string {
+		return placeholder.ReplaceAllStringFunc(v, func(m string) string {
+			key := placeholder.FindStringSubmatch(m)[1]
+			val, ok := values[key]
+			if !ok && missing == "" {
+				missing = key
+			}
+			return val
+		})
+	}
+	c.Path, c.Body = fill(c.Path), fill(c.Body)
+	if len(c.Headers) > 0 {
+		h := make(map[string]string, len(c.Headers))
+		for k, v := range c.Headers {
+			h[k] = fill(v)
+		}
+		c.Headers = h
+	}
+	return c, missing
+}
+
+// save keeps the wanted top-level fields of a JSON response.
+func save(wanted map[string]string, body []byte, values map[string]string) string {
+	if len(wanted) == 0 {
+		return ""
+	}
+	var obj map[string]any
+	if err := json.Unmarshal(body, &obj); err != nil {
+		return "a resposta não é um objeto JSON, então não dá para salvar " + strings.Join(slices.Sorted(maps.Keys(wanted)), ", ")
+	}
+	for name, field := range wanted {
+		v, ok := obj[field]
+		if !ok || v == nil {
+			return fmt.Sprintf("a resposta não traz o campo %q para salvar em {{%s}}", field, name)
+		}
+		switch x := v.(type) {
+		case string:
+			values[name] = x
+		case float64:
+			values[name] = strconv.FormatFloat(x, 'f', -1, 64)
+		default:
+			b, _ := json.Marshal(x)
+			values[name] = string(b)
+		}
+	}
+	return ""
 }
 
 func (s *Suite) expectRefusal(ctx context.Context, c Check, name, token string, accepted ...int) Result {
@@ -302,13 +397,12 @@ func (s *Suite) expectRefusal(ctx context.Context, c Check, name, token string, 
 	return r
 }
 
-// token issues the person's token with the given permissions and audience,
-// as if issued at now, signed by signer (the local Hub's key when nil).
-func (s *Suite) token(perms []string, audience string, now time.Time, signer *identity.Signer) string {
+// token issues p's token with the given permissions and audience, as if
+// issued at now, signed by signer (the local Hub's key when nil).
+func (s *Suite) token(p devhub.Person, perms []string, audience string, now time.Time, signer *identity.Signer) string {
 	if signer == nil {
 		signer = s.Hub.Signer
 	}
-	p := s.person()
 	raw, err := signer.IssueAt(identity.Claims{Subject: p.ID, Name: p.Name, Groups: p.Groups, Permissions: append([]string{}, perms...)}, audience, now)
 	if err != nil {
 		panic(err)
@@ -316,14 +410,13 @@ func (s *Suite) token(perms []string, audience string, now time.Time, signer *id
 	return raw
 }
 
-func (s *Suite) adminToken() string {
-	p := s.person()
+func (s *Suite) adminToken(p devhub.Person) string {
 	raw, _ := s.Hub.Signer.Issue(identity.Claims{Subject: p.ID, Name: p.Name, Groups: p.Groups}, "hub-admin")
 	return raw
 }
 
 func (s *Suite) send(ctx context.Context, c Check, token string) (int, error) {
-	status, _, err := s.sendFull(ctx, c, token)
+	status, _, _, err := s.sendFull(ctx, c, token)
 	return status, err
 }
 
@@ -361,14 +454,14 @@ func menuBlockedBy(policies []string) string {
 	return ""
 }
 
-func (s *Suite) sendFull(ctx context.Context, c Check, token string) (int, http.Header, error) {
+func (s *Suite) sendFull(ctx context.Context, c Check, token string) (int, http.Header, []byte, error) {
 	var body io.Reader
 	if c.Body != "" {
 		body = strings.NewReader(c.Body)
 	}
 	req, err := http.NewRequestWithContext(ctx, c.Method, s.Base+c.Path, body)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if c.Body != "" {
 		req.Header.Set("Content-Type", "application/json")
@@ -381,9 +474,9 @@ func (s *Suite) sendFull(ctx context.Context, c Check, token string) (int, http.
 	}
 	resp, err := s.Client.Do(req)
 	if err != nil {
-		return 0, nil, fmt.Errorf("sem resposta do sistema: %v", err)
+		return 0, nil, nil, fmt.Errorf("sem resposta do sistema: %v", err)
 	}
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
+	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	resp.Body.Close()
-	return resp.StatusCode, resp.Header, nil
+	return resp.StatusCode, resp.Header, data, nil
 }

@@ -20,7 +20,7 @@ Todo sistema lê a configuração do Hub destas variáveis, que o deploy, o emul
 | `HUB_ROUTE` | A rota do sistema, por exemplo `cadastro-pets`. É a audiência esperada no token |
 | `HUB_JWKS_URL` | Endereço das chaves públicas que validam o token |
 | `HUB_AUTHZ_URL` | Endereço base desta API, sem barra no fim |
-| `HUB_RUNTIME_CREDENTIAL` | Credencial de execução do sistema, para gravar relações. Só é necessária se o sistema usa regras por registro |
+| `HUB_RUNTIME_CREDENTIAL` | Credencial de execução do sistema, para gravar relações e enviar notificações. Só é necessária se o sistema usa regras por registro ou envia notificações |
 
 ## Quem é a pessoa, qual é o sistema
 

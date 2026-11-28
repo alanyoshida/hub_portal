@@ -328,3 +328,22 @@ func TestEmulatorTakesNotifications(t *testing.T) {
 		t.Fatalf("carla: %s\ndavi: %s", c, d)
 	}
 }
+
+// TestLocalKeyIsStable: every run signs with the same key, so systems keep
+// their cached keys between runs of the emulator and the conformance suite.
+func TestLocalKeyIsStable(t *testing.T) {
+	a := newHub(t, "http://localhost:1")
+	b := newHub(t, "http://localhost:1")
+	tok, err := a.Token(a.Config.Person("carla"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Signer.Verifier().Verify(context.Background(), tok, "cadastro-pets"); err != nil {
+		t.Fatalf("o token de um Hub local deveria valer no outro: %v", err)
+	}
+	other, _ := RandomSigner()
+	foreign, _ := other.Issue(identity.Claims{Subject: "x", Permissions: []string{}}, "cadastro-pets")
+	if _, err := a.Signer.Verifier().Verify(context.Background(), foreign, "cadastro-pets"); err == nil {
+		t.Fatal("uma chave aleatória não pode valer")
+	}
+}

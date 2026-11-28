@@ -17,5 +17,12 @@ people:
     name: Davi Visitante
     groups: []
     permissions: [pets_ler]
-# The system writes the clinics' members itself when it starts.
-relations: []
+# The clinics' members, which the system also writes at start and every
+# minute: with them here the local Hub and the suite start ready.
+relations:
+  - object: {type: clinic, id: centro}
+    relation: member
+    subject: {type: group, id: veterinarios, relation: member}
+  - object: {type: clinic, id: norte}
+    relation: member
+    subject: {type: group, id: time-pets, relation: member}
