@@ -2,15 +2,15 @@
 
 ## 1. Modelo e entrega
 
-- [ ] 1.1 Criar a migração `00012` com `notifications` e `notification_reads` (índices por data e por leitor), e verificar que aplica e reverte
-- [ ] 1.2 Criar `internal/notify` com o modelo, a validação (tamanhos, link do Hub e de sistema, público, até 100 pessoas) e o `Store` no Postgres (gravar com `pg_notify`, listar visíveis por `Viewer`, contar não lidas, marcar uma e todas), e verificar com testes de validação e de cada regra de visibilidade
-- [ ] 1.3 Implementar o `Store` em memória com as mesmas regras, e verificar rodando os mesmos testes de visibilidade nas duas implementações
-- [ ] 1.4 Implementar o distribuidor com `LISTEN` (reconexão com espera crescente, estado reenviado ao voltar) e verificar com teste de dois processos: gravar por um e receber o aviso pelo outro
+- [x] 1.1 Criar a migração `00012` com `notifications` e `notification_reads` (índices por data e por leitor), e verificar que aplica e reverte
+- [x] 1.2 Criar `internal/notify` com o modelo, a validação (tamanhos, link do Hub e de sistema, público, até 100 pessoas) e o `Store` no Postgres (gravar com `pg_notify`, listar visíveis por `Viewer`, contar não lidas, marcar uma e todas), e verificar com testes de validação e de cada regra de visibilidade
+- [x] 1.3 Implementar o `Store` em memória com as mesmas regras, e verificar rodando os mesmos testes de visibilidade nas duas implementações
+- [x] 1.4 Implementar o distribuidor com `LISTEN` (reconexão com espera crescente, estado reenviado ao voltar) e verificar com teste de dois processos: gravar por um e receber o aviso pelo outro
 
 ## 2. APIs
 
 - [ ] 2.1 Expor no admin a lista, a leitura e a leitura de todas, com o `Viewer` da pessoa (grupos do token e `visibleSystems`), e verificar com testes de admin para todos, para grupo, de sistema com e sem acesso, e leitura refletida na contagem
-- [ ] 2.2 Expor o fluxo `GET /api/notifications/stream` (evento `estado` ao abrir, após notificação visível e após leitura da pessoa; comentário a cada 25s; fim após 10 min; `X-Accel-Buffering: no`) e verificar com testes do fluxo direto e através do gateway
+- [ ] 2.2 Expor o fluxo `GET /api/notifications/stream` (evento `state` ao abrir, após notificação visível e após leitura da pessoa; comentário a cada 25s; fim após 10 min; `X-Accel-Buffering: no`) e verificar com testes do fluxo direto e através do gateway
 - [ ] 2.3 Expor o envio e a lista de enviadas para admins, com auditoria `enviar_notificacao` na mesma transação, e verificar com testes de 403, 400 por campo e conteúdo da auditoria
 - [ ] 2.4 Expor `POST /_hub/notifications` no endereço interno do gateway com a credencial de execução, e verificar com testes de 401, 409, 400 (link fora da rota, pessoas demais), visibilidade só para quem tem acesso e ausência de auditoria
 - [ ] 2.5 Documentar em `docs/notifications.md` o envio por sistema, o que a pessoa vê e o tempo real, com exemplos que um teste executa
