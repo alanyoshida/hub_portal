@@ -153,10 +153,10 @@ export function Audit() {
                   <td className="num" data-label="Quando">{formatDateTime(e.at)}</td>
                   <td data-label="Autor">
                     {e.actor_name}
-                    {e.actor_kind === "chave" && (
+                    {e.actor_kind !== "pessoa" && (
                       <>
                         <br />
-                        <span className="actor-kind">chave de registro</span>
+                        <span className="actor-kind">{e.actor_kind === "chave" ? "chave de registro" : "operação"}</span>
                       </>
                     )}
                   </td>
@@ -183,6 +183,21 @@ export function Audit() {
 }
 
 function target(e: AuditEntry, names: Map<string, System>) {
+  if (e.target_kind === "role") {
+    const role = (e.after?.role ?? e.before?.role) as string | undefined;
+    const s = e.system_id ? names.get(e.system_id) : undefined;
+    return (
+      <>
+        Role {role}
+        {s && (
+          <>
+            {" "}
+            em {s.name}
+          </>
+        )}
+      </>
+    );
+  }
   if (e.target_kind === "chave") {
     const name = (e.after?.name ?? e.before?.name) as string | undefined;
     return <>Chave {name}</>;

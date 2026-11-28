@@ -170,23 +170,31 @@ type permissionsView struct {
 	Permissions []string   `json:"permissions"`
 }
 
+func (s *Server) permissionsOf(ctx context.Context, systemID string) (permissionsView, error) {
+	v := permissionsView{Permissions: []string{}}
+	var at time.Time
+	err := s.pool.QueryRow(ctx, `
+		SELECT version, published_at, published_by, permissions FROM permission_models
+		WHERE system_id = $1 ORDER BY version DESC LIMIT 1`, systemID).Scan(&v.Version, &at, &v.PublishedBy, &v.Permissions)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return v, nil
+	case err != nil:
+		return v, err
+	}
+	v.Published, v.PublishedAt = true, &at
+	return v, nil
+}
+
 func (s *Server) handleSystemPermissions(w http.ResponseWriter, r *http.Request) {
 	sys, _, ok := s.loadManaged(w, r)
 	if !ok {
 		return
 	}
-	v := permissionsView{Permissions: []string{}}
-	var at time.Time
-	err := s.pool.QueryRow(r.Context(), `
-		SELECT version, published_at, published_by, permissions FROM permission_models
-		WHERE system_id = $1 ORDER BY version DESC LIMIT 1`, sys.ID).Scan(&v.Version, &at, &v.PublishedBy, &v.Permissions)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-	case err != nil:
+	v, err := s.permissionsOf(r.Context(), sys.ID)
+	if err != nil {
 		s.internalError(w, "ler permissões", err)
 		return
-	default:
-		v.Published, v.PublishedAt = true, &at
 	}
 	writeJSON(w, http.StatusOK, v)
 }

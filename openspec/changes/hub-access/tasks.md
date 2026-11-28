@@ -47,11 +47,11 @@
 
 ## 6. Telas
 
-- [ ] 6.1 Construir a tela de acesso do sistema (permissões do modelo, roles com permissões, concessões, reconstrução para admins) na direção visual do DESIGN.md e verificar no navegador como dono e como admin
-- [ ] 6.2 Construir a área Meus sistemas e o item de navegação só para donos, e verificar no navegador com dono e com usuária comum
-- [ ] 6.3 Acrescentar a escolha de sistema existente na emissão de chave e verificar no navegador
-- [ ] 6.4 Remover a página de espera das rotas de sistema e verificar que uma rota inexistente mostra a página de não encontrado
-- [ ] 6.5 Rodar o detector de design sobre as telas alteradas, corrigir o que for mecânico e atualizar o DESIGN.md se algum componente novo entrar no sistema visual
+- [x] 6.1 Construir a tela de acesso do sistema (permissões do modelo, roles com permissões, concessões, reconstrução para admins) na direção visual do DESIGN.md e verificar no navegador como dono e como admin
+- [x] 6.2 Construir a área Meus sistemas e o item de navegação só para donos, e verificar no navegador com dono e com usuária comum
+- [x] 6.3 Acrescentar a escolha de sistema existente na emissão de chave e verificar no navegador
+- [x] 6.4 Remover a página de espera das rotas de sistema e verificar que uma rota inexistente mostra a página de não encontrado
+- [x] 6.5 Rodar o detector de design sobre as telas alteradas, corrigir o que for mecânico e atualizar o DESIGN.md se algum componente novo entrar no sistema visual
 
 ## 7. Sistema de exemplo
 

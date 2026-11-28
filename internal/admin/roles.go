@@ -82,13 +82,10 @@ func getRole(ctx context.Context, tx pgx.Tx, systemID, roleID string) (roleView,
 }
 
 func (s *Server) accessOf(ctx context.Context, sys system, p profile) (accessView, error) {
-	v := accessView{System: sys, CanSync: p.IsAdmin, Permissions: permissionsView{Permissions: []string{}}}
-	cur, err := currentModel(ctx, s.pool, sys.ID)
-	if err != nil {
+	v := accessView{System: sys, CanSync: p.IsAdmin}
+	var err error
+	if v.Permissions, err = s.permissionsOf(ctx, sys.ID); err != nil {
 		return v, err
-	}
-	if cur != nil {
-		v.Permissions.Published, v.Permissions.Version, v.Permissions.Permissions = true, cur.Version, cur.Permissions
 	}
 	v.Roles, err = listRoles(ctx, s.pool, sys.ID)
 	return v, err

@@ -833,6 +833,148 @@ textarea::placeholder {
   flex: 1;
 }
 
+/* Access: one slip per role */
+
+.roles {
+  display: grid;
+  gap: calc(var(--u) * 3);
+  max-width: 1100px;
+}
+
+.role-card {
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+}
+
+.role-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 2);
+  border-bottom: 1px solid var(--rule);
+}
+
+.role-head h3 {
+  font-size: 17px;
+  margin: 0;
+}
+
+.role-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: calc(var(--u) * 2);
+  flex: 1;
+}
+
+.role-rename .field {
+  flex: 0 1 280px;
+}
+
+.role-rename .form-actions {
+  margin-top: 25px;
+}
+
+.role-card > .inline-panel {
+  margin: calc(var(--u) * 2);
+}
+
+.role-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.perm-set,
+.grants {
+  margin: 0;
+  padding: calc(var(--u) * 2);
+  min-width: 0;
+}
+
+.perm-set {
+  border: 0;
+  border-right: 1px solid var(--rule);
+}
+
+.perm-set legend,
+.grants h4 {
+  float: left;
+  width: 100%;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0 0 var(--u);
+  padding: 0;
+}
+
+.perm-grid {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--u) calc(var(--u) * 2);
+  margin-bottom: calc(var(--u) * 2);
+}
+
+.perm {
+  display: flex;
+  align-items: center;
+  gap: var(--u);
+  cursor: pointer;
+}
+
+.perm input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.group-list {
+  clear: both;
+  list-style: none;
+  margin: 0 0 calc(var(--u) * 2);
+  padding: 0;
+}
+
+.group-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--u);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.grants > .muted {
+  clear: both;
+  margin-bottom: calc(var(--u) * 2);
+}
+
+.grant-form {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--u) * 1.5);
+}
+
+.grant-form .field {
+  flex: 1;
+}
+
+.grant-form .field + .btn {
+  margin-top: 25px;
+}
+
+.sync {
+  max-width: 820px;
+  margin-top: calc(var(--u) * 2);
+}
+
+.sync p {
+  margin-bottom: calc(var(--u) * 2);
+}
+
 /* Audit */
 
 .filters {
@@ -952,6 +1094,16 @@ textarea::placeholder {
   }
   .receipt h2 {
     padding-right: 0;
+  }
+  .role-body {
+    grid-template-columns: 1fr;
+  }
+  .perm-set {
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .issue-form {
+    flex-wrap: wrap;
   }
   .receipt .stamp {
     position: static;

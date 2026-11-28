@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Link, NavLink, Route, Routes, useParams } from "react-router";
+import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router";
 import { api, ApiError, type Me } from "./api";
 import { ErrorNotice, Loading, PageHead } from "./components";
 import { MeContext, useMe } from "./me";
@@ -8,6 +8,8 @@ import { Systems } from "./pages/Systems";
 import { Keys } from "./pages/Keys";
 import { Audit } from "./pages/Audit";
 import { EditSystem } from "./pages/EditSystem";
+import { Access } from "./pages/Access";
+import { MySystems } from "./pages/MySystems";
 
 export function App() {
   const [me, setMe] = useState<Me | null>(null);
@@ -60,6 +62,11 @@ function Shell() {
                 Início
               </NavLink>
             </li>
+            {me.is_owner && (
+              <li>
+                <NavLink to="/meus-sistemas">Meus sistemas</NavLink>
+              </li>
+            )}
             {me.is_admin && (
               <>
                 <li>
@@ -94,7 +101,8 @@ function Shell() {
           <Route path="/admin/chaves" element={<AdminOnly><Keys /></AdminOnly>} />
           <Route path="/admin/auditoria" element={<AdminOnly><Audit /></AdminOnly>} />
           <Route path="/editar/:id" element={<EditSystem />} />
-          <Route path="/:route" element={<SystemRoute />} />
+          <Route path="/sistemas/:id/acesso" element={<Access />} />
+          <Route path="/meus-sistemas" element={<MySystems />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
@@ -118,25 +126,6 @@ function AdminOnly({ children }: { children: React.ReactNode }) {
     );
   }
   return <>{children}</>;
-}
-
-// Stage 1 has no proxy yet: a system's route lands here until it does.
-function SystemRoute() {
-  const { route } = useParams();
-  return (
-    <>
-      <PageHead title="Acesso em preparação" />
-      <div className="empty">
-        <p>
-          O sistema em <code>/{route}</code> ainda não abre pelo Hub. O acesso direto aos sistemas chega na próxima etapa do
-          portal.
-        </p>
-        <p>
-          <Link to="/">Voltar ao início</Link>
-        </p>
-      </div>
-    </>
-  );
 }
 
 function NotFound() {

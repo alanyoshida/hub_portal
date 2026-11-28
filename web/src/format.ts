@@ -18,6 +18,16 @@ export const actionLabel: Record<string, string> = {
   editar_apresentacao: "Editou a apresentação",
   emitir_chave: "Emitiu chave de registro",
   revogar_chave: "Revogou chave de registro",
+  publicar_modelo: "Publicou o modelo de permissões",
+  criar_role: "Criou role",
+  renomear_role: "Editou role",
+  excluir_role: "Excluiu role",
+  alterar_permissoes_role: "Mudou as permissões da role",
+  conceder_role: "Concedeu role",
+  retirar_role: "Retirou role",
+  reconstruir_espelho: "Reconstruiu o espelho de autorização",
+  entrar: "Entrou no sistema",
+  acesso_recusado: "Teve o acesso recusado",
 };
 
 export const fieldLabel: Record<string, string> = {
@@ -32,6 +42,14 @@ export const fieldLabel: Record<string, string> = {
   image_replaced: "imagem",
   revoked_at: "revogada em",
   system_id: "sistema",
+  version: "versão do modelo",
+  permissions: "permissões",
+  affected_roles: "roles afetadas",
+  role: "role",
+  group: "grupo",
+  groups: "grupos",
+  added: "tuplas criadas",
+  removed: "tuplas apagadas",
 };
 
 const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
@@ -57,6 +75,7 @@ export function monogram(name: string): string {
 
 export function describeValue(v: unknown): string {
   if (v === null || v === undefined || v === "") return "vazio";
+  if (Array.isArray(v)) return v.length ? v.join(", ") : "nenhuma";
   if (typeof v === "boolean") return v ? "sim" : "não";
   if (typeof v === "string" && v in statusLabel) return statusLabel[v as Status].toLowerCase();
   if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v)) return formatDateTime(v);

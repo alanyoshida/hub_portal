@@ -63,7 +63,31 @@ export interface Me {
   subject: string;
   name: string;
   is_admin: boolean;
+  is_owner: boolean;
   owned_systems: { id: string; name: string; route: string }[];
+}
+
+export interface PermissionsView {
+  published: boolean;
+  version: number;
+  published_at?: string | null;
+  published_by?: string;
+  permissions: string[];
+}
+
+export interface Role {
+  id: string;
+  name: string;
+  description: string;
+  permissions: string[];
+  groups: string[];
+}
+
+export interface AccessView {
+  system: System;
+  permissions: PermissionsView;
+  roles: Role[];
+  can_sync: boolean;
 }
 
 export interface LauncherCard {
@@ -89,7 +113,7 @@ export interface RegistrationKey {
 export interface AuditEntry {
   id: number;
   at: string;
-  actor_kind: "pessoa" | "chave";
+  actor_kind: "pessoa" | "chave" | "operacao";
   actor_id: string;
   actor_name: string;
   action: string;

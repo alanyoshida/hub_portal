@@ -206,7 +206,10 @@ function RowActions({
       )}
       {(s.status === "approved" || s.status === "disabled") && (
         <>
-          <Link className="btn ghost small" to={`/editar/${s.id}`} aria-label={label("Editar")}>
+          <Link className="btn ghost small" to={`/sistemas/${s.id}/acesso`} aria-label={label("Acesso de")}>
+            Acesso
+          </Link>
+          <Link className="btn quiet small" to={`/editar/${s.id}`} aria-label={label("Editar")}>
             Editar
           </Link>
           <button className="btn quiet small" aria-label={label("Trocar dono de")} aria-expanded={open?.kind === "owner"} onClick={() => onOpen("owner")}>

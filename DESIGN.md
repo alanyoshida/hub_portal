@@ -170,6 +170,13 @@ components:
   notice-error:
     backgroundColor: "{colors.red-tint}"
     textColor: "#7d1a14"
+  role-card:
+    backgroundColor: "{colors.paper}"
+    padding: "16px"
+  hub-page:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    padding: "40px 48px"
 ---
 
 # Design System: Hub
@@ -317,6 +324,12 @@ Imagem 16:10 primeiro, em um poço de papel rebaixado; sem imagem, um monograma 
 
 ### Recibo da chave de registro
 A chave aparece uma única vez, então é apresentada como um comprovante a guardar: papel alto, fio duplo violeta de 3px, canto de 3px, 24px de respiro e um carimbo no canto superior direito. O valor da chave fica em mono 14px numa caixa branca com fio forte, selecionável por inteiro, ao lado de um botão fantasma de copiar.
+
+### Ficha de role (tela de acesso)
+Cada role é uma ficha com fio forte e sem sombra: no cabeçalho, nome em 17px 700, descrição em grafite e as ações quietas Editar e Excluir; um fio fino separa o corpo em duas colunas divididas por outro fio fino. À esquerda, as permissões do modelo como caixas de seleção nativas em grade, com o nome em mono porque é código; o botão de salvar só aparece quando a seleção difere da gravada. À direita, os grupos concedidos em lista com fio fino entre itens, nome do grupo em mono e Retirar em botão quieto, seguidos do campo de concessão. Abaixo de 900px as colunas empilham. Excluir abre a confirmação em linha, com o botão vermelho só nesse passo.
+
+### Página do Hub para recusa e indisponibilidade
+Quando o gateway barra uma pessoa (403) ou o sistema não responde (502), a resposta é uma página do próprio Hub: topo com o nome Hub sobre o fio carbono de 2px, um carimbo vermelho ("Sem acesso" ou "Indisponível") inclinado como os demais, título de 32px dizendo o que aconteceu com o nome do sistema e uma frase dizendo o que fazer, até 70ch, e o link para voltar ao início. Chamadas que não são navegação recebem o mesmo status em JSON.
 
 ### Avisos e estados vazios
 Aviso padrão em papel alto com fio forte; o aviso de confirmação usa fio violeta (registra uma decisão); o aviso de erro usa véu vermelho, fio vermelho e texto vermelho escuro, e recebe foco ao aparecer. O estado vazio é texto puro: título de 19px e uma frase em grafite, até 60ch, com 48px de respiro vertical.

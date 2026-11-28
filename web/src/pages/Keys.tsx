@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, ApiError, type RegistrationKey } from "../api";
+import { api, ApiError, type RegistrationKey, type System } from "../api";
 import { describedBy, ErrorNotice, Field, Loading, PageHead } from "../components";
 import { formatDateTime } from "../format";
 
@@ -92,7 +92,7 @@ export function Keys() {
                   {k.revoked_at ? (
                     <span className="revoked">
                       <span className="stamp disabled">Revogada</span>
-                      <small className="muted">{formatDateTime(k.revoked_at)}</small>
+                      <small className="muted mono">{formatDateTime(k.revoked_at)}</small>
                     </span>
                   ) : confirmRevoke === k.id ? (
                     <div className="row-actions">
@@ -120,17 +120,27 @@ export function Keys() {
 
 function IssueForm({ onIssued }: { onIssued: (k: Issued) => void }) {
   const [name, setName] = useState("");
+  const [systemId, setSystemId] = useState("");
+  const [systems, setSystems] = useState<System[]>([]);
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const hint = "Use o nome do time ou do pipeline, por exemplo pipeline-cadastro-pets.";
+  const systemHint = "Só para substituir a chave de um sistema já registrado.";
+
+  useEffect(() => {
+    api<{ systems: System[] }>("/api/admin/systems")
+      .then((r) => setSystems(r.systems.filter((s) => s.status !== "refused")))
+      .catch(() => setSystems([]));
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setFieldError(undefined);
     try {
-      onIssued(await api<Issued>("/api/admin/registration-keys", { method: "POST", body: { name } }));
+      onIssued(await api<Issued>("/api/admin/registration-keys", { method: "POST", body: systemId ? { name, system_id: systemId } : { name } }));
       setName("");
+      setSystemId("");
     } catch (err) {
       setFieldError(err instanceof ApiError ? (err.fields.name ?? err.message) : "Não foi possível emitir a chave.");
     } finally {
@@ -152,6 +162,16 @@ function IssueForm({ onIssued }: { onIssued: (k: Issued) => void }) {
           aria-invalid={fieldError ? true : undefined}
           aria-describedby={describedBy("key-name", hint, fieldError)}
         />
+      </Field>
+      <Field id="key-system" label="Sistema (opcional)" hint={systemHint}>
+        <select id="key-system" value={systemId} onChange={(e) => setSystemId(e.target.value)} aria-describedby="key-system-hint">
+          <option value="">Novo sistema, ligado no primeiro registro</option>
+          {systems.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name} (/{s.route})
+            </option>
+          ))}
+        </select>
       </Field>
       <button type="submit" className="btn" disabled={busy}>
         {busy ? "Emitindo…" : "Emitir chave"}

@@ -93,7 +93,7 @@ export function EditSystem() {
   }
   if (!system) return <Loading what="o sistema" />;
 
-  const back = me.is_admin ? "/admin/sistemas" : "/";
+  const back = me.is_admin ? "/admin/sistemas" : "/meus-sistemas";
   const preview = image?.preview ?? (system.has_image ? imageURL(system) : null);
   const imageHint = "PNG, JPEG, GIF ou WebP, com até 512 KB. Proporção 16:10 fica melhor no card.";
 
