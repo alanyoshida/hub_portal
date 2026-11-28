@@ -8,9 +8,9 @@
 
 ## 2. Template independente do Hub
 
-- [ ] 2.1 Fazer o `Makefile` e o `hub/pipeline.sh` do template usarem o binário do `PATH` ou a imagem publicada, com `HUB_TOOLS_VERSION`, e copiar o `pipeline.sh` para o exemplo; verificar com `make example-test` e rodando `make dev` do template sem os binários no `PATH`, com as imagens locais
-- [ ] 2.2 Trocar no `AGENTS.md` e no `README.md` do template as referências à documentação do Hub por links públicos, e verificar com o teste do template
-- [ ] 2.3 Criar `scripts/publish-template.sh` e verificar exportando para um repositório git local de teste
+- [x] 2.1 Fazer o `Makefile` e o `hub/pipeline.sh` do template usarem o binário do `PATH` ou a imagem publicada, com `HUB_TOOLS_VERSION`, e copiar o `pipeline.sh` para o exemplo; verificar com `make example-test` e rodando `make dev` do template sem os binários no `PATH`, com as imagens locais
+- [x] 2.2 Trocar no `AGENTS.md` e no `README.md` do template as referências à documentação do Hub por links públicos, e verificar com o teste do template
+- [x] 2.3 Criar `scripts/publish-template.sh` e verificar exportando para um repositório git local de teste
 
 ## 3. Publicação
 
