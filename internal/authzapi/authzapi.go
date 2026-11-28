@@ -379,6 +379,13 @@ func objectID(o Object) (string, error) {
 	return o.Type + ":" + authz.EscapeID(o.ID), nil
 }
 
+// ToTuple converts a relation as the API receives it into an OpenFGA tuple,
+// with the same checks as a write call.
+func ToTuple(rel Relation) (authz.Tuple, error) {
+	t, _, err := tuple(rel)
+	return t, err
+}
+
 // tuple converts one relation of a write call and reports the group it names
 // as subject, if any.
 func tuple(rel Relation) (authz.Tuple, string, error) {

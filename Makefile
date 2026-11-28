@@ -1,7 +1,7 @@
 COMPOSE := docker compose -f deploy/local/compose.yaml
 DEV_ENV := deploy/local/dev.env
 
-.PHONY: up down reset build web test e2e migrate keys run-gateway run-admin kind-up kind-down example-test kind-example
+.PHONY: up down reset build web tools tool-images test e2e migrate keys run-gateway run-admin kind-up kind-down example-test kind-example
 
 up: ## Sobe Postgres e Keycloak e espera ficarem saudáveis
 	$(COMPOSE) up -d --wait
@@ -17,6 +17,13 @@ build: web ## Compila os dois serviços e a aplicação web
 
 web:
 	cd web && npm ci && npm run build
+
+tools: ## Compila o emulador local (hub-dev-gateway) e a suíte de conformidade (hub-conformance) em bin/
+	go build -o bin/ ./cmd/hub-dev-gateway ./cmd/hub-conformance
+
+tool-images: ## Constrói as imagens hub-dev-gateway:dev e hub-conformance:dev
+	docker build --target hub-dev-gateway -t hub-dev-gateway:dev .
+	docker build --target hub-conformance -t hub-conformance:dev .
 
 test: ## Testes de unidade e integração (precisa de `make up`)
 	go test ./...

@@ -1,0 +1,236 @@
+package devhub
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/alanyoshida/hub_portal/internal/authzapi"
+	"github.com/alanyoshida/hub_portal/internal/identity"
+)
+
+const clinicModule = `module cadastro-pets
+
+extend type system
+  relations
+    define pets_ler: [role#assignee]
+    define pets_excluir: [role#assignee]
+
+type clinic
+  relations
+    define member: [user, group#member]
+
+type pet
+  relations
+    define clinic: [clinic]
+    define editor: member from clinic
+`
+
+const devYAML = `route: cadastro-pets
+upstream: UPSTREAM
+model: model.fga
+people:
+  - id: carla
+    name: Carla Usuária
+    groups: [veterinarios]
+    permissions: [pets_ler]
+  - id: davi
+    name: Davi
+    groups: [recepcao]
+relations:
+  - object: {type: clinic, id: centro}
+    relation: member
+    subject: {type: group, id: veterinarios, relation: member}
+  - object: {type: pet, id: "7"}
+    relation: clinic
+    subject: {type: clinic, id: centro}
+`
+
+// newHub writes hub-dev.yaml and the model to a temp dir and starts a Hub in
+// front of upstream.
+func newHub(t *testing.T, upstream string) *Hub {
+	t.Helper()
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "model.fga"), []byte(clinicModule), 0o644)
+	os.WriteFile(filepath.Join(dir, "hub-dev.yaml"), []byte(strings.Replace(devYAML, "UPSTREAM", upstream, 1)), 0o644)
+	cfg, err := LoadConfig(filepath.Join(dir, "hub-dev.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := New(context.Background(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(h.Close)
+	return h
+}
+
+func TestTokenValidatesWithThePublishedKeys(t *testing.T) {
+	h := newHub(t, "http://localhost:1")
+	srv := httptest.NewServer(h.PublicHandler())
+	defer srv.Close()
+	raw, err := h.Token(h.Config.Person("carla"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := identity.NewVerifier(srv.URL+JWKSPath, srv.Client()).Verify(context.Background(), raw, "cadastro-pets")
+	if err != nil || c.Subject != "carla" || c.Name != "Carla Usuária" || !slices.Equal(c.Groups, []string{"veterinarios"}) || !slices.Equal(c.Permissions, []string{"pets_ler"}) {
+		t.Fatalf("token = %+v %v", c, err)
+	}
+	raw, _ = h.Token(h.Config.Person("davi"))
+	if c, _ := h.Signer.Verifier().Verify(context.Background(), raw, "cadastro-pets"); c.Permissions == nil {
+		t.Fatal("o token de um sistema sempre traz a lista de permissões")
+	}
+}
+
+func TestLocalAuthorizationFollowsTheModel(t *testing.T) {
+	h := newHub(t, "http://localhost:1")
+	srv := httptest.NewServer(h.AuthzHandler())
+	defer srv.Close()
+	post := func(path, header, value string, body any) (int, map[string]any) {
+		raw, _ := json.Marshal(body)
+		req, _ := http.NewRequest(http.MethodPost, srv.URL+path, bytes.NewReader(raw))
+		req.Header.Set(header, value)
+		resp, err := srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		var out map[string]any
+		json.NewDecoder(resp.Body).Decode(&out)
+		return resp.StatusCode, out
+	}
+	carla, _ := h.Token(h.Config.Person("carla"))
+	davi, _ := h.Token(h.Config.Person("davi"))
+	check := map[string]any{"checks": []map[string]any{
+		{"relation": "editor", "object": map[string]string{"type": "pet", "id": "7"}},
+		{"relation": "editor", "object": map[string]string{"type": "pet", "id": "8"}},
+	}}
+	code, out := post(authzapi.CheckPath, identity.Header, carla, check)
+	if code != 200 || out["results"].([]any)[0].(map[string]any)["allowed"] != true || out["results"].([]any)[1].(map[string]any)["allowed"] != false {
+		t.Fatalf("carla: %d %v", code, out)
+	}
+	if code, _ := post(authzapi.CheckPath, identity.Header, davi, check); code != 200 {
+		t.Fatal("davi deveria poder checar")
+	}
+
+	write := map[string]any{"writes": []authzapi.Relation{{Object: authzapi.Object{Type: "pet", ID: "8"}, Relation: "clinic", Subject: authzapi.Subject{Type: "clinic", ID: "centro"}}}}
+	if code, _ := post(authzapi.WritePath, "Authorization", "Bearer errada", write); code != 401 {
+		t.Fatalf("credencial errada: %d", code)
+	}
+	if code, out := post(authzapi.WritePath, "Authorization", "Bearer "+h.Config.Credential, write); code != 200 {
+		t.Fatalf("gravar: %d %v", code, out)
+	}
+	code, out = post(authzapi.ListObjectsPath, identity.Header, carla, map[string]any{"type": "pet", "relation": "editor", "fresh": true})
+	got := []string{}
+	for _, o := range out["objects"].([]any) {
+		got = append(got, o.(string))
+	}
+	slices.Sort(got)
+	if code != 200 || !slices.Equal(got, []string{"7", "8"}) {
+		t.Fatalf("listagem: %d %v", code, out)
+	}
+	if code, out := post(authzapi.CheckPath, identity.Header, carla, map[string]any{"checks": []map[string]any{{"relation": "dono", "object": map[string]string{"type": "vacina", "id": "1"}}}}); code != 400 || out["error"] != "fora_do_modelo" {
+		t.Fatalf("tipo fora do modelo: %d %v", code, out)
+	}
+}
+
+type seen struct {
+	Path     string
+	Identity string
+	Cookie   string
+}
+
+func upstream(t *testing.T) (*httptest.Server, *[]seen) {
+	var got []seen
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, seen{Path: r.URL.RequestURI(), Identity: r.Header.Get(identity.Header), Cookie: r.Header.Get("Cookie")})
+		io.WriteString(w, "ok")
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &got
+}
+
+func TestProxyKeepsThePrefixAndSwitchesPeople(t *testing.T) {
+	up, got := upstream(t)
+	h := newHub(t, up.URL)
+	pub := httptest.NewServer(h.PublicHandler())
+	defer pub.Close()
+	client := pub.Client()
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	subjectOf := func(raw string) string {
+		c, err := h.Signer.Verifier().Verify(context.Background(), raw, "cadastro-pets")
+		if err != nil {
+			t.Fatalf("token inválido: %v", err)
+		}
+		return c.Subject
+	}
+
+	req, _ := http.NewRequest(http.MethodGet, pub.URL+"/cadastro-pets/pets/7?x=1", nil)
+	req.Header.Set(identity.Header, "forjado")
+	req.AddCookie(&http.Cookie{Name: "tema", Value: "claro"})
+	if resp, err := client.Do(req); err != nil || resp.StatusCode != 200 {
+		t.Fatalf("proxy: %v %v", resp, err)
+	}
+	last := (*got)[len(*got)-1]
+	if last.Path != "/cadastro-pets/pets/7?x=1" || subjectOf(last.Identity) != "carla" || last.Cookie != "tema=claro" {
+		t.Fatalf("requisição recebida pelo sistema = %+v", last)
+	}
+
+	// Header switch, for scripts.
+	req, _ = http.NewRequest(http.MethodGet, pub.URL+"/cadastro-pets/", nil)
+	req.Header.Set(PersonHeader, "davi")
+	client.Do(req)
+	if subjectOf((*got)[len(*got)-1].Identity) != "davi" {
+		t.Fatal("o cabeçalho deveria escolher davi")
+	}
+
+	// Cookie switch from the page, without restarting anything.
+	resp, err := client.PostForm(pub.URL+DevPage, url.Values{"pessoa": {"davi"}})
+	if err != nil || resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("troca de pessoa: %v %v", resp, err)
+	}
+	var cookie *http.Cookie
+	for _, c := range resp.Cookies() {
+		if c.Name == PersonCookie {
+			cookie = c
+		}
+	}
+	req, _ = http.NewRequest(http.MethodGet, pub.URL+"/cadastro-pets/", nil)
+	req.AddCookie(cookie)
+	client.Do(req)
+	last = (*got)[len(*got)-1]
+	if subjectOf(last.Identity) != "davi" || strings.Contains(last.Cookie, PersonCookie) {
+		t.Fatalf("depois da troca = %+v", last)
+	}
+
+	if resp, _ := client.Get(pub.URL + "/outra-rota/"); resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("fora da rota = %d", resp.StatusCode)
+	}
+	if resp, _ := client.Get(pub.URL + DevPage); resp.StatusCode != 200 {
+		t.Fatalf("página de pessoas = %d", resp.StatusCode)
+	}
+}
+
+func TestConfigErrors(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "hub-dev.yaml")
+	os.WriteFile(p, []byte("route: X\nupstream: localhost\npeople: []\nextra: 1\n"), 0o644)
+	if _, err := LoadConfig(p); err == nil {
+		t.Fatal("campo desconhecido deveria falhar")
+	}
+	os.WriteFile(p, []byte("route: X\nupstream: localhost\npeople: []\n"), 0o644)
+	_, err := LoadConfig(p)
+	if err == nil || !strings.Contains(err.Error(), "route") || !strings.Contains(err.Error(), "upstream") || !strings.Contains(err.Error(), "people") {
+		t.Fatalf("erros de configuração = %v", err)
+	}
+}

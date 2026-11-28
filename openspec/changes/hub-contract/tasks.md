@@ -26,10 +26,10 @@
 
 ## 4. Núcleo local, emulador e conformidade
 
-- [ ] 4.1 Criar `internal/devhub` com chave efêmera e JWKS, emissão de token igual à do Hub, OpenFGA em memória embutido (v1.23.0), carga do modelo com o `Compile` do Hub e o handler da API do grupo 3, e verificar com testes que um token emitido valida no `identity.Verifier` e que checagens seguem o modelo carregado
-- [ ] 4.2 Criar `cmd/hub-dev-gateway` (lê `hub-dev.yaml`, proxy sob `/<rota>/` repassando o caminho inteiro, troca de pessoa por cookie e página `/_hub/dev` ou cabeçalho, API em `:18402`, relações iniciais) e verificar com testes do proxy, da troca de pessoa sem reinício e da API
-- [ ] 4.3 Criar `cmd/hub-conformance` (lê `conformance.yaml` e `hub-dev.yaml`, sobe JWKS e API, espera o sistema, roda as verificações de token ausente, audiência errada, expirado, outra chave, permissão exigida e prefixo da rota, com saída por verificação e código 1 em falha) e verificar com testes contra um sistema conforme e contra sistemas que falham cada verificação
-- [ ] 4.4 Adicionar imagens e alvos do Makefile para os dois binários e verificar com `make build` e a execução de `--help` de cada um
+- [x] 4.1 Criar `internal/devhub` com chave efêmera e JWKS, emissão de token igual à do Hub, OpenFGA em memória embutido (v1.23.0), carga do modelo com o `Compile` do Hub e o handler da API do grupo 3, e verificar com testes que um token emitido valida no `identity.Verifier` e que checagens seguem o modelo carregado
+- [x] 4.2 Criar `cmd/hub-dev-gateway` (lê `hub-dev.yaml`, proxy sob `/<rota>/` repassando o caminho inteiro, troca de pessoa por cookie e página `/_hub/dev` ou cabeçalho, API em `:18402`, relações iniciais) e verificar com testes do proxy, da troca de pessoa sem reinício e da API
+- [x] 4.3 Criar `cmd/hub-conformance` (lê `conformance.yaml` e `hub-dev.yaml`, sobe JWKS e API, espera o sistema, roda as verificações de token ausente, audiência errada, expirado, outra chave, permissão exigida e prefixo da rota, com saída por verificação e código 1 em falha) e verificar com testes contra um sistema conforme e contra sistemas que falham cada verificação
+- [x] 4.4 Adicionar imagens e alvos do Makefile para os dois binários e verificar com `make build` e a execução de `--help` de cada um
 
 ## 5. Exemplo com regra por clínica
 
