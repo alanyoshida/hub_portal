@@ -174,6 +174,19 @@ func TestExampleSystemThroughTheHub(t *testing.T) {
 	if resp.StatusCode != http.StatusOK || !strings.Contains(page, "Carla Usuaria") || !strings.Contains(page, "<code>pets_criar</code>") || strings.Contains(page, "<code>pets_excluir</code>") {
 		t.Fatalf("a página do sistema deveria mostrar carla e as permissões dela (%d):\n%s", resp.StatusCode, page)
 	}
+	if !strings.Contains(page, `<script src="/_hub/menu.js" defer data-hub-menu></script>`) {
+		t.Fatalf("a página do sistema deveria trazer o menu do Hub:\n%s", page)
+	}
+	menu, err := user.c.Get(hubURL() + "/_hub/menu.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if script := readAll(menu); menu.StatusCode != http.StatusOK || !strings.Contains(script, "attachShadow") {
+		t.Fatalf("o gateway deveria servir o script do menu: %d", menu.StatusCode)
+	}
+	if _, out := user.send(http.MethodGet, "/cadastro-pets/api/pets", nil); strings.Contains(string(out), "menu.js") {
+		t.Fatal("respostas de API não recebem o menu")
+	}
 
 	// carla is of veterinarios, which works at the Centro clinic.
 	code, out := user.send(http.MethodPost, "/cadastro-pets/api/pets", map[string]string{"nome": "Toby", "especie": "cão", "clinica": "centro"})

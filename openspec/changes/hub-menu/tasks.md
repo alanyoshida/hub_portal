@@ -28,8 +28,8 @@
 
 ## 5. Integração
 
-- [ ] 5.1 Conferir o menu no cluster kind: e2e verifica o script na página do cadastro-pets e `/_hub/menu.js` servido, e `scripts/kind-check.sh` passa
-- [ ] 5.2 Rodar `make test`, `make e2e`, `make example-test` e `npm run build` e verificar que passam
+- [x] 5.1 Conferir o menu no cluster kind: e2e verifica o script na página do cadastro-pets e `/_hub/menu.js` servido, e `scripts/kind-check.sh` passa
+- [x] 5.2 Rodar `make test`, `make e2e`, `make example-test` e `npm run build` e verificar que passam
 
 ## Workflow follow-up
 
