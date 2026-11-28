@@ -1,0 +1,151 @@
+# Development-only dependencies for a local cluster. Not for production:
+# Postgres keeps its data in an emptyDir and Keycloak runs in dev mode.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hub-deps
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: hub-deps
+spec:
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17
+          env:
+            - { name: POSTGRES_USER, value: hub }
+            - { name: POSTGRES_PASSWORD, value: hub }
+            - { name: POSTGRES_DB, value: hub }
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "hub", "-d", "hub"]
+            periodSeconds: 3
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: hub-deps
+spec:
+  selector: { app: postgres }
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  namespace: hub-deps
+spec:
+  selector:
+    matchLabels: { app: keycloak }
+  template:
+    metadata:
+      labels: { app: keycloak }
+    spec:
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.4
+          args: ["start-dev", "--import-realm"]
+          env:
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
+            - { name: KC_BOOTSTRAP_ADMIN_PASSWORD, value: admin }
+            - { name: KC_HEALTH_ENABLED, value: "true" }
+            # Browsers reach Keycloak through a port-forward on this address;
+            # the gateway reaches it through the service name.
+            - { name: KC_HOSTNAME, value: "http://localhost:18280" }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: management, containerPort: 9000 }
+          readinessProbe:
+            httpGet: { path: /health/ready, port: management }
+            periodSeconds: 5
+            failureThreshold: 60
+          volumeMounts:
+            - { name: realm, mountPath: /opt/keycloak/data/import, readOnly: true }
+      volumes:
+        - name: realm
+          configMap:
+            name: keycloak-realm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: hub-deps
+spec:
+  selector: { app: keycloak }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openfga
+  namespace: hub-deps
+spec:
+  selector:
+    matchLabels: { app: openfga }
+  template:
+    metadata:
+      labels: { app: openfga }
+    spec:
+      initContainers:
+        # The datastore is its own database on the development Postgres.
+        - name: create-db
+          image: postgres:17
+          env:
+            - { name: PGPASSWORD, value: hub }
+          command:
+            - sh
+            - -c
+            - >-
+              until pg_isready -h postgres -U hub -d hub; do sleep 1; done;
+              psql -h postgres -U hub -d hub -tAc "SELECT 1 FROM pg_database WHERE datname='openfga'" | grep -q 1 ||
+              psql -h postgres -U hub -d hub -c "CREATE DATABASE openfga"
+        - name: migrate
+          image: openfga/openfga:v1.23.0
+          args: ["migrate", "--datastore-engine", "postgres", "--datastore-uri", "postgres://hub:hub@postgres:5432/openfga?sslmode=disable"]
+      containers:
+        - name: openfga
+          image: openfga/openfga:v1.23.0
+          args: ["run"]
+          env:
+            - { name: OPENFGA_DATASTORE_ENGINE, value: postgres }
+            - { name: OPENFGA_DATASTORE_URI, value: "postgres://hub:hub@postgres:5432/openfga?sslmode=disable" }
+            - { name: OPENFGA_PLAYGROUND_ENABLED, value: "false" }
+            - { name: OPENFGA_CHECK_QUERY_CACHE_ENABLED, value: "true" }
+            - { name: OPENFGA_CHECK_QUERY_CACHE_TTL, value: 5s }
+            - { name: OPENFGA_LOG_FORMAT, value: json }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: grpc, containerPort: 8081 }
+          readinessProbe:
+            grpc: { port: 8081 }
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openfga
+  namespace: hub-deps
+spec:
+  selector: { app: openfga }
+  ports:
+    - { name: http, port: 8080, targetPort: http }

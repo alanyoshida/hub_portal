@@ -1,0 +1,93 @@
+name: hub-portal
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: hub
+      POSTGRES_PASSWORD: hub
+      POSTGRES_DB: hub
+    ports:
+      - "55432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hub -d hub"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: "true"
+      KC_HOSTNAME: http://localhost:18180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    ports:
+      - "18180:8080"
+    volumes:
+      - ./keycloak/hub-realm.json:/opt/keycloak/data/import/hub-realm.json:ro
+    healthcheck:
+      # The image ships without curl, so the probe speaks HTTP over bash's /dev/tcp.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+
+  # The OpenFGA datastore lives in its own database on the same Postgres.
+  openfga-db:
+    image: postgres:17
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: hub
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        psql -h postgres -U hub -d hub -tAc "SELECT 1 FROM pg_database WHERE datname='openfga'" | grep -q 1 ||
+        psql -h postgres -U hub -d hub -c "CREATE DATABASE openfga"
+    restart: "no"
+
+  openfga-migrate:
+    image: openfga/openfga:v1.23.0
+    depends_on:
+      openfga-db:
+        condition: service_completed_successfully
+    command: ["migrate", "--datastore-engine", "postgres", "--datastore-uri", "postgres://hub:hub@postgres:5432/openfga?sslmode=disable"]
+    restart: "no"
+
+  openfga:
+    image: openfga/openfga:v1.23.0
+    depends_on:
+      openfga-migrate:
+        condition: service_completed_successfully
+    command: ["run"]
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgres://hub:hub@postgres:5432/openfga?sslmode=disable
+      OPENFGA_PLAYGROUND_ENABLED: "false"
+      # Checks from systems may read from cache for up to 5s; fresh checks
+      # and the gateway's entry decisions skip it.
+      OPENFGA_CHECK_QUERY_CACHE_ENABLED: "true"
+      OPENFGA_CHECK_QUERY_CACHE_TTL: 5s
+      OPENFGA_LOG_FORMAT: json
+    ports:
+      - "18380:8080"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/grpc_health_probe", "-addr=127.0.0.1:8081"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:

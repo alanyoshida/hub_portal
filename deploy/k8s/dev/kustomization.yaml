@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deps.yaml
+  - ../base
+images:
+  - name: hub-gateway
+    newTag: dev
+  - name: hub-admin
+    newTag: dev
+configMapGenerator:
+  - name: hub-gateway
+    namespace: hub
+    literals:
+      - HUB_PUBLIC_URL=http://localhost:18300
+      - HUB_OIDC_ISSUER=http://localhost:18280/realms/hub
+      - HUB_OIDC_DISCOVERY_URL=http://keycloak.hub-deps.svc:8080/realms/hub
+      - HUB_OIDC_CLIENT_ID=hub-gateway
+      - HUB_ADMIN_URL=http://hub-admin.hub.svc:18001
+      - HUB_OPENFGA_URL=http://openfga.hub-deps.svc:8080
+  - name: hub-admin
+    namespace: hub
+    literals:
+      - HUB_GATEWAY_JWKS_URL=http://hub-gateway.hub.svc/_hub/.well-known/jwks.json
+      - HUB_ADMIN_GROUP=hub-admins
+      - HUB_NAMESPACE=hub
+      - HUB_OPENFGA_URL=http://openfga.hub-deps.svc:8080

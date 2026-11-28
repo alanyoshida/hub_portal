@@ -1,0 +1,15 @@
+bin/
+web/node_modules/
+web/dist/
+.git/
+.impeccable/
+.playwright-mcp/
+.claude/
+.agents/
+.hermes/
+.kimi-code/
+.omp/
+.opencode/
+.zcode/
+openspec/
+deploy/local/dev-signing-key.pem

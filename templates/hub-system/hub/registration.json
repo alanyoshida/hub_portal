@@ -1,0 +1,6 @@
+{
+  "name": "Meu Sistema",
+  "description": "Uma frase sobre o que o sistema faz, mostrada no card do Hub.",
+  "route": "meu-sistema",
+  "internal_address": "meu-sistema.meu-sistema.svc.cluster.local:8080"
+}

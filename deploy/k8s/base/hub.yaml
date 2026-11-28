@@ -1,0 +1,211 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hub
+---
+# Gateway: the only Hub service reachable from outside the cluster.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hub-gateway
+  namespace: hub
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hub-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hub-gateway
+        app.kubernetes.io/part-of: hub
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: hub-gateway
+          args: ["serve"]
+          ports:
+            - name: http
+              containerPort: 18000
+            - name: authz
+              containerPort: 18002
+          envFrom:
+            - configMapRef:
+                name: hub-gateway
+          env:
+            - name: HUB_DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: hub-secrets, key: database-url }
+            - name: HUB_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: { name: hub-secrets, key: oidc-client-secret }
+            - name: HUB_SIGNING_KEY_FILE
+              value: /etc/hub/signing-key.pem
+          volumeMounts:
+            - name: signing-key
+              mountPath: /etc/hub
+              readOnly: true
+          readinessProbe:
+            httpGet: { path: /_hub/healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /_hub/healthz, port: http }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: signing-key
+          secret:
+            secretName: hub-signing-key
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hub-gateway
+  namespace: hub
+spec:
+  selector:
+    app.kubernetes.io/name: hub-gateway
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# The gateway's internal address: the authorization API and the public keys
+# for systems inside the cluster. It is not exposed by the Ingress.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hub-authz
+  namespace: hub
+spec:
+  selector:
+    app.kubernetes.io/name: hub-gateway
+  ports:
+    - name: authz
+      port: 18002
+      targetPort: authz
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hub
+  namespace: hub
+spec:
+  rules:
+    - host: hub.example.internal
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hub-gateway
+                port:
+                  name: http
+---
+# Admin: cadastros, APIs and the web app. Only the gateway talks to it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hub-admin
+  namespace: hub
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hub-admin
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hub-admin
+        app.kubernetes.io/part-of: hub
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: migrate
+          image: hub-admin
+          args: ["migrate", "up"]
+          env:
+            - name: HUB_DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: hub-secrets, key: database-url }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      containers:
+        - name: admin
+          image: hub-admin
+          args: ["serve"]
+          ports:
+            - name: http
+              containerPort: 18001
+          envFrom:
+            - configMapRef:
+                name: hub-admin
+          env:
+            - name: HUB_DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: hub-secrets, key: database-url }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { memory: 192Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hub-admin
+  namespace: hub
+spec:
+  selector:
+    app.kubernetes.io/name: hub-admin
+  ports:
+    - name: http
+      port: 18001
+      targetPort: http
+---
+# Requests reach the admin only through the gateway, which is what attaches
+# the signed identity. The kubelet's health probes are not subject to this.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hub-admin-only-from-gateway
+  namespace: hub
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hub-admin
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hub-gateway
+      ports:
+        - port: 18001

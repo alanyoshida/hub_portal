@@ -1,0 +1,21 @@
+# Hub local para desenvolver o cadastro-pets: `hub-dev-gateway -config hub/hub-dev.yaml`.
+route: cadastro-pets
+name: Cadastro de Pets
+upstream: http://localhost:8080
+model: authz/model.fga
+credential: hubrt_local
+people:
+  - id: carla
+    name: Carla Usuária
+    groups: [veterinarios]
+    permissions: [pets_ler, pets_criar, pets_editar, pets_excluir]
+  - id: bruno
+    name: Bruno Dono
+    groups: [time-pets]
+    permissions: [pets_ler, pets_criar, pets_editar, pets_excluir]
+  - id: davi
+    name: Davi Visitante
+    groups: []
+    permissions: [pets_ler]
+# The system writes the clinics' members itself when it starts.
+relations: []

@@ -1,0 +1,64 @@
+# Spec Delta
+
+## Purpose
+
+Entrega aos times, e aos agentes de LLM que escrevem os sistemas, tudo o que é preciso para cumprir o contrato com o Hub em qualquer stack: instruções, um ambiente local que se comporta como o Hub e uma verificação automática que roda no pipeline.
+
+## ADDED Requirements
+
+### Requirement: Emulador entrega a identidade
+O emulador local do gateway MUST encaminhar as requisições ao sistema em desenvolvimento com um token de identidade assinado, no mesmo formato do Hub, para a pessoa, os grupos e as permissões escolhidos na configuração, e MUST publicar as chaves públicas no mesmo caminho do Hub.
+
+#### Scenario: Pessoa simulada
+- **WHEN** a configuração escolhe a pessoa Carla com o grupo veterinarios e a permissão `pets_ler`
+- **THEN** o sistema recebe um token válido com esses dados e audiência igual à rota configurada
+
+#### Scenario: Troca de pessoa
+- **WHEN** quem desenvolve escolhe outra pessoa da configuração
+- **THEN** as requisições seguintes chegam com a identidade dessa pessoa, sem reiniciar o emulador
+
+### Requirement: Emulador mantém o prefixo
+O emulador MUST servir o sistema sob `/<rota>/` e repassar o caminho inteiro, como o gateway faz.
+
+#### Scenario: Link interno
+- **WHEN** a página do sistema aponta para `/cadastro-pets/pets/7`
+- **THEN** o emulador entrega essa requisição ao sistema com o mesmo caminho
+
+### Requirement: Emulador imita a API de autorização
+O emulador MUST oferecer a mesma API de autorização do Hub, aplicada ao modelo de permissões do repositório do sistema e a relações iniciais declaradas na configuração.
+
+#### Scenario: Regra por registro em desenvolvimento
+- **WHEN** o sistema grava e checa relações pelo emulador
+- **THEN** os resultados seguem o modelo do repositório, como seguiriam no Hub
+
+### Requirement: Suíte de conformidade
+A suíte de conformidade MUST testar um sistema em execução, só por HTTP, e falhar quando o sistema: atende sem token; atende com token de outra audiência, expirado ou assinado por outra chave; atende uma ação sem a permissão que o roteiro do sistema exige; não responde sob o prefixo da rota.
+
+#### Scenario: Sistema que esqueceu de validar o token
+- **WHEN** a suíte roda contra um sistema que responde 200 sem token
+- **THEN** a suíte falha e aponta a verificação e a rota
+
+#### Scenario: Sistema conforme
+- **WHEN** a suíte roda contra o sistema de exemplo
+- **THEN** todas as verificações passam
+
+### Requirement: Roteiro de conformidade declarado pelo sistema
+Cada sistema MUST declarar, num arquivo do seu repositório, as rotas que a suíte deve exercitar e a permissão que cada uma exige. A suíte MUST usar esse arquivo para escolher as verificações de permissão.
+
+#### Scenario: Rota protegida
+- **WHEN** o roteiro diz que `DELETE /cadastro-pets/api/pets/1` exige `pets_excluir`
+- **THEN** a suíte espera recusa sem essa permissão e aceitação com ela
+
+### Requirement: Repositório template
+O Hub MUST oferecer um repositório template, independente de stack, com o `AGENTS.md`, os arquivos do contrato (dados de registro, modelo de permissões com testes, roteiro de conformidade), o ambiente local com o emulador e o passo de pipeline que testa o modelo, roda a conformidade, registra o sistema e publica o modelo.
+
+#### Scenario: Novo sistema a partir do template
+- **WHEN** um time cria um repositório a partir do template e preenche os arquivos do contrato
+- **THEN** consegue rodar o sistema atrás do emulador e o passo de pipeline sem escrever nada específico do Hub
+
+### Requirement: Instruções para agentes
+O `AGENTS.md` do template MUST descrever, de forma independente de linguagem, como validar o token, como usar as permissões gerais, como aplicar regras por registro pela API do Hub, a exigência do prefixo da rota e como rodar o emulador e a conformidade antes de entregar.
+
+#### Scenario: Agente segue as instruções
+- **WHEN** um agente implementa um sistema seguindo o `AGENTS.md`
+- **THEN** encontra no arquivo cada regra que a suíte de conformidade verifica

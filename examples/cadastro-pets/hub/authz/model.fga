@@ -1,0 +1,20 @@
+module cadastro-pets
+
+extend type system
+  relations
+    define pets_ler: [role#assignee]
+    define pets_criar: [role#assignee]
+    define pets_editar: [role#assignee]
+    define pets_excluir: [role#assignee]
+
+# Record-level rule: people of a clinic (directly or through a directory
+# group) edit the pets of that clinic. The system writes these relations
+# through the Hub's authorization API.
+type clinic
+  relations
+    define member: [user, group#member]
+
+type pet
+  relations
+    define clinic: [clinic]
+    define editor: member from clinic

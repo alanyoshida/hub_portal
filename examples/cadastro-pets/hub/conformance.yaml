@@ -1,0 +1,28 @@
+# Roteiro de conformidade do cadastro-pets: `hub-conformance -config hub/conformance.yaml`.
+# Each route is exercised with bad tokens, without its permission and with it.
+dev_config: hub-dev.yaml
+person: carla
+ready: /healthz
+checks:
+  - name: listar pets
+    method: GET
+    path: /cadastro-pets/api/pets
+    permission: pets_ler
+    expect: 200
+  - name: cadastrar pet
+    method: POST
+    path: /cadastro-pets/api/pets
+    body: '{"nome": "Conformidade", "especie": "cão", "clinica": "centro"}'
+    permission: pets_criar
+    expect: 201
+  - name: editar pet da própria clínica
+    method: PATCH
+    path: /cadastro-pets/api/pets/1
+    body: '{"nome": "Rex"}'
+    permission: pets_editar
+    expect: 200
+  - name: excluir pet da própria clínica
+    method: DELETE
+    path: /cadastro-pets/api/pets/1
+    permission: pets_excluir
+    expect: 204

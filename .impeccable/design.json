@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T00:00:00Z",
+  "title": "Design System: Hub",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Papel Ofício",
+        "canonical": "oklch(96.2% 0.005 118)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242423",
+          "#3f403e",
+          "#5d5e5b",
+          "#80817d",
+          "#a4a5a2",
+          "#cacbc8",
+          "#eeefed"
+        ]
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Papel Alto",
+        "canonical": "oklch(98.8% 0.003 106)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242423",
+          "#40403f",
+          "#5e5e5c",
+          "#80807f",
+          "#a5a5a3",
+          "#cacac9",
+          "#eeeeee"
+        ]
+      },
+      "paper-sunk": {
+        "role": "neutral",
+        "displayName": "Papel Rebaixado",
+        "canonical": "oklch(93.1% 0.008 122)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#3f403d",
+          "#5d5e5a",
+          "#7f817c",
+          "#a4a5a1",
+          "#cacbc8",
+          "#eeefec"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Carbono",
+        "canonical": "oklch(23.9% 0.010 268)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232427",
+          "#3e4044",
+          "#5b5d63",
+          "#7e8086",
+          "#a2a4a9",
+          "#c9cace",
+          "#edeef1"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Grafite",
+        "canonical": "oklch(41.3% 0.016 267)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#222429",
+          "#3d4046",
+          "#5a5e66",
+          "#7c8089",
+          "#a1a5ac",
+          "#c8cad1",
+          "#eceef3"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Grafite Claro",
+        "canonical": "oklch(51.0% 0.015 267)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#222428",
+          "#3d4046",
+          "#5a5e66",
+          "#7c8089",
+          "#a1a5ac",
+          "#c8cad0",
+          "#eceef3"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Fio",
+        "canonical": "oklch(87.2% 0.010 126)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#232522",
+          "#3f403c",
+          "#5c5f59",
+          "#7f817b",
+          "#a3a5a0",
+          "#c9cbc7",
+          "#eeefec"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Fio Forte",
+        "canonical": "oklch(66.3% 0.013 264)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222428",
+          "#3d4045",
+          "#5a5e64",
+          "#7d8087",
+          "#a2a5ab",
+          "#c8cacf",
+          "#edeef2"
+        ]
+      },
+      "stamp": {
+        "role": "secondary",
+        "displayName": "Tinta Violeta de Carimbo",
+        "canonical": "oklch(45.2% 0.150 293)",
+        "tonalRamp": [
+          "#0d0423",
+          "#271949",
+          "#433174",
+          "#624ba2",
+          "#846ecb",
+          "#a797e5",
+          "#ccc1ff",
+          "#efe7ff"
+        ]
+      },
+      "stamp-red": {
+        "role": "secondary",
+        "displayName": "Vermelho de Carimbo",
+        "canonical": "oklch(50.1% 0.178 29)",
+        "tonalRamp": [
+          "#220000",
+          "#4a0202",
+          "#761610",
+          "#a52b22",
+          "#d05043",
+          "#ed8273",
+          "#ffb1a4",
+          "#ffdcd2"
+        ]
+      },
+      "stamp-grey": {
+        "role": "secondary",
+        "displayName": "Tinta Cinza de Carimbo",
+        "canonical": "oklch(51.0% 0.015 267)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#222428",
+          "#3d4046",
+          "#5a5e66",
+          "#7c8089",
+          "#a1a5ac",
+          "#c8cad0",
+          "#eceef3"
+        ]
+      },
+      "red-tint": {
+        "role": "secondary",
+        "displayName": "Véu Vermelho",
+        "canonical": "oklch(93.1% 0.021 25)",
+        "tonalRamp": [
+          "#0f0a09",
+          "#2a2221",
+          "#483d3c",
+          "#685a58",
+          "#8c7c7a",
+          "#aea1a0",
+          "#d2c8c6",
+          "#f4eceb"
+        ]
+      },
+      "pen": {
+        "role": "primary",
+        "displayName": "Azul de Caneta",
+        "canonical": "oklch(41.5% 0.170 266)",
+        "tonalRamp": [
+          "#010628",
+          "#0d1e53",
+          "#203981",
+          "#3456b2",
+          "#537add",
+          "#7ea2f5",
+          "#accaff",
+          "#d8eeff"
+        ]
+      },
+      "pen-strong": {
+        "role": "primary",
+        "displayName": "Azul de Caneta Carregado",
+        "canonical": "oklch(34.4% 0.140 266)",
+        "tonalRamp": [
+          "#030823",
+          "#12204b",
+          "#263b76",
+          "#3c59a4",
+          "#5c7ccd",
+          "#86a3e7",
+          "#b2caff",
+          "#dceeff"
+        ]
+      },
+      "pen-tint": {
+        "role": "primary",
+        "displayName": "Véu de Caneta",
+        "canonical": "oklch(93.2% 0.019 273)",
+        "tonalRamp": [
+          "#0a0b0f",
+          "#22242a",
+          "#3d3f48",
+          "#5a5d68",
+          "#7c808b",
+          "#a1a4ae",
+          "#c8cad2",
+          "#eceef4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "A palavra Hub na barra superior. Único uso."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título de página."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Títulos de seção, do estado vazio e do recibo."
+      },
+      "card-title": {
+        "displayName": "Card title",
+        "purpose": "Nome do sistema na ficha da tela inicial."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corrido, células de tabela e botões (em 600)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Rótulos de campo e botões pequenos."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Dicas, erros de campo e metadados."
+      },
+      "column-head": {
+        "displayName": "Column head",
+        "purpose": "Cabeçalhos de coluna, termos de ficha de fatos e rótulos de célula no celular; caixa alta."
+      },
+      "stamp": {
+        "displayName": "Stamp",
+        "purpose": "Texto do carimbo de estado; caixa alta. Só no carimbo."
+      },
+      "mono": {
+        "displayName": "Mono tabular",
+        "purpose": "Protocolo, rotas, endereços, datas e horas, valor da chave."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Curva única do sistema (--ease-out), para transições de cor e para a pressão do carimbo."
+      },
+      {
+        "name": "control-color",
+        "value": "120ms",
+        "purpose": "Transição de fundo, borda e cor dos botões."
+      },
+      {
+        "name": "slip-hover",
+        "value": "160ms",
+        "purpose": "Clarear a ficha da tela inicial sob o cursor."
+      },
+      {
+        "name": "stamp-press",
+        "value": "420ms",
+        "purpose": "Carimbo novo entra maior, inclinado a -9deg e desfocado, assenta em 0.94 e volta a 1 a -4deg. Desligado com prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão primário",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "A ação principal do contexto: Emitir chave, Aprovar, Salvar, Filtrar.",
+      "html": "<button class=\"ds-btn\">Emitir chave</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px; font: 600 15px/1 var(--sans, system-ui, sans-serif); border-radius: 2px; cursor: pointer; transition: background-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); border: 1px solid var(--pen, #1f3fa6); background: var(--pen, #1f3fa6); color: #fff; } .ds-btn:hover { background: var(--pen-strong, #172f80); border-color: var(--pen-strong, #172f80); } .ds-btn:focus-visible { outline: 2px solid var(--pen, #1f3fa6); outline-offset: 2px; } .ds-btn:disabled { opacity: 0.55; cursor: not-allowed; }"
+    },
+    {
+      "name": "Botão fantasma",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Ação positiva secundária: Editar, Reativar, Copiar.",
+      "html": "<button class=\"ds-btn-ghost\">Editar</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px; font: 600 15px/1 var(--sans, system-ui, sans-serif); border-radius: 2px; cursor: pointer; transition: background-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); border: 1px solid var(--pen, #1f3fa6); background: transparent; color: var(--pen, #1f3fa6); } .ds-btn-ghost:hover { background: var(--pen-tint, #e4e8f6); color: var(--pen-strong, #172f80); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--pen, #1f3fa6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Botão discreto",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Cancelar, Sair, Limpar, Trocar dono e os verbos destrutivos na linha da tabela.",
+      "html": "<button class=\"ds-btn-quiet\">Recusar</button>",
+      "css": ".ds-btn-quiet { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px; font: 600 15px/1 var(--sans, system-ui, sans-serif); border-radius: 2px; cursor: pointer; transition: background-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); border: 1px solid var(--rule-strong, #8f939b); background: transparent; color: var(--ink, #1d1f24); } .ds-btn-quiet:hover { background: var(--paper-sunk, #e7e9e3); border-color: var(--ink, #1d1f24); } .ds-btn-quiet:focus-visible { outline: 2px solid var(--pen, #1f3fa6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Botão de perigo",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Só no passo de confirmação de uma ação destrutiva.",
+      "html": "<button class=\"ds-btn-danger\">Desativar</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px; font: 600 15px/1 var(--sans, system-ui, sans-serif); border-radius: 2px; cursor: pointer; transition: background-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); border: 1px solid var(--stamp-red, #b3261e); background: var(--stamp-red, #b3261e); color: #fff; } .ds-btn-danger:hover { background: #8f1d17; border-color: #8f1d17; } .ds-btn-danger:focus-visible { outline: 2px solid var(--pen, #1f3fa6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Rótulo acima, campo em papel alto, dica abaixo; foco em azul de caneta.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-k\">Nova chave</label><input class=\"ds-input\" id=\"ds-k\" type=\"text\" placeholder=\"pipeline-cadastro-pets\"><span class=\"ds-hint\">Use o nome do time ou do pipeline.</span></div>",
+      "css": ".ds-field { display: grid; gap: 4px; font-family: var(--sans, system-ui, sans-serif); max-width: 420px; } .ds-label { font-weight: 600; font-size: 14px; color: var(--ink, #1d1f24); } .ds-hint { font-size: 13px; color: var(--ink-3, #62666f); } .ds-input { font: 15px var(--sans, system-ui, sans-serif); color: var(--ink, #1d1f24); background: var(--paper-raised, #fbfbf9); border: 1px solid var(--rule-strong, #8f939b); border-radius: 2px; padding: 0 10px; height: 38px; caret-color: var(--pen, #1f3fa6); } .ds-input::placeholder { color: var(--ink-3, #62666f); } .ds-input:hover { border-color: var(--ink-2, #474b54); } .ds-input:focus-visible { outline: 2px solid var(--pen, #1f3fa6); outline-offset: 0; border-color: var(--pen, #1f3fa6); } .ds-input[aria-invalid=\"true\"] { border-color: var(--stamp-red, #b3261e); }"
+    },
+    {
+      "name": "Barra superior",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Marca, navegação com item atual em azul de caneta e a pessoa com Sair, sobre fio carbono de 2px.",
+      "html": "<header class=\"ds-top\"><a class=\"ds-brand\" href=\"#\">Hub</a><nav><a href=\"#\">Início</a><a href=\"#\" aria-current=\"page\">Sistemas</a><a href=\"#\">Chaves de registro</a><a href=\"#\">Auditoria</a></nav></header>",
+      "css": ".ds-top { display: flex; align-items: stretch; gap: 40px; height: 64px; padding: 0 24px; border-bottom: 2px solid var(--ink, #1d1f24); background: var(--paper, #f2f3ef); font-family: var(--sans, system-ui, sans-serif); } .ds-brand { display: flex; align-items: center; color: var(--ink, #1d1f24); text-decoration: none; font-weight: 800; font-size: 22px; letter-spacing: -0.02em; } .ds-top nav { display: flex; gap: 24px; } .ds-top nav a { display: flex; align-items: center; color: var(--ink, #1d1f24); font-weight: 600; font-size: 15px; text-decoration: none; border-bottom: 3px solid transparent; padding-top: 3px; white-space: nowrap; } .ds-top nav a:hover { color: var(--pen, #1f3fa6); } .ds-top nav a[aria-current=\"page\"] { color: var(--pen, #1f3fa6); border-bottom-color: var(--pen, #1f3fa6); } .ds-top a:focus-visible { outline: 2px solid var(--pen, #1f3fa6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Carimbo de estado",
+      "kind": "custom",
+      "refersTo": "stamp-approved",
+      "description": "Assinatura do sistema: estado como carimbo de borracha a -4deg; Pendente tracejado, pressão de 420ms quando o admin decide.",
+      "html": "<div class=\"ds-stamps\"><span class=\"ds-stamp ds-pending\">Pendente</span><span class=\"ds-stamp ds-approved ds-pressed\">Aprovado</span><span class=\"ds-stamp ds-refused\">Recusado</span><span class=\"ds-stamp ds-disabled\">Desativado</span></div>",
+      "css": ".ds-stamps { display: flex; gap: 24px; padding: 16px; background: var(--paper, #f2f3ef); font-family: var(--sans, system-ui, sans-serif); } .ds-stamp { display: inline-block; padding: 3px 10px 2px; border: 3px double currentColor; border-radius: 3px; font-weight: 800; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; transform: rotate(-4deg); opacity: 0.9; } .ds-pending { color: var(--stamp, #5b3fa0); border: 2px dashed currentColor; } .ds-approved { color: var(--stamp, #5b3fa0); } .ds-refused { color: var(--stamp-red, #b3261e); } .ds-disabled { color: var(--stamp-grey, #62666f); } .ds-pressed { animation: ds-press 420ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both; } @keyframes ds-press { 0% { opacity: 0; transform: rotate(-9deg) scale(1.6); filter: blur(3px); } 55% { opacity: 1; transform: rotate(-4deg) scale(0.94); filter: blur(0); } 100% { opacity: 0.9; transform: rotate(-4deg) scale(1); } } @media (prefers-reduced-motion: reduce) { .ds-pressed { animation: none; } }"
+    },
+    {
+      "name": "Abas por estado",
+      "kind": "custom",
+      "refersTo": "tab-selected",
+      "description": "Filtros da tabela de Sistemas com contagem; selecionada em carbono, não em azul.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">Todos <span class=\"ds-count\">5</span></button><button role=\"tab\" aria-selected=\"false\">Pendentes <span class=\"ds-count\">0</span></button><button role=\"tab\" aria-selected=\"false\">Aprovados <span class=\"ds-count\">3</span></button></div>",
+      "css": ".ds-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--rule, #d3d6cf); font-family: var(--sans, system-ui, sans-serif); } .ds-tabs button { font: 600 15px var(--sans, system-ui, sans-serif); color: var(--ink-2, #474b54); background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 10px 16px; cursor: pointer; } .ds-tabs button:hover { color: var(--ink, #1d1f24); } .ds-tabs button[aria-selected=\"true\"] { color: var(--ink, #1d1f24); border-bottom-color: var(--ink, #1d1f24); } .ds-tabs button:focus-visible { outline: 2px solid var(--pen, #1f3fa6); outline-offset: 2px; } .ds-count { font-weight: 400; color: var(--ink-3, #62666f); margin-left: 6px; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Ficha de sistema",
+      "kind": "card",
+      "refersTo": "slip",
+      "description": "Card da tela inicial: imagem 16:10 ou monograma, nome, descrição em duas linhas e rota em mono; fichas encostadas dividem um fio.",
+      "html": "<a class=\"ds-slip\" href=\"#\"><div class=\"ds-slip-img\">EV</div><div class=\"ds-slip-body\"><span class=\"ds-slip-name\">Estoque de Vacinas</span><span class=\"ds-slip-desc\">Entrada, saída e validade das vacinas da clínica.</span><span class=\"ds-slip-route\">/estoque-vacinas</span></div></a>",
+      "css": ".ds-slip { display: flex; flex-direction: column; width: 264px; border: 1px solid var(--rule-strong, #8f939b); background: var(--paper, #f2f3ef); color: var(--ink, #1d1f24); text-decoration: none; font-family: var(--sans, system-ui, sans-serif); transition: background-color 160ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-slip:hover { background: var(--paper-raised, #fbfbf9); } .ds-slip:hover .ds-slip-name { color: var(--pen, #1f3fa6); text-decoration: underline; text-underline-offset: 0.2em; } .ds-slip:focus-visible { outline: 2px solid var(--pen, #1f3fa6); outline-offset: -3px; } .ds-slip-img { aspect-ratio: 16 / 10; display: grid; place-items: center; background: var(--paper-sunk, #e7e9e3); border-bottom: 1px solid var(--rule, #d3d6cf); font-weight: 800; font-size: 56px; letter-spacing: -0.03em; } .ds-slip-body { display: grid; gap: 4px; padding: 16px; } .ds-slip-name { font-size: 17px; font-weight: 700; line-height: 1.3; } .ds-slip-desc { font-size: 14px; color: var(--ink-2, #474b54); } .ds-slip-route { font-family: var(--mono, ui-monospace, monospace); font-size: 13px; color: var(--ink-3, #62666f); }"
+    },
+    {
+      "name": "Recibo da chave de registro",
+      "kind": "custom",
+      "refersTo": "receipt",
+      "description": "Mostrado uma única vez: comprovante com fio duplo violeta, carimbo no canto e valor da chave em mono selecionável.",
+      "html": "<section class=\"ds-receipt\"><span class=\"ds-r-stamp\">Emitida</span><h2>Chave pipeline-agenda</h2><p>Copie o valor agora e guarde como segredo do pipeline. Ele não volta a aparecer.</p><div class=\"ds-kv\"><output>(valor da chave)</output><button class=\"ds-r-copy\">Copiar</button></div></section>",
+      "css": ".ds-receipt { position: relative; max-width: 620px; padding: 24px; background: var(--paper-raised, #fbfbf9); border: 3px double var(--stamp, #5b3fa0); border-radius: 3px; font-family: var(--sans, system-ui, sans-serif); color: var(--ink, #1d1f24); } .ds-receipt h2 { font-size: 19px; margin: 0 0 8px; padding-right: 160px; } .ds-receipt p { margin: 0; color: var(--ink-2, #474b54); } .ds-r-stamp { position: absolute; right: 24px; top: 24px; color: var(--stamp, #5b3fa0); padding: 3px 10px 2px; border: 3px double currentColor; border-radius: 3px; font-weight: 800; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; transform: rotate(-4deg); opacity: 0.9; } .ds-kv { display: flex; gap: 8px; margin: 16px 0 0; } .ds-kv output { flex: 1; font-family: var(--mono, ui-monospace, monospace); font-size: 14px; padding: 8px 12px; background: #fff; border: 1px solid var(--rule-strong, #8f939b); border-radius: 2px; user-select: all; } .ds-r-copy { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px; font: 600 15px/1 var(--sans, system-ui, sans-serif); border-radius: 2px; cursor: pointer; transition: background-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 120ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); border: 1px solid var(--pen, #1f3fa6); background: transparent; color: var(--pen, #1f3fa6); } .ds-r-copy:hover { background: var(--pen-tint, #e4e8f6); } .ds-r-copy:focus-visible { outline: 2px solid var(--pen, #1f3fa6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ficha de role",
+      "kind": "custom",
+      "refersTo": "role-card",
+      "description": "Uma role por ficha: cabeçalho com nome e ações quietas, permissões do modelo em caixas de seleção à esquerda e grupos concedidos à direita.",
+      "html": "<section class=\"ds-role\"><header><div><h3>Atendimento</h3><p>Recepção da clínica</p></div><span><button>Editar</button><button>Excluir</button></span></header><div class=\"ds-role-body\"><fieldset><legend>Permissões</legend><label><input type=\"checkbox\" checked> <code>pets_criar</code></label><label><input type=\"checkbox\"> <code>pets_excluir</code></label><label><input type=\"checkbox\" checked> <code>pets_ler</code></label></fieldset><div><h4>Grupos com esta role</h4><ul><li><code>veterinarios</code><button>Retirar</button></li></ul></div></div></section>",
+      "css": ".ds-role { max-width: 760px; border: 1px solid var(--rule-strong, #8f939b); background: var(--paper, #f2f3ef); font-family: var(--sans, system-ui, sans-serif); color: var(--ink, #1d1f24); } .ds-role header { display: flex; justify-content: space-between; gap: 16px; padding: 16px; border-bottom: 1px solid var(--rule, #d3d6cf); } .ds-role h3 { font-size: 17px; margin: 0; } .ds-role header p { margin: 0; font-size: 13px; color: var(--ink-3, #62666f); } .ds-role button { font: inherit; font-weight: 600; font-size: 14px; min-height: 30px; padding: 0 12px; margin-left: 8px; background: transparent; color: var(--ink, #1d1f24); border: 1px solid var(--rule-strong, #8f939b); border-radius: 2px; } .ds-role-body { display: grid; grid-template-columns: 1fr 1fr; } .ds-role fieldset { margin: 0; padding: 16px; border: 0; border-right: 1px solid var(--rule, #d3d6cf); display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; } .ds-role legend, .ds-role h4 { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2, #474b54); margin: 0 0 8px; padding: 0; } .ds-role-body > div { padding: 16px; } .ds-role ul { list-style: none; margin: 0; padding: 0; } .ds-role li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rule, #d3d6cf); } .ds-role code { font-family: var(--mono, ui-monospace, monospace); font-size: 14px; } .ds-role input { accent-color: var(--pen, #1f3fa6); width: 18px; height: 18px; vertical-align: middle; }"
+    },
+    {
+      "name": "Página de recusa do Hub",
+      "kind": "custom",
+      "refersTo": "hub-page",
+      "description": "Resposta do gateway quando barra a entrada (403) ou o sistema não responde (502): carimbo vermelho, título com o sistema e o que fazer.",
+      "html": "<main class=\"ds-hubpage\"><span class=\"ds-hp-stamp\">Sem acesso</span><h1>Você não tem acesso a Cadastro de Pets</h1><p>Seu usuário não recebeu nenhuma role neste sistema. Peça acesso a quem administra Cadastro de Pets na sua área.</p><a href=\"#\">Voltar ao início</a></main>",
+      "css": ".ds-hubpage { padding: 40px 48px; max-width: 70ch; background: var(--paper, #f2f3ef); color: var(--ink, #1d1f24); font-family: var(--sans, system-ui, sans-serif); } .ds-hubpage h1 { font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 8px; } .ds-hubpage p { color: var(--ink-2, #474b54); margin: 0 0 16px; } .ds-hubpage a { color: var(--pen, #1f3fa6); } .ds-hp-stamp { display: inline-block; margin-bottom: 24px; padding: 3px 10px 2px; border: 3px double var(--stamp-red, #b3261e); border-radius: 3px; color: var(--stamp-red, #b3261e); font-weight: 800; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; transform: rotate(-4deg); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Livro de Protocolo",
+    "overview": "O Hub é lido como um livro de protocolo de repartição: papel ofício frio, texto em carbono, fios finos separando os registros e, ao lado de cada pedido, um carimbo de borracha que diz em que pé ele está. Todo sistema entra como um pedido numerado (0001, 0002…), e o estado dele não é uma etiqueta colorida: é uma impressão de tinta, levemente torta, com fio duplo, que qualquer pessoa reconhece de longe. A decisão do admin é o gesto de carimbar, e a interface mostra esse gesto com um movimento curto de pressão.\n\nA densidade é de ferramenta de operação, não de vitrine. A tela de Sistemas é uma tabela de protocolo de largura total, com número, sistema, rota, endereço, carimbo e ações alinhadas à direita; a tela inicial empacota os sistemas como fichas de papel encostadas umas nas outras, imagem primeiro. Tudo é plano, quase sem cantos arredondados e sem sombras: a profundidade vem do tom do papel (fundo, papel mais claro para o que se preenche, papel mais escuro para o que está rebaixado) e da espessura dos fios.\n\nA cor fica de quarentena. Há uma única cor de ação, o azul de caneta, e uma família de tintas de carimbo (violeta, vermelho, cinza) que só falam de estado e de decisão. O resto é papel, carbono e cinzas. Recusa explicitamente o painel cinza com barra lateral e as etiquetas arredondadas de status.",
+    "keyCharacteristics": [
+      "Papel ofício frio como fundo, carbono como texto, fios cinza como estrutura.",
+      "Estado como carimbo de borracha inclinado (-4deg), fio duplo, caixa alta espaçada.",
+      "Uma só cor de ação (azul de caneta); tinta de carimbo nunca vira botão.",
+      "Sans do sistema para a interface; monoespaçada tabular só para dado de máquina.",
+      "Plano: nenhuma sombra, cantos de 2px, fichas sem canto.",
+      "Módulo de 8px; tabelas refluem em blocos empilhados abaixo de 900px."
+    ],
+    "rules": [
+      {
+        "name": "A Regra da Tinta de Carimbo",
+        "body": "Violeta, vermelho de carimbo e cinza de carimbo só dizem estado ou registram uma decisão. A tinta violeta nunca preenche um botão, nunca colore um link e nunca marca foco.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra da Caneta",
+        "body": "Azul de caneta só aparece no que se pode acionar: botões, links, navegação atual e foco. Se não é clicável nem está focado, não é azul.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra do Vermelho na Confirmação",
+        "body": "O verbo destrutivo é discreto (contorno cinza) na linha da tabela e só fica vermelho cheio no passo de confirmação, dentro do painel em linha.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra do Acento Único",
+        "body": "Não existe segundo acento. Cores de imagem dos sistemas ficam dentro do poço da ficha; nenhuma cor nova entra no cromo da interface.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra da Monoespaçada",
+        "body": "Monoespaçada só para código, rotas, endereços, números e datas. Nome de sistema, nome de pessoa e qualquer frase ficam na sans.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra da Caixa Alta Funcional",
+        "body": "Caixa alta espaçada existe em três lugares: carimbo, cabeçalho de coluna e termo de ficha de fatos. Nunca como sobretítulo acima de um título.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra do Papel Sobre Papel",
+        "body": "Nada flutua. Uma superfície se distingue por tom de papel e por fio, nunca por sombra ou desfoque.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** mostrar todo estado de sistema ou chave com o carimbo: tinta violeta para Pendente (tracejado) e Aprovado, vermelho para Recusado, cinza para Desativado e Revogada, sempre a -4deg com fio duplo.",
+      "**Do** tocar a animação de pressão só no carimbo que acabou de mudar por decisão do admin, e respeitar movimento reduzido.",
+      "**Do** usar azul de caneta para tudo que se aciona (botões, links, navegação atual, foco) e para mais nada.",
+      "**Do** deixar o verbo destrutivo discreto na linha e só pintá-lo de vermelho no passo de confirmação.",
+      "**Do** usar a monoespaçada tabular para protocolo, rota, endereço interno, datas e horas e valores de chave.",
+      "**Do** construir profundidade com tom de papel e força de fio, em passos do módulo de 8px.",
+      "**Do** refluir tabelas em blocos empilhados com rótulos em caixa alta abaixo de 900px, mantendo alvos de 44px na navegação."
+    ],
+    "donts": [
+      "**Don't** usar tinta violeta, vermelho de carimbo ou cinza de carimbo como cor de destaque, de botão comum ou de link.",
+      "**Don't** introduzir um segundo acento além do azul de caneta.",
+      "**Don't** usar sombra, desfoque de fundo ou superfícies flutuantes; o sistema é papel sobre papel.",
+      "**Don't** usar cantos arredondados maiores que 3px, etiquetas em pílula ou chips coloridos para estado.",
+      "**Don't** colocar nome de sistema, nome de pessoa ou frases em monoespaçada.",
+      "**Don't** inclinar nada além do carimbo, nem mudar o ângulo de -4deg.",
+      "**Don't** usar caixa alta espaçada como sobretítulo acima de um título."
+    ]
+  }
+}

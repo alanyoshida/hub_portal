@@ -1,0 +1,119 @@
+{
+  "realm": "hub",
+  "enabled": true,
+  "displayName": "Hub (desenvolvimento)",
+  "sslRequired": "none",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "loginWithEmailAllowed": true,
+  "groups": [
+    {
+      "name": "hub-admins"
+    },
+    {
+      "name": "time-pets"
+    },
+    {
+      "name": "veterinarios"
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "hub-gateway",
+      "name": "Hub gateway",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "hub-gateway-dev-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:18000/_hub/auth/callback",
+        "http://localhost:18300/_hub/auth/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:18000",
+        "http://localhost:18300"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:18000/*##http://localhost:18300/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "ana.admin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Admin",
+      "email": "ana.admin@hub.test",
+      "groups": [
+        "/hub-admins"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-senha-123",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "bruno.dono",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Bruno",
+      "lastName": "Dono",
+      "email": "bruno.dono@hub.test",
+      "groups": [
+        "/time-pets"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-senha-123",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "carla.usuaria",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Carla",
+      "lastName": "Usuaria",
+      "email": "carla.usuaria@hub.test",
+      "groups": [
+        "/veterinarios"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-senha-123",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}
