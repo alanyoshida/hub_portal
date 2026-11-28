@@ -47,8 +47,8 @@
 
 ## 7. Integração no cluster
 
-- [ ] 7.1 Implantar no kind o listener interno, o Service `hub-authz` e a NetworkPolicy, emitir a credencial do cadastro-pets pelo admin e verificar com `scripts/kind-check.sh` que carla edita pet da própria clínica, recebe recusa em pet de outra clínica e que uma credencial revogada passa a receber 401
-- [ ] 7.2 Rodar `make test`, `make e2e` e `npm run build` e verificar que passam sem falhas
+- [x] 7.1 Implantar no kind o listener interno, o Service `hub-authz` e a NetworkPolicy, emitir a credencial do cadastro-pets pelo admin e verificar com `scripts/kind-check.sh` que carla edita pet da própria clínica, recebe recusa em pet de outra clínica e que uma credencial revogada passa a receber 401
+- [x] 7.2 Rodar `make test`, `make e2e` e `npm run build` e verificar que passam sem falhas
 
 ## Workflow follow-up
 

@@ -61,4 +61,8 @@ kind-example: ## Constrói o sistema de exemplo e o implanta no cluster kind loc
 	kind load docker-image --name hub-portal cadastro-pets:dev
 	kubectl --context kind-hub-portal apply -f examples/cadastro-pets/deploy/k8s.yaml
 	kubectl --context kind-hub-portal -n pets rollout restart deploy/cadastro-pets
-	kubectl --context kind-hub-portal -n pets rollout status deploy/cadastro-pets --timeout=120s
+	@if kubectl --context kind-hub-portal -n pets get secret cadastro-pets-hub >/dev/null 2>&1; then \
+	  kubectl --context kind-hub-portal -n pets rollout status deploy/cadastro-pets --timeout=120s; \
+	else \
+	  echo "o pod espera a credencial de execução (Secret cadastro-pets-hub): ./scripts/kind-check.sh a emite"; \
+	fi

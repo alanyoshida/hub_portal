@@ -154,6 +154,7 @@ func TestExampleSystemThroughTheHub(t *testing.T) {
 
 	owner := newBrowser(t)
 	owner.login("/", "bruno.dono").Body.Close()
+	exampleCredential(t, owner, sys.ID)
 	grantAtendimento(t, owner, sys.ID)
 
 	user := newBrowser(t)
@@ -206,6 +207,7 @@ func TestExampleRefusalsAndRevocation(t *testing.T) {
 	sys := examplePets(t, admin)
 	owner := newBrowser(t)
 	owner.login("/", "bruno.dono").Body.Close()
+	exampleCredential(t, owner, sys.ID)
 	roleID := grantAtendimento(t, owner, sys.ID)
 
 	refusals := func() int {
