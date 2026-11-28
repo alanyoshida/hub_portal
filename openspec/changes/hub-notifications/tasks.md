@@ -31,8 +31,8 @@
 ## 5. Kit e exemplo
 
 - [x] 5.1 Ligar o `Store` em memória ao emulador (envio no endereço da API de autorização, APIs da pessoa e fluxo no público), e verificar com testes do emulador
-- [ ] 5.2 Fazer o cadastro-pets avisar quem cadastra um pet, e verificar com os testes do exemplo contra o núcleo local
-- [ ] 5.3 Acrescentar ao `AGENTS.md` do template o envio de notificações e verificar com `make example-test`
+- [x] 5.2 Fazer o cadastro-pets avisar quem cadastra um pet, e verificar com os testes do exemplo contra o núcleo local
+- [x] 5.3 Acrescentar ao `AGENTS.md` do template o envio de notificações e verificar com `make example-test`
 
 ## 6. Integração
 

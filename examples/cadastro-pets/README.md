@@ -11,6 +11,7 @@ Os arquivos do contrato ficam em `hub/`, no mesmo formato do repositório templa
 - **Permissões gerais**, do token: `pets_ler` para listar, `pets_criar` para cadastrar, `pets_editar` para editar e `pets_excluir` para excluir. Sem a permissão, responde 403 com `sem_permissao`.
 - **Regra por registro**, pela API de autorização do Hub: só quem é da clínica do pet pode editá-lo ou excluí-lo, e só se cadastra pet na própria clínica. Fora da clínica, responde 403 com `fora_da_clinica`. A exclusão checa sem atraso (`fresh`).
 - Se o Hub não responder, nega a ação (503).
+- **Notificação**: ao cadastrar um pet, avisa quem cadastrou pelas notificações do Hub (`docs/notifications.md`), com link para a lista. Se o aviso falhar, o cadastro continua valendo.
 
 As clínicas e quem trabalha em cada uma:
 
@@ -32,7 +33,7 @@ Rotas, todas sob o prefixo `/cadastro-pets`, que o gateway repassa inteiro:
 | `DELETE /cadastro-pets/api/pets/{id}` | `pets_excluir` | `editor` do pet, sem atraso |
 | `GET /healthz` | nenhuma, sem token | |
 
-`hubauthz.go` é o cliente da API de autorização: três chamadas JSON, que qualquer linguagem repete.
+`hubauthz.go` é o cliente da API interna do Hub (autorização e notificações): poucas chamadas JSON, que qualquer linguagem repete.
 
 ## Modelo de permissões como código
 

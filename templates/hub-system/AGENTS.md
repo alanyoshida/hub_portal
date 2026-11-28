@@ -27,7 +27,7 @@ Troque `meu-sistema` pela rota do sistema em todos eles.
 | `HUB_ROUTE` | A rota do sistema, igual à de `hub/registration.json` |
 | `HUB_JWKS_URL` | Endereço das chaves públicas que validam o token |
 | `HUB_AUTHZ_URL` | Endereço da API de autorização do Hub |
-| `HUB_RUNTIME_CREDENTIAL` | Credencial de execução, para gravar relações. Só se o sistema usa regras por registro. É segredo: venha de um Secret, nunca do código |
+| `HUB_RUNTIME_CREDENTIAL` | Credencial de execução, para gravar relações e enviar notificações. Só se o sistema usa um dos dois. É segredo: venha de um Secret, nunca do código |
 
 ## Regra 1: toda requisição traz um token, e o sistema o valida
 
@@ -90,6 +90,24 @@ POST /_hub/authz/write
 - Para ações sensíveis logo depois de uma mudança, como excluir, peça `"fresh": true` na checagem.
 - Grave a relação quando criar o registro e apague quando excluí-lo.
 - Sem resposta da API (erro de rede, 5xx), **negue** a ação. Recusa por regra de registro é **403**.
+
+## Avisar as pessoas: notificações do Hub
+
+Para avisar alguém (um pedido aprovado, um prazo, uma falha que precisa de ação), não crie um canal próprio: envie uma notificação pelo Hub. Ela aparece na tela do Hub e no menu do Hub dentro de todos os sistemas, em tempo real.
+
+```json
+POST $HUB_AUTHZ_URL/_hub/notifications
+Authorization: Bearer $HUB_RUNTIME_CREDENTIAL
+{"title": "Item 7 aprovado", "body": "Texto opcional.", "link": "/meu-sistema/itens/7", "urgent": false, "audience": "people", "subjects": ["<sub da pessoa>"]}
+→ 201 {"id": 1}
+```
+
+- `audience`: `people` (com `subjects`, de 1 a 100 valores do `sub` do token) ou `users` (todos os usuários do sistema). Só vê quem tem acesso ao sistema.
+- `title` até 120 caracteres; `body` até 2000, texto simples; `link` sempre sob `/<rota>/`.
+- `urgent: true` faz a notificação aparecer sozinha na tela da pessoa até ela confirmar. Use só para o que precisa de atenção imediata.
+- Um aviso que falha não deve desfazer a ação que o motivou: registre no log e siga.
+
+Detalhes em `docs/notifications.md` do repositório do Hub. O Hub local aceita e mostra as notificações do sistema em desenvolvimento.
 
 ## Regra 4: tudo sob o prefixo da rota
 

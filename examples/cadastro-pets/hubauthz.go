@@ -1,7 +1,8 @@
 package main
 
-// A small client of the Hub's authorization API (docs/authz-api.md). Any
-// system can do the same in its own language: three JSON calls over HTTP.
+// A small client of the Hub's internal API: authorization (docs/authz-api.md)
+// and notifications (docs/notifications.md). Any system can do the same in its
+// own language: a few JSON calls over HTTP.
 
 import (
 	"bytes"
@@ -46,6 +47,14 @@ type relation struct {
 // errAuthz means the Hub did not give an answer; callers deny the action.
 var errAuthz = errors.New("autorização do Hub indisponível")
 
+// notify sends a notification to the people, by the sub of their tokens.
+// Link, when given, stays under the system's route.
+func (c *hubAuthz) notify(ctx context.Context, subjects []string, title, body, link string) error {
+	var out map[string]any
+	payload := map[string]any{"title": title, "body": body, "link": link, "audience": "people", "subjects": subjects}
+	return c.post(ctx, "/_hub/notifications", payload, &out, "Authorization", "Bearer "+c.credential)
+}
+
 func (c *hubAuthz) post(ctx context.Context, path string, body, out any, header, value string) error {
 	raw, err := json.Marshal(body)
 	if err != nil {
@@ -63,7 +72,7 @@ func (c *hubAuthz) post(ctx context.Context, path string, body, out any, header,
 	}
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		return fmt.Errorf("%w: %s %d: %s", errAuthz, path, resp.StatusCode, data)
 	}
 	return json.Unmarshal(data, out)

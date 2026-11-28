@@ -23,7 +23,7 @@ func TestAgentsFileNamesEveryVerification(t *testing.T) {
 			t.Errorf("AGENTS.md não cita a verificação %q", v)
 		}
 	}
-	for _, name := range []string{"HUB_ROUTE", "HUB_JWKS_URL", "HUB_AUTHZ_URL", "HUB_RUNTIME_CREDENTIAL", "ES256", "X-Hub-Identity", "make conformance", "make dev", "/_hub/authz/check", "/_hub/authz/write"} {
+	for _, name := range []string{"HUB_ROUTE", "HUB_JWKS_URL", "HUB_AUTHZ_URL", "HUB_RUNTIME_CREDENTIAL", "ES256", "X-Hub-Identity", "make conformance", "make dev", "/_hub/authz/check", "/_hub/authz/write", "/_hub/notifications"} {
 		if !strings.Contains(string(doc), name) {
 			t.Errorf("AGENTS.md não fala de %s", name)
 		}

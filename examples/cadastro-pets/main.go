@@ -281,6 +281,11 @@ func (a *app) create(r *http.Request, in pet) (pet, int, error) {
 		a.pets.remove(p.ID)
 		return pet{}, http.StatusServiceUnavailable, err
 	}
+	// A receipt in the person's Hub notifications. The pet is saved either way.
+	title := fmt.Sprintf("%s cadastrado na %s", p.Nome, clinicName(p.Clinica))
+	if err := a.authz.notify(r.Context(), []string{person(r).Subject}, title, "O pet já aparece na lista do Cadastro de Pets.", "/"+a.route+"/"); err != nil {
+		slog.Warn("avisar o cadastro do pet", "pet", p.ID, "erro", err)
+	}
 	return p, http.StatusCreated, nil
 }
 

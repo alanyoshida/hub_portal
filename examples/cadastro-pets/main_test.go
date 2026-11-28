@@ -16,6 +16,7 @@ import (
 	"github.com/alanyoshida/hub_portal/internal/authz"
 	"github.com/alanyoshida/hub_portal/internal/devhub"
 	"github.com/alanyoshida/hub_portal/internal/identity"
+	"github.com/alanyoshida/hub_portal/internal/notify"
 )
 
 // fixture runs the example against the local Hub (the same core as
@@ -129,6 +130,14 @@ func TestClinicRule(t *testing.T) {
 	var toby pet
 	json.Unmarshal(rec.Body.Bytes(), &toby)
 	f.want(f.do(http.MethodPost, "/cadastro-pets/api/pets", carla, `{"nome":"Nina","especie":"gata","clinica":"norte"}`), http.StatusForbidden, "fora_da_clinica")
+	// Carla got a receipt in her Hub notifications; bruno did not.
+	notes, _ := f.hub.Notes.List(context.Background(), notify.Viewer{Subject: "carla", Systems: []string{"local"}}, 10)
+	if len(notes) != 1 || notes[0].Title != "Toby cadastrado na Clínica Centro" || notes[0].Link != "/cadastro-pets/" {
+		t.Fatalf("notificações de carla = %+v", notes)
+	}
+	if others, _ := f.hub.Notes.List(context.Background(), notify.Viewer{Subject: "bruno", Systems: []string{"local"}}, 10); len(others) != 0 {
+		t.Fatalf("bruno não deveria receber: %+v", others)
+	}
 	if len(f.app.pets.list()) != 3 {
 		t.Fatal("o cadastro recusado não pode ficar guardado")
 	}
