@@ -41,9 +41,9 @@
 
 ## 6. Repositório template
 
-- [ ] 6.1 Criar `templates/hub-system/` com `AGENTS.md`, arquivos do contrato, `hub-dev.yaml`, `conformance.yaml`, `pipeline.sh` e `Makefile`, e verificar com teste que o `AGENTS.md` cita cada verificação da conformidade
-- [ ] 6.2 Criar `scripts/export-template.sh` e verificar que exporta para um diretório temporário com um repositório git inicializado
-- [ ] 6.3 Verificar o template com o cadastro-pets: preencher os arquivos do template com os dados do exemplo, rodar o emulador e a conformidade por eles, num teste do `make example-test`
+- [x] 6.1 Criar `templates/hub-system/` com `AGENTS.md`, arquivos do contrato, `hub-dev.yaml`, `conformance.yaml`, `pipeline.sh` e `Makefile`, e verificar com teste que o `AGENTS.md` cita cada verificação da conformidade
+- [x] 6.2 Criar `scripts/export-template.sh` e verificar que exporta para um diretório temporário com um repositório git inicializado
+- [x] 6.3 Verificar o template com o cadastro-pets: preencher os arquivos do template com os dados do exemplo, rodar o emulador e a conformidade por eles, num teste do `make example-test`
 
 ## 7. Integração no cluster
 

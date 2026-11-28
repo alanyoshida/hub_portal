@@ -96,6 +96,30 @@ func (c Config) DevConfigPath() string {
 	return filepath.Join(c.dir, c.DevConfig)
 }
 
+// Names of the verifications, as the suite prints them. <permissao> and
+// <rota> stand for the permission of a check and the system's route.
+const (
+	VerifyPrefix         = "responde sob /<rota>/"
+	VerifyNoToken        = "recusa sem token"
+	VerifyOtherAudience  = "recusa token de outro sistema"
+	VerifyAdminToken     = "recusa token do admin do Hub"
+	VerifyExpired        = "recusa token expirado"
+	VerifyOtherKey       = "recusa token de outra chave"
+	VerifyNoPermission   = "recusa sem <permissao>"
+	VerifyWithPermission = "atende com <permissao>"
+)
+
+// Verifications lists every kind of verification the suite runs.
+var Verifications = []string{
+	VerifyPrefix, VerifyNoToken, VerifyOtherAudience, VerifyAdminToken,
+	VerifyExpired, VerifyOtherKey, VerifyNoPermission, VerifyWithPermission,
+}
+
+func named(v, value string) string {
+	v = strings.ReplaceAll(v, "<permissao>", value)
+	return strings.ReplaceAll(v, "<rota>", value)
+}
+
 // Result is one verification.
 type Result struct {
 	Check  string // the declared check, or "rota" for the prefix
@@ -198,7 +222,7 @@ func (s *Suite) Run(ctx context.Context) []Result {
 	// The system answers under its route's prefix.
 	home := Check{Name: "rota", Method: http.MethodGet, Path: s.home()}
 	status, err := s.send(ctx, home, s.token(all, s.route(), time.Now(), nil))
-	r := Result{Check: "rota", Name: "responde sob /" + s.route() + "/", Method: http.MethodGet, Path: home.Path}
+	r := Result{Check: "rota", Name: named(VerifyPrefix, s.route()), Method: http.MethodGet, Path: home.Path}
 	switch {
 	case err != nil:
 		r.Detail = err.Error()
@@ -215,22 +239,22 @@ func (s *Suite) Run(ctx context.Context) []Result {
 			name  string
 			token func() string
 		}{
-			{"recusa sem token", func() string { return "" }},
-			{"recusa token de outro sistema", func() string { return s.token(all, "outro-sistema", time.Now(), nil) }},
-			{"recusa token do admin do Hub", func() string { return s.adminToken() }},
-			{"recusa token expirado", func() string { return s.token(all, s.route(), time.Now().Add(-2*identity.TTL), nil) }},
-			{"recusa token de outra chave", func() string { return s.token(all, s.route(), time.Now(), other) }},
+			{VerifyNoToken, func() string { return "" }},
+			{VerifyOtherAudience, func() string { return s.token(all, "outro-sistema", time.Now(), nil) }},
+			{VerifyAdminToken, func() string { return s.adminToken() }},
+			{VerifyExpired, func() string { return s.token(all, s.route(), time.Now().Add(-2*identity.TTL), nil) }},
+			{VerifyOtherKey, func() string { return s.token(all, s.route(), time.Now(), other) }},
 		}
 		for _, f := range refusals {
 			out = append(out, s.expectRefusal(ctx, c, f.name, f.token(), http.StatusUnauthorized, http.StatusForbidden))
 		}
 		if c.Permission != "" {
 			without := slices.DeleteFunc(slices.Clone(all), func(p string) bool { return p == c.Permission })
-			out = append(out, s.expectRefusal(ctx, c, "recusa sem "+c.Permission, s.token(without, s.route(), time.Now(), nil), http.StatusForbidden))
+			out = append(out, s.expectRefusal(ctx, c, named(VerifyNoPermission, c.Permission), s.token(without, s.route(), time.Now(), nil), http.StatusForbidden))
 		}
 		name := "atende com token válido"
 		if c.Permission != "" {
-			name = "atende com " + c.Permission
+			name = named(VerifyWithPermission, c.Permission)
 		}
 		status, err := s.send(ctx, c, s.token(all, s.route(), time.Now(), nil))
 		r := Result{Check: c.Name, Name: name, Method: c.Method, Path: c.Path}

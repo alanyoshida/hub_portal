@@ -1,0 +1,19 @@
+module meu-sistema
+
+# Permissões gerais: valem para o sistema todo e chegam no token, no claim
+# permissions. Admins e donos montam roles com elas no Hub.
+extend type system
+  relations
+    define itens_ler: [role#assignee]
+    define itens_editar: [role#assignee]
+
+# Regras por registro (opcional): tipos próprios do sistema. O sistema grava
+# e consulta as relações pela API de autorização do Hub. Apague se não usar.
+type equipe
+  relations
+    define member: [user, group#member]
+
+type item
+  relations
+    define equipe: [equipe]
+    define editor: member from equipe

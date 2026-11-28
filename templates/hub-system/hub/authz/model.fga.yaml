@@ -1,0 +1,52 @@
+name: meu-sistema
+model_file: ./fga.mod
+
+# Roles as the Hub writes them: every role grants access, and each permission
+# is granted to the role's assignees. Group membership comes per test.
+tuples:
+  - user: role:leitura#assignee
+    relation: access
+    object: system:meu-sistema
+  - user: role:leitura#assignee
+    relation: itens_ler
+    object: system:meu-sistema
+  - user: group:meu-grupo#member
+    relation: assignee
+    object: role:leitura
+
+  # Relations the system writes through the authorization API.
+  - user: group:meu-grupo#member
+    relation: member
+    object: equipe:azul
+  - user: equipe:azul
+    relation: equipe
+    object: item:1
+
+tests:
+  - name: quem tem a role lê, mas não edita
+    tuples:
+      - user: user:ana
+        relation: member
+        object: group:meu-grupo
+    check:
+      - user: user:ana
+        object: system:meu-sistema
+        assertions:
+          access: true
+          itens_ler: true
+          itens_editar: false
+      - user: user:ana
+        object: item:1
+        assertions:
+          editor: true
+
+  - name: quem não é da equipe não edita o item
+    tuples:
+      - user: user:bia
+        relation: member
+        object: group:outro-grupo
+    check:
+      - user: user:bia
+        object: item:1
+        assertions:
+          editor: false

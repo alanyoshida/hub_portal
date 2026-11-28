@@ -115,6 +115,22 @@ Para remover o cluster, use `make kind-down`.
 
 Em produção, o banco, o Keycloak, a chave de assinatura (`hub-signing-key`) e o segredo do cliente OIDC (`hub-secrets`) vêm do ambiente; o overlay `dev` só serve para testes locais.
 
+## Contrato para sistemas
+
+Os sistemas atrás do Hub, de qualquer stack, cumprem um contrato: validar o token de identidade, usar as permissões gerais que vêm nele, aplicar regras por registro pela API de autorização do Hub e servir sob o prefixo da rota.
+
+- `templates/hub-system/`: o repositório template, com o `AGENTS.md` (o contrato, para agentes de LLM e pessoas), os arquivos do contrato e o passo de pipeline. `./scripts/export-template.sh <destino>` exporta o template como um repositório git próprio.
+- `hub-dev-gateway`: o Hub local, que fica na frente do sistema em desenvolvimento.
+- `hub-conformance`: a suíte que verifica o contrato com o sistema rodando, usada no pipeline.
+- `docs/identity-token.md`, `docs/permission-model.md` e `docs/authz-api.md`: as referências.
+
+```bash
+make tools        # bin/hub-dev-gateway e bin/hub-conformance
+make tool-images  # imagens hub-dev-gateway:dev e hub-conformance:dev
+```
+
+O sistema de exemplo (`examples/cadastro-pets`) usa tudo isso; `make example-test` testa o exemplo e o template com ele.
+
 ## Compilação
 
 ```bash

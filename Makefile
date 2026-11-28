@@ -51,9 +51,10 @@ kind-up: ## Sobe o Hub num cluster kind local (hub-portal) e abre http://localho
 kind-down: ## Remove o cluster kind local
 	kind delete cluster --name hub-portal
 
-example-test: ## Testes do sistema de exemplo e do seu modelo de permissões
+example-test: ## Testes do sistema de exemplo, do seu modelo de permissões e do template com ele
 	go test ./examples/...
 	./examples/cadastro-pets/hub/pipeline.sh model-test
+	./scripts/template-check.sh
 
 kind-example: ## Constrói o sistema de exemplo e o implanta no cluster kind local
 	docker build -f examples/cadastro-pets/Dockerfile -t cadastro-pets:dev .

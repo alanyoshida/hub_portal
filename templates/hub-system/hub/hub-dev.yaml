@@ -1,0 +1,21 @@
+# Hub local: `make dev`. O sistema roda em upstream; abra
+# http://localhost:18400/<route>/ e troque de pessoa em /_hub/dev.
+route: meu-sistema
+upstream: http://localhost:8080
+model: authz/model.fga
+credential: hubrt_local
+people:
+  - id: ana
+    name: Ana
+    groups: [meu-grupo]
+    permissions: [itens_ler, itens_editar]
+  - id: bia
+    name: Bia
+    groups: [outro-grupo]
+    permissions: [itens_ler]
+# Relações gravadas no espaço de autorização local ao iniciar, no mesmo
+# formato da API (docs/authz-api.md). O sistema também pode gravá-las.
+relations:
+  - object: {type: equipe, id: azul}
+    relation: member
+    subject: {type: group, id: meu-grupo, relation: member}
