@@ -36,10 +36,10 @@
 
 ## 5. Auditoria
 
-- [ ] 5.1 Criar a migração da tabela de auditoria, que só aceita inserção, e verificar com teste que alterar ou apagar um registro falha no banco
-- [ ] 5.2 Implementar a gravação do registro na mesma transação da mudança (autor, ação, item, momento, valores antes e depois) e verificar com teste que uma falha na gravação desfaz a mudança
+- [x] 5.1 Criar a migração da tabela de auditoria, que só aceita inserção, e verificar com teste que alterar ou apagar um registro falha no banco
+- [x] 5.2 Implementar a gravação do registro na mesma transação da mudança (autor, ação, item, momento, valores antes e depois) e verificar com teste que uma falha na gravação desfaz a mudança
 - [ ] 5.3 Garantir que valores de chaves e tokens nunca entram nos registros e verificar com teste na emissão de chave
-- [ ] 5.4 Implementar a consulta da auditoria para admins, da mais recente para a mais antiga, com filtros por sistema, autor e período, e verificar com testes os filtros e a recusa 403 para quem não é admin
+- [x] 5.4 Implementar a consulta da auditoria para admins, da mais recente para a mais antiga, com filtros por sistema, autor e período, e verificar com testes os filtros e a recusa 403 para quem não é admin
 
 ## 6. Chaves de registro
 

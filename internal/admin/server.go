@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"regexp"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/alanyoshida/hub_portal/internal/audit"
 	"github.com/alanyoshida/hub_portal/internal/config"
 	"github.com/alanyoshida/hub_portal/internal/identity"
 )
@@ -15,15 +17,17 @@ type Server struct {
 	cfg      config.Admin
 	pool     *pgxpool.Pool
 	verifier *identity.Verifier
+	audit    audit.Writer
 }
 
 func New(cfg config.Admin, pool *pgxpool.Pool, verifier *identity.Verifier) *Server {
-	return &Server{cfg: cfg, pool: pool, verifier: verifier}
+	return &Server{cfg: cfg, pool: pool, verifier: verifier, audit: audit.Postgres{}}
 }
 
 func (s *Server) Handler() http.Handler {
 	authed := http.NewServeMux()
 	authed.HandleFunc("GET /api/me", s.handleMe)
+	authed.HandleFunc("GET /api/admin/audit", s.requireAdmin(s.handleAuditQuery))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -47,3 +51,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 func writeError(w http.ResponseWriter, status int, code, msg string) {
 	writeJSON(w, status, map[string]string{"error": code, "mensagem": msg})
 }
+
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+func isUUID(v string) bool { return uuidPattern.MatchString(v) }
