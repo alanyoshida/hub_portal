@@ -36,8 +36,8 @@
 
 ## 6. Integração
 
-- [ ] 6.1 Conferir no cluster kind: e2e com admin enviando urgente para um grupo, sistema enviando pela API interna, a pessoa vendo as duas e o fluxo entregando o estado; `scripts/kind-check.sh` passa
-- [ ] 6.2 Rodar `make test`, `make e2e`, `make example-test` e `npm run build` e verificar que passam
+- [x] 6.1 Conferir no cluster kind: e2e com admin enviando urgente para um grupo, sistema enviando pela API interna, a pessoa vendo as duas e o fluxo entregando o estado; `scripts/kind-check.sh` passa
+- [x] 6.2 Rodar `make test`, `make e2e`, `make example-test` e `npm run build` e verificar que passam
 
 ## Workflow follow-up
 
