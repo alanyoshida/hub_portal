@@ -21,10 +21,11 @@ O token é um JWT assinado com ES256 (ECDSA P-256 com SHA-256). O cabeçalho do 
 | Claim    | Conteúdo |
 |----------|----------|
 | `iss`    | Sempre `hub` |
-| `aud`    | Serviço de destino. O admin do Hub recebe `hub-admin` |
+| `aud`    | Serviço de destino. Um sistema recebe a própria rota (`cadastro-pets`); o admin do Hub recebe `hub-admin` |
 | `sub`    | Identificador estável da pessoa, vindo do Keycloak |
 | `name`   | Nome para exibição |
 | `groups` | Grupos da pessoa, sem barra inicial (`/org/time-pets` vira `org/time-pets`). Lista vazia quando não há grupos |
+| `permissions` | Só nos tokens para sistemas: as permissões gerais da pessoa naquele sistema, em ordem alfabética. Lista vazia quando a pessoa entra no sistema sem nenhuma permissão |
 | `iat`, `nbf` | Momento da emissão |
 | `exp`    | 60 segundos após a emissão |
 | `jti`    | Identificador único do token |
@@ -45,6 +46,25 @@ O token é um JWT assinado com ES256 (ECDSA P-256 com SHA-256). O cabeçalho do 
 }
 ```
 
+## Exemplo de token para um sistema
+
+```json
+{
+  "iss": "hub",
+  "aud": ["cadastro-pets"],
+  "sub": "8f2c1d7e-3b4a-4f6e-9a1b-2c3d4e5f6a7b",
+  "name": "Carla Usuaria",
+  "groups": ["veterinarios"],
+  "permissions": ["pets_criar", "pets_ler"],
+  "iat": 1795000000,
+  "nbf": 1795000000,
+  "exp": 1795000060,
+  "jti": "c2lzdGVtYS1leGVtcGxv"
+}
+```
+
+O gateway só encaminha a um sistema quem tem pelo menos uma role nele, então todo token que chega a um sistema é de alguém com acesso. As permissões refletem as roles e concessões do Hub com atraso de no máximo 10 segundos. As permissões que podem aparecer são as declaradas no modelo publicado pelo sistema (veja `docs/permission-model.md`).
+
 ## Chaves públicas
 
 O gateway publica as chaves de validação, no formato JWK Set, em:
@@ -63,7 +83,7 @@ Um serviço deve recusar a requisição com status 401 se qualquer uma destas ve
 2. O algoritmo é `ES256`. Qualquer outro, inclusive `none`, é recusado.
 3. A assinatura confere com a chave do JWK Set indicada por `kid`.
 4. `iss` é `hub`.
-5. `aud` contém o nome do próprio serviço. Um token emitido para outro serviço não vale.
+5. `aud` contém o nome do próprio serviço; para um sistema, a própria rota. Um token emitido para outro serviço ou sistema não vale.
 6. `exp` e `nbf` estão dentro do prazo, com tolerância de até 5 segundos para diferença de relógio.
 7. `sub` não está vazio.
 

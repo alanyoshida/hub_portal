@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/alanyoshida/hub_portal/internal/admin"
+	"github.com/alanyoshida/hub_portal/internal/authz"
 	"github.com/alanyoshida/hub_portal/internal/config"
 	"github.com/alanyoshida/hub_portal/internal/db"
 	"github.com/alanyoshida/hub_portal/internal/gateway"
@@ -63,6 +64,8 @@ func serve() error {
 	gw, err := gateway.New(ctx, cfg, pool, gateway.Options{
 		Forward: gateway.NewForwarder(adminURL, signer, admin.Audience),
 		JWKS:    signer.JWKSHandler(),
+		Signer:  signer,
+		FGA:     authz.New(cfg.OpenFGA, nil),
 	})
 	if err != nil {
 		return err

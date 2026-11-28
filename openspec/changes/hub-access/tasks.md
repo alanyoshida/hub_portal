@@ -30,14 +30,14 @@
 
 ## 4. Proxy no gateway
 
-- [ ] 4.1 Implementar o catálogo de sistemas aprovados lido do banco com cache de 5 segundos e verificar com teste que um sistema desativado sai do catálogo dentro do prazo
-- [ ] 4.2 Encaminhar `/<rota>/...` dos sistemas aprovados preservando caminho, query, método, corpo e `Host`, com streaming e WebSocket, e verificar com testes contra um servidor de teste
-- [ ] 4.3 Aplicar as regras de sessão às rotas de sistema (login para navegação, 401 para o resto) e verificar com testes
-- [ ] 4.4 Implementar a barragem com `BatchCheck` (tuplas contextuais filtradas, no máximo 100) e cache de 5 segundos por sessão e sistema, e verificar com testes de acesso, recusa e retirada de concessão
-- [ ] 4.5 Emitir o token com audiência igual à rota e o claim `permissions`, e verificar com teste que o sistema recebe as permissões certas e que o token é recusado com outra audiência
-- [ ] 4.6 Criar as páginas do Hub de acesso recusado (403) e de sistema indisponível (502) e verificar com testes de status e conteúdo
-- [ ] 4.7 Registrar entradas e recusas uma vez por sessão e sistema, com as colunas de deduplicação na sessão, e verificar com testes de várias requisições, nova sessão e recusas repetidas
-- [ ] 4.8 Atualizar `docs/identity-token.md` com a audiência por sistema e o claim `permissions`, e verificar que o teste do exemplo do documento continua passando
+- [x] 4.1 Implementar o catálogo de sistemas aprovados lido do banco com cache de 5 segundos e verificar com teste que um sistema desativado sai do catálogo dentro do prazo
+- [x] 4.2 Encaminhar `/<rota>/...` dos sistemas aprovados preservando caminho, query, método, corpo e `Host`, com streaming e WebSocket, e verificar com testes contra um servidor de teste
+- [x] 4.3 Aplicar as regras de sessão às rotas de sistema (login para navegação, 401 para o resto) e verificar com testes
+- [x] 4.4 Implementar a barragem com `BatchCheck` (tuplas contextuais filtradas, no máximo 100) e cache de 5 segundos por sessão e sistema, e verificar com testes de acesso, recusa e retirada de concessão
+- [x] 4.5 Emitir o token com audiência igual à rota e o claim `permissions`, e verificar com teste que o sistema recebe as permissões certas e que o token é recusado com outra audiência
+- [x] 4.6 Criar as páginas do Hub de acesso recusado (403) e de sistema indisponível (502) e verificar com testes de status e conteúdo
+- [x] 4.7 Registrar entradas e recusas uma vez por sessão e sistema, com as colunas de deduplicação na sessão, e verificar com testes de várias requisições, nova sessão e recusas repetidas
+- [x] 4.8 Atualizar `docs/identity-token.md` com a audiência por sistema e o claim `permissions`, e verificar que o teste do exemplo do documento continua passando
 
 ## 5. Tela inicial, perfis e chaves
 

@@ -1,8 +1,10 @@
 package admin
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"regexp"
 	"strings"
@@ -89,5 +91,35 @@ func TestDocumentedExampleIsAccepted(t *testing.T) {
 	r.decode(t, &me)
 	if me.Name != ex.Name || !me.IsAdmin {
 		t.Errorf("identidade do exemplo não chegou ao serviço: %s", r.Body)
+	}
+}
+
+// TestDocumentedSystemExampleIsValid checks the system token example in
+// docs/identity-token.md against what the gateway issues.
+func TestDocumentedSystemExampleIsValid(t *testing.T) {
+	doc, err := os.ReadFile("../../docs/identity-token.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile("(?s)## Exemplo de token para um sistema\\s+```json\\n(.*?)```").FindSubmatch(doc)
+	if m == nil {
+		t.Fatal("exemplo de token para sistema não encontrado no documento")
+	}
+	var ex struct {
+		Aud         []string `json:"aud"`
+		Sub         string   `json:"sub"`
+		Permissions []string `json:"permissions"`
+	}
+	if err := json.Unmarshal(m[1], &ex); err != nil {
+		t.Fatalf("exemplo não é JSON válido: %v", err)
+	}
+	h := newHarness(t)
+	claims := identity.Claims{Subject: ex.Sub, Permissions: ex.Permissions}
+	tok, _ := h.signer.Issue(claims, ex.Aud[0])
+	jwks := httptest.NewServer(h.signer.JWKSHandler())
+	defer jwks.Close()
+	got, err := identity.NewVerifier(jwks.URL, jwks.Client()).Verify(context.Background(), tok, ex.Aud[0])
+	if err != nil || strings.Join(got.Permissions, ",") != strings.Join(ex.Permissions, ",") {
+		t.Fatalf("o exemplo deveria valer para a audiência %q com as permissões documentadas: %v %v", ex.Aud[0], got.Permissions, err)
 	}
 }

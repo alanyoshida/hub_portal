@@ -161,3 +161,34 @@ func TestVerifierReportsUnreachableKeys(t *testing.T) {
 		t.Fatalf("chaves inacessíveis devem gerar erro distinto de token inválido, veio %v", err)
 	}
 }
+
+func TestPermissionsClaim(t *testing.T) {
+	s := newSigner(t)
+	v := serveJWKS(t, s)
+	parse := func(raw string) map[string]any {
+		tok, _ := jwt.ParseSigned(raw, []jose.SignatureAlgorithm{jose.ES256})
+		var c map[string]any
+		_ = tok.UnsafeClaimsWithoutVerification(&c)
+		return c
+	}
+
+	noPerms, _ := s.Issue(ana, "hub-admin")
+	if _, ok := parse(noPerms)["permissions"]; ok {
+		t.Fatal("tokens dos serviços do Hub não levam permissions")
+	}
+
+	withNone := ana
+	withNone.Permissions = []string{}
+	raw, _ := s.Issue(withNone, "cadastro-pets")
+	if p, ok := parse(raw)["permissions"].([]any); !ok || len(p) != 0 {
+		t.Fatalf("sistema sem permissões recebe lista vazia, veio %#v", parse(raw)["permissions"])
+	}
+
+	with := ana
+	with.Permissions = []string{"pets_criar", "pets_ler"}
+	raw, _ = s.Issue(with, "cadastro-pets")
+	got, err := v.Verify(context.Background(), raw, "cadastro-pets")
+	if err != nil || !slices.Equal(got.Permissions, []string{"pets_criar", "pets_ler"}) {
+		t.Fatalf("permissões verificadas = %v (%v)", got.Permissions, err)
+	}
+}

@@ -2,6 +2,9 @@ package gateway
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -13,19 +16,24 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/alanyoshida/hub_portal/internal/authz"
 	"github.com/alanyoshida/hub_portal/internal/config"
+	"github.com/alanyoshida/hub_portal/internal/identity"
 	"github.com/alanyoshida/hub_portal/internal/testutil/fakeoidc"
+	"github.com/alanyoshida/hub_portal/internal/testutil/fgatest"
 	"github.com/alanyoshida/hub_portal/internal/testutil/pgtest"
 )
 
 const publicURL = "http://hub.test"
 
 type harness struct {
-	t    *testing.T
-	idp  *fakeoidc.Provider
-	pool *pgxpool.Pool
-	gw   *Gateway
-	h    http.Handler
+	t      *testing.T
+	idp    *fakeoidc.Provider
+	pool   *pgxpool.Pool
+	gw     *Gateway
+	h      http.Handler
+	signer *identity.Signer
+	fga    *authz.Client
 
 	mu        sync.Mutex
 	forwarded []*http.Request
@@ -37,7 +45,12 @@ func newHarness(t *testing.T) *harness {
 	idp.AddUser("ana", fakeoidc.User{Subject: "sub-ana", Name: "Ana Admin", Groups: []string{"/hub-admins"}})
 	idp.AddUser("carla", fakeoidc.User{Subject: "sub-carla", Name: "Carla", Groups: []string{"veterinarios"}})
 
-	h := &harness{t: t, idp: idp, pool: pgtest.New(t)}
+	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	signer, err := identity.NewSigner(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &harness{t: t, idp: idp, pool: pgtest.New(t), signer: signer, fga: fgatest.Client(t)}
 	cfg := config.Gateway{
 		PublicURL:        publicURL,
 		OIDCIssuer:       idp.Issuer(),
@@ -54,6 +67,8 @@ func newHarness(t *testing.T) *harness {
 			p, _ := PrincipalFrom(r.Context())
 			writeJSON(w, http.StatusOK, p)
 		}),
+		Signer: signer,
+		FGA:    h.fga,
 	})
 	if err != nil {
 		t.Fatal(err)

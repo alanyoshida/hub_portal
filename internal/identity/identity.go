@@ -34,17 +34,22 @@ const (
 )
 
 type Claims struct {
-	Subject  string    `json:"sub"`
-	Name     string    `json:"name"`
-	Groups   []string  `json:"groups"`
-	Audience string    `json:"-"`
-	Expiry   time.Time `json:"-"`
+	Subject string   `json:"sub"`
+	Name    string   `json:"name"`
+	Groups  []string `json:"groups"`
+	// Permissions are the person's general permissions in the destination
+	// system. Nil means the token carries no permissions claim at all, as for
+	// the Hub's own services; a system always gets a list, maybe empty.
+	Permissions []string  `json:"permissions,omitempty"`
+	Audience    string    `json:"-"`
+	Expiry      time.Time `json:"-"`
 }
 
 type tokenClaims struct {
 	jwt.Claims
-	Name   string   `json:"name"`
-	Groups []string `json:"groups"`
+	Name        string    `json:"name"`
+	Groups      []string  `json:"groups"`
+	Permissions *[]string `json:"permissions,omitempty"`
 }
 
 // GenerateKeyPEM creates a new P-256 signing key encoded as PKCS#8 PEM.
@@ -123,9 +128,18 @@ func (s *Signer) IssueAt(c Claims, audience string, now time.Time) (string, erro
 			Expiry:    jwt.NewNumericDate(now.Add(TTL)),
 			ID:        base64.RawURLEncoding.EncodeToString(jti),
 		},
-		Name:   c.Name,
-		Groups: groups,
+		Name:        c.Name,
+		Groups:      groups,
+		Permissions: permissionsClaim(c.Permissions),
 	}).Serialize()
+}
+
+func permissionsClaim(p []string) *[]string {
+	if p == nil {
+		return nil
+	}
+	cp := append([]string{}, p...)
+	return &cp
 }
 
 // JWKSHandler publishes the public key services use to check tokens.
@@ -185,7 +199,11 @@ func (v *Verifier) Verify(ctx context.Context, raw, audience string) (Claims, er
 	if c.Subject == "" || c.Expiry == nil {
 		return Claims{}, ErrInvalidToken
 	}
-	return Claims{Subject: c.Subject, Name: c.Name, Groups: c.Groups, Audience: audience, Expiry: c.Expiry.Time()}, nil
+	out := Claims{Subject: c.Subject, Name: c.Name, Groups: c.Groups, Audience: audience, Expiry: c.Expiry.Time()}
+	if c.Permissions != nil {
+		out.Permissions = *c.Permissions
+	}
+	return out, nil
 }
 
 func (v *Verifier) key(ctx context.Context, kid string) (*jose.JSONWebKey, error) {
