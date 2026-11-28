@@ -4,3 +4,6 @@
 /deploy/local/dev-signing-key.pem
 .env
 /web/*.tsbuildinfo
+/.playwright-mcp/
+/.impeccable/mocks/
+/.impeccable/review/

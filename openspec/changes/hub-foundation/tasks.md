@@ -64,14 +64,14 @@
 
 ## 8. Tela inicial e telas de administração
 
-- [ ] 8.1 Implementar a API que alimenta a tela inicial, devolvendo só sistemas aprovados visíveis à pessoa, com a regra de visibilidade isolada em um único ponto, e verificar com testes admin, dono e usuário comum (lista vazia)
-- [ ] 8.2 Montar a estrutura da aplicação web com o tratamento de 401 levando ao login e a opção de sair, e verificar no navegador o ciclo de entrar e sair
-- [ ] 8.3 Construir a tela inicial com cards (nome, descrição, imagem ou imagem padrão, link para a rota) e a mensagem para quem não vê nenhum sistema, e verificar no navegador com os três usuários do realm de exemplo
-- [ ] 8.4 Construir a tela de sistemas do admin com filtro por estado e as ações de aprovar, recusar, desativar, reativar e trocar grupo dono, e verificar no navegador cada ação
-- [ ] 8.5 Construir a tela de edição dos dados de apresentação, usada por admins e donos, e verificar no navegador com o usuário dono
-- [ ] 8.6 Construir a tela de chaves de registro, com o valor exibido uma única vez na emissão, e verificar no navegador a emissão e a revogação
-- [ ] 8.7 Construir a tela de auditoria com os filtros e verificar no navegador que as ações feitas em 8.4 e 8.6 aparecem
-- [ ] 8.8 Ocultar as opções de administração para quem não é admin e verificar no navegador com o usuário comum e com o dono
+- [x] 8.1 Implementar a API que alimenta a tela inicial, devolvendo só sistemas aprovados visíveis à pessoa, com a regra de visibilidade isolada em um único ponto, e verificar com testes admin, dono e usuário comum (lista vazia)
+- [x] 8.2 Montar a estrutura da aplicação web com o tratamento de 401 levando ao login e a opção de sair, e verificar no navegador o ciclo de entrar e sair
+- [x] 8.3 Construir a tela inicial com cards (nome, descrição, imagem ou imagem padrão, link para a rota) e a mensagem para quem não vê nenhum sistema, e verificar no navegador com os três usuários do realm de exemplo
+- [x] 8.4 Construir a tela de sistemas do admin com filtro por estado e as ações de aprovar, recusar, desativar, reativar e trocar grupo dono, e verificar no navegador cada ação
+- [x] 8.5 Construir a tela de edição dos dados de apresentação, usada por admins e donos, e verificar no navegador com o usuário dono
+- [x] 8.6 Construir a tela de chaves de registro, com o valor exibido uma única vez na emissão, e verificar no navegador a emissão e a revogação
+- [x] 8.7 Construir a tela de auditoria com os filtros e verificar no navegador que as ações feitas em 8.4 e 8.6 aparecem
+- [x] 8.8 Ocultar as opções de administração para quem não é admin e verificar no navegador com o usuário comum e com o dono
 
 ## 9. Implantação no Kubernetes
 

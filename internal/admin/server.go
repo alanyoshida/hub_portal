@@ -27,6 +27,7 @@ func New(cfg config.Admin, pool *pgxpool.Pool, verifier *identity.Verifier) *Ser
 func (s *Server) Handler() http.Handler {
 	authed := http.NewServeMux()
 	authed.HandleFunc("GET /api/me", s.handleMe)
+	authed.HandleFunc("GET /api/launcher", s.handleLauncher)
 	authed.HandleFunc("GET /api/admin/audit", s.requireAdmin(s.handleAuditQuery))
 	authed.HandleFunc("GET /api/admin/registration-keys", s.requireAdmin(s.handleListKeys))
 	authed.HandleFunc("POST /api/admin/registration-keys", s.requireAdmin(s.handleIssueKey))
@@ -40,6 +41,7 @@ func (s *Server) Handler() http.Handler {
 	authed.HandleFunc("GET /api/systems/{id}", s.handleGetSystem)
 	authed.HandleFunc("PATCH /api/systems/{id}", s.handleEditPresentation)
 	authed.HandleFunc("GET /api/systems/{id}/image", s.handleImage)
+	authed.Handle("/", webHandler(s.cfg.WebDir))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
