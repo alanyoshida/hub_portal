@@ -21,6 +21,8 @@ type Config struct {
 	// Route is the system's route in the Hub; the system is served under
 	// /<route>/ and tokens carry it as audience.
 	Route string `yaml:"route"`
+	// Name is the system's name in the Hub menu; defaults to the route.
+	Name string `yaml:"name"`
 	// Upstream is where the system runs, such as http://localhost:8080.
 	Upstream string `yaml:"upstream"`
 	// Listen is the public address (proxy, keys, person switcher).
@@ -122,4 +124,11 @@ func (c Config) Person(id string) Person {
 		}
 	}
 	return c.People[0]
+}
+
+func (c Config) systemName() string {
+	if c.Name != "" {
+		return c.Name
+	}
+	return c.Route
 }

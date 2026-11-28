@@ -22,9 +22,9 @@
 
 ## 4. Kit do contrato
 
-- [ ] 4.1 Fazer o emulador injetar o menu, servir `/_hub/menu.js`, `/api/me`, `/api/launcher` e a saída, e verificar com testes do emulador
-- [ ] 4.2 Adicionar à conformidade a verificação "permite o menu do Hub" (CSP com `'self'` em `script-src` e `connect-src`, ou `default-src`), e verificar com testes de CSP ausente, `'self'`, `*` e sem `'self'`
-- [ ] 4.3 Acrescentar ao `AGENTS.md` do template as regras do menu, e verificar com o teste que confere as verificações citadas e com `make example-test`
+- [x] 4.1 Fazer o emulador injetar o menu, servir `/_hub/menu.js`, `/api/me`, `/api/launcher` e a saída, e verificar com testes do emulador
+- [x] 4.2 Adicionar à conformidade a verificação "permite o menu do Hub" (CSP com `'self'` em `script-src` e `connect-src`, ou `default-src`), e verificar com testes de CSP ausente, `'self'`, `*` e sem `'self'`
+- [x] 4.3 Acrescentar ao `AGENTS.md` do template as regras do menu, e verificar com o teste que confere as verificações citadas e com `make example-test`
 
 ## 5. Integração
 

@@ -1,6 +1,7 @@
 package devhub
 
 import (
+	"encoding/json"
 	"html/template"
 	"log/slog"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/alanyoshida/hub_portal/internal/hubmenu"
 	"github.com/alanyoshida/hub_portal/internal/identity"
 )
 
@@ -43,6 +45,14 @@ func (h *Hub) PublicHandler() http.Handler {
 				return
 			}
 			pr.Out.Header.Set(identity.Header, tok)
+			hubmenu.PrepareRequest(pr.Out)
+		},
+		// The Hub menu goes on the pages as the gateway puts it.
+		ModifyResponse: func(resp *http.Response) error {
+			if hubmenu.Rewrite(resp.Request, resp) == hubmenu.Unsupported {
+				slog.Warn("página sem o menu do Hub: codificação não suportada", "codificacao", resp.Header.Get("Content-Encoding"))
+			}
+			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
 			slog.Error("encaminhar ao sistema", "upstream", h.Config.Upstream, "erro", err)
@@ -54,6 +64,18 @@ func (h *Hub) PublicHandler() http.Handler {
 	mux.Handle("GET "+JWKSPath, h.Signer.JWKSHandler())
 	mux.HandleFunc("GET "+DevPage, h.handleDevPage)
 	mux.HandleFunc("POST "+DevPage, h.handleChoosePerson)
+	// What the menu asks the Hub, answered for the chosen person.
+	mux.Handle("GET "+hubmenu.Path, hubmenu.Handler())
+	mux.HandleFunc("GET /api/me", func(w http.ResponseWriter, r *http.Request) {
+		p := h.current(r)
+		writeJSON(w, map[string]any{"subject": p.ID, "name": personName(p), "is_admin": false, "is_owner": false, "owned_systems": []string{}})
+	})
+	mux.HandleFunc("GET /api/launcher", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]any{"systems": []map[string]any{{"id": "local", "name": h.Config.systemName(), "description": "", "route": h.Config.Route}}})
+	})
+	mux.HandleFunc("POST /_hub/auth/logout", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, DevPage, http.StatusSeeOther)
+	})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, prefix+"/", http.StatusFound)
 	})
@@ -65,6 +87,18 @@ func (h *Hub) PublicHandler() http.Handler {
 		proxy.ServeHTTP(w, r)
 	})
 	return mux
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func personName(p Person) string {
+	if p.Name != "" {
+		return p.Name
+	}
+	return p.ID
 }
 
 func joinPath(base, p string) string {

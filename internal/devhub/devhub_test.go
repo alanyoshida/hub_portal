@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/alanyoshida/hub_portal/internal/authzapi"
+	"github.com/alanyoshida/hub_portal/internal/hubmenu"
 	"github.com/alanyoshida/hub_portal/internal/identity"
 )
 
@@ -232,5 +233,56 @@ func TestConfigErrors(t *testing.T) {
 	_, err := LoadConfig(p)
 	if err == nil || !strings.Contains(err.Error(), "route") || !strings.Contains(err.Error(), "upstream") || !strings.Contains(err.Error(), "people") {
 		t.Fatalf("erros de configuração = %v", err)
+	}
+}
+
+func TestEmulatorShowsTheHubMenu(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/api/pets") {
+			w.Header().Set("Content-Type", "application/json")
+			io.WriteString(w, `[]`)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		io.WriteString(w, "<html><head><title>pets</title></head><body></body></html>")
+	}))
+	defer up.Close()
+	h := newHub(t, up.URL)
+	h.Config.Name = "Cadastro de Pets"
+	pub := httptest.NewServer(h.PublicHandler())
+	defer pub.Close()
+	get := func(path string, header ...string) (*http.Response, string) {
+		req, _ := http.NewRequest(http.MethodGet, pub.URL+path, nil)
+		for i := 0; i+1 < len(header); i += 2 {
+			req.Header.Set(header[i], header[i+1])
+		}
+		resp, err := pub.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		return resp, string(body)
+	}
+
+	if _, body := get("/cadastro-pets/", "Sec-Fetch-Dest", "document"); !strings.Contains(body, "<head>"+hubmenu.Tag) {
+		t.Fatalf("a página deveria trazer o menu: %s", body)
+	}
+	if _, body := get("/cadastro-pets/api/pets", "Sec-Fetch-Dest", "empty"); body != "[]" {
+		t.Fatalf("a API não muda: %s", body)
+	}
+	if resp, _ := get(hubmenu.Path); resp.StatusCode != 200 {
+		t.Fatalf("script do menu: %d", resp.StatusCode)
+	}
+	_, me := get("/api/me", PersonHeader, "davi")
+	_, launcher := get("/api/launcher")
+	if !strings.Contains(me, `"subject":"davi"`) || !strings.Contains(launcher, `"name":"Cadastro de Pets"`) || !strings.Contains(launcher, `"route":"cadastro-pets"`) {
+		t.Fatalf("dados do menu: %s %s", me, launcher)
+	}
+	client := pub.Client()
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := client.Post(pub.URL+"/_hub/auth/logout", "", nil)
+	if err != nil || resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != DevPage {
+		t.Fatalf("saída no emulador: %v %v", resp, err)
 	}
 }

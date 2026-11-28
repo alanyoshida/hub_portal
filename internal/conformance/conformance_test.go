@@ -44,6 +44,7 @@ const (
 	anyAudience    flaw = "qualquer audiência"
 	ignoresPerm    flaw = "ignora permissão"
 	noPrefix       flaw = "sem prefixo"
+	strictCSP      flaw = "CSP sem self"
 )
 
 // system is a small system that follows the contract except for one flaw.
@@ -80,6 +81,9 @@ func system(verifier *identity.Verifier, f flaw) http.Handler {
 		if need != "" && f != ignoresPerm && raw != "" && !slices.Contains(claims.Permissions, need) {
 			http.Error(w, "", http.StatusForbidden)
 			return
+		}
+		if f == strictCSP {
+			w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'nonce-abc'")
 		}
 		switch r.Method + " " + path {
 		case "GET /pets/", "GET /pets/api/pets":
@@ -142,8 +146,8 @@ func TestConformingSystemPasses(t *testing.T) {
 	if f := failed(results); len(f) != 0 {
 		t.Fatalf("o sistema conforme deveria passar: %v", f)
 	}
-	// rota + (5 recusas de token + 1 de permissão + 1 aceitação) por rota.
-	if len(results) != 1+2*7 {
+	// rota + menu + (5 recusas de token + 1 de permissão + 1 aceitação) por rota.
+	if len(results) != 2+2*7 {
 		t.Fatalf("verificações = %d", len(results))
 	}
 }
@@ -193,6 +197,31 @@ func TestValidateCatchesBadConfig(t *testing.T) {
 	for _, want := range []string{"person", "/pets/", "pets_voar"} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Fatalf("validação deveria citar %q: %v", want, err)
+		}
+	}
+}
+
+func TestMenuCSP(t *testing.T) {
+	cases := map[string]struct {
+		policies []string
+		blocked  string
+	}{
+		"sem CSP":                 {nil, ""},
+		"default-src self":        {[]string{"default-src 'self'"}, ""},
+		"asterisco":               {[]string{"script-src *; connect-src *"}, ""},
+		"só nonce":                {[]string{"script-src 'nonce-abc'"}, "script-src sem 'self'"},
+		"connect-src fechado":     {[]string{"default-src 'self'; connect-src https://api.exemplo"}, "connect-src sem 'self'"},
+		"default-src none":        {[]string{"default-src 'none'"}, "default-src sem 'self'"},
+		"script-src-elem decide":  {[]string{"script-src 'self'; script-src-elem 'nonce-x'"}, "script-src-elem sem 'self'"},
+		"segunda política fecha":  {[]string{"default-src 'self'", "script-src 'unsafe-inline'"}, "script-src sem 'self'"},
+		"políticas por vírgula":   {[]string{"default-src 'self', connect-src 'none'"}, "connect-src sem 'self'"},
+		"maiúsculas":              {[]string{"Default-Src 'SELF'"}, ""},
+		"só estilos restringidos": {[]string{"style-src 'none'"}, ""},
+	}
+	for name, c := range cases {
+		got := menuBlockedBy(c.policies)
+		if (c.blocked == "") != (got == "") || (c.blocked != "" && !strings.HasPrefix(got, strings.Fields(c.blocked)[0])) {
+			t.Errorf("%s: %q, esperava %q", name, got, c.blocked)
 		}
 	}
 }

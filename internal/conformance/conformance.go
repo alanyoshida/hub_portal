@@ -107,12 +107,14 @@ const (
 	VerifyOtherKey       = "recusa token de outra chave"
 	VerifyNoPermission   = "recusa sem <permissao>"
 	VerifyWithPermission = "atende com <permissao>"
+	VerifyMenuCSP        = "permite o menu do Hub"
 )
 
 // Verifications lists every kind of verification the suite runs.
 var Verifications = []string{
 	VerifyPrefix, VerifyNoToken, VerifyOtherAudience, VerifyAdminToken,
 	VerifyExpired, VerifyOtherKey, VerifyNoPermission, VerifyWithPermission,
+	VerifyMenuCSP,
 }
 
 func named(v, value string) string {
@@ -221,7 +223,7 @@ func (s *Suite) Run(ctx context.Context) []Result {
 
 	// The system answers under its route's prefix.
 	home := Check{Name: "rota", Method: http.MethodGet, Path: s.home()}
-	status, err := s.send(ctx, home, s.token(all, s.route(), time.Now(), nil))
+	status, header, err := s.sendFull(ctx, home, s.token(all, s.route(), time.Now(), nil))
 	r := Result{Check: "rota", Name: named(VerifyPrefix, s.route()), Method: http.MethodGet, Path: home.Path}
 	switch {
 	case err != nil:
@@ -232,6 +234,17 @@ func (s *Suite) Run(ctx context.Context) []Result {
 		r.OK = true
 	}
 	out = append(out, r)
+
+	// The page lets the Hub menu load: same-origin script and calls.
+	menu := Result{Check: "rota", Name: VerifyMenuCSP, Method: http.MethodGet, Path: home.Path}
+	if err != nil {
+		menu.Detail = err.Error()
+	} else if problem := menuBlockedBy(header.Values("Content-Security-Policy")); problem != "" {
+		menu.Detail = "a CSP bloqueia o menu do Hub: " + problem + " (veja docs/hub-menu.md)"
+	} else {
+		menu.OK = true
+	}
+	out = append(out, menu)
 
 	other, _ := devhub.NewSigner()
 	for _, c := range s.Config.Checks {
@@ -310,13 +323,52 @@ func (s *Suite) adminToken() string {
 }
 
 func (s *Suite) send(ctx context.Context, c Check, token string) (int, error) {
+	status, _, err := s.sendFull(ctx, c, token)
+	return status, err
+}
+
+// menuBlockedBy names the first directive of the policies that would block
+// the menu, or returns "" when they allow it. The menu needs its script and
+// its calls to the Hub, both on the page's own origin.
+func menuBlockedBy(policies []string) string {
+	for _, header := range policies {
+		for _, policy := range strings.Split(header, ",") {
+			dirs := map[string][]string{}
+			for _, d := range strings.Split(policy, ";") {
+				f := strings.Fields(strings.TrimSpace(d))
+				if len(f) == 0 {
+					continue
+				}
+				name := strings.ToLower(f[0])
+				if _, seen := dirs[name]; !seen { // the first one counts
+					dirs[name] = f[1:]
+				}
+			}
+			for _, need := range [][]string{{"script-src-elem", "script-src", "default-src"}, {"connect-src", "default-src"}} {
+				for _, name := range need {
+					sources, ok := dirs[name]
+					if !ok {
+						continue
+					}
+					if !slices.ContainsFunc(sources, func(v string) bool { v = strings.ToLower(v); return v == "'self'" || v == "*" }) {
+						return name + " sem 'self'"
+					}
+					break
+				}
+			}
+		}
+	}
+	return ""
+}
+
+func (s *Suite) sendFull(ctx context.Context, c Check, token string) (int, http.Header, error) {
 	var body io.Reader
 	if c.Body != "" {
 		body = strings.NewReader(c.Body)
 	}
 	req, err := http.NewRequestWithContext(ctx, c.Method, s.Base+c.Path, body)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	if c.Body != "" {
 		req.Header.Set("Content-Type", "application/json")
@@ -329,9 +381,9 @@ func (s *Suite) send(ctx context.Context, c Check, token string) (int, error) {
 	}
 	resp, err := s.Client.Do(req)
 	if err != nil {
-		return 0, fmt.Errorf("sem resposta do sistema: %v", err)
+		return 0, nil, fmt.Errorf("sem resposta do sistema: %v", err)
 	}
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
 	resp.Body.Close()
-	return resp.StatusCode, nil
+	return resp.StatusCode, resp.Header, nil
 }

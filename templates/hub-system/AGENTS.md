@@ -105,6 +105,21 @@ A suíte verifica:
 
 Um endpoint de saúde fora do prefixo e sem token, como `/healthz`, é bem-vindo para o Kubernetes e para a suíte saber quando o sistema está pronto (`ready` em `hub/conformance.yaml`). Ele não deve expor dados.
 
+## Regra 5: deixe o menu do Hub aparecer
+
+O Hub acrescenta a cada página do sistema uma linha que carrega o menu do Hub: um ícone pequeno que flutua sobre a página e abre um painel com a volta ao Hub, os outros sistemas e a saída. O sistema não escreve nada para isso, mas a página precisa deixar o menu funcionar:
+
+- Se enviar `Content-Security-Policy`, permita `'self'` em `script-src` e `connect-src` (ou em `default-src`, se não declarar os dois). O menu é um script da mesma origem e busca `/api/me` e `/api/launcher` do Hub.
+- Não remova, esconda nem estilize o elemento `<hub-menu>`, e não use esse nome de elemento.
+- Não reserve espaço para o menu: ele fica por cima, e a pessoa o arrasta para onde não atrapalhe.
+- Não use as rotas da raiz do domínio que são do Hub (`/api/`, `/_hub/`).
+
+A suíte verifica, na página inicial:
+
+- **permite o menu do Hub**: a CSP, se houver, não bloqueia o menu
+
+Detalhes em `docs/hub-menu.md` do repositório do Hub.
+
 ## Antes de entregar
 
 1. Testes do modelo: `make model-test`.
@@ -117,7 +132,7 @@ Um endpoint de saúde fora do prefixo e sem token, como `/healthz`, é bem-vindo
    HUB_RUNTIME_CREDENTIAL=hubrt_local
    ```
 
-3. Desenvolvimento: `make dev` sobe o Hub local; abra `http://localhost:18400/meu-sistema/` e troque de pessoa em `http://localhost:18400/_hub/dev`. Scripts escolhem a pessoa com o cabeçalho `X-Hub-Dev-Pessoa: <id>`.
+3. Desenvolvimento: `make dev` sobe o Hub local; abra `http://localhost:18400/meu-sistema/` e troque de pessoa em `http://localhost:18400/_hub/dev`. O Hub local também mostra o menu do Hub na página, como ele aparecerá de verdade: confira que nada do sistema fica escondido sem saída. Scripts escolhem a pessoa com o cabeçalho `X-Hub-Dev-Pessoa: <id>`.
 4. Conformidade: pare o `make dev` (as duas usam a porta 18402), reinicie o sistema e rode `make conformance`. Todas as verificações precisam passar. Ao criar uma rota nova, declare-a em `hub/conformance.yaml` antes.
 
 Não marque a tarefa como pronta com alguma verificação falhando.
