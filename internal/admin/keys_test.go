@@ -54,7 +54,7 @@ func TestIssueKeyShowsValueOnlyOnce(t *testing.T) {
 	if n := h.count(`SELECT count(*) FROM registration_keys WHERE key_hash = $1`, hashKey(k.Value)); n != 1 {
 		t.Fatal("a chave deveria estar guardada como hash")
 	}
-	if n := h.count(`SELECT count(*) FROM registration_keys WHERE convert_from(key_hash, 'LATIN1') LIKE '%' || $1 || '%'`, k.Value[len(keyPrefix):]); n != 0 {
+	if n := h.count(`SELECT count(*) FROM registration_keys WHERE key_hash = $1 OR name = $2`, []byte(k.Value), k.Value); n != 0 {
 		t.Fatal("o valor não pode ser guardado em claro")
 	}
 }

@@ -81,6 +81,6 @@
 
 ## 10. Verificação de ponta a ponta
 
-- [ ] 10.1 Escrever o teste end-to-end do caminho principal contra o ambiente local: admin emite chave, pipeline registra, admin aprova indicando grupo dono, dono vê o card, e verificar que o teste passa
-- [ ] 10.2 Escrever o teste end-to-end de sessão: login, renovação, encerramento da sessão no Keycloak e logout, e verificar que o teste passa
-- [ ] 10.3 Rodar `openspec validate hub-foundation --strict` e a suíte completa de testes e verificar que ambos terminam sem erro
+- [x] 10.1 Escrever o teste end-to-end do caminho principal contra o ambiente local: admin emite chave, pipeline registra, admin aprova indicando grupo dono, dono vê o card, e verificar que o teste passa
+- [x] 10.2 Escrever o teste end-to-end de sessão: login, renovação, encerramento da sessão no Keycloak e logout, e verificar que o teste passa
+- [x] 10.3 Rodar `openspec validate hub-foundation --strict` e a suíte completa de testes e verificar que ambos terminam sem erro
