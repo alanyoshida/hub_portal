@@ -24,9 +24,20 @@ spec:
       containers:
         - name: cadastro-pets
           image: cadastro-pets:dev
+          # The contract with the Hub (docs/authz-api.md). hub-authz is the
+          # gateway's internal address: keys and authorization API.
           env:
-            - name: PETS_JWKS_URL
-              value: http://hub-gateway.hub.svc/_hub/.well-known/jwks.json
+            - name: HUB_ROUTE
+              value: cadastro-pets
+            - name: HUB_JWKS_URL
+              value: http://hub-authz.hub.svc:18002/_hub/.well-known/jwks.json
+            - name: HUB_AUTHZ_URL
+              value: http://hub-authz.hub.svc:18002
+            - name: HUB_RUNTIME_CREDENTIAL
+              valueFrom:
+                secretKeyRef:
+                  name: cadastro-pets-hub
+                  key: runtime-credential
           ports:
             - name: http
               containerPort: 8080
@@ -77,3 +88,38 @@ spec:
               app.kubernetes.io/name: hub-gateway
       ports:
         - port: 8080
+---
+# The system only calls out to the Hub's internal address, and to DNS to
+# find it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: only-to-hub-authz
+  namespace: pets
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cadastro-pets
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: hub
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hub-gateway
+      ports:
+        - port: 18002
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

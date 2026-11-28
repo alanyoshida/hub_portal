@@ -53,7 +53,7 @@ kind-down: ## Remove o cluster kind local
 
 example-test: ## Testes do sistema de exemplo e do seu modelo de permissões
 	go test ./examples/...
-	docker run --rm -v "$(CURDIR)/examples/cadastro-pets/authz:/authz:ro" -w /authz openfga/cli:v0.9.0 model test --tests model.fga.yaml
+	./examples/cadastro-pets/hub/pipeline.sh model-test
 
 kind-example: ## Constrói o sistema de exemplo e o implanta no cluster kind local
 	docker build -f examples/cadastro-pets/Dockerfile -t cadastro-pets:dev .

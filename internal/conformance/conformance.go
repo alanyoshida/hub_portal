@@ -34,6 +34,9 @@ type Config struct {
 	// Home is a page under the route that answers a person with every
 	// permission; defaults to /<route>/.
 	Home string `yaml:"home"`
+	// Ready, when set, is a path the suite waits to answer 2xx before
+	// starting, such as /healthz; otherwise any answer at Home will do.
+	Ready string `yaml:"ready"`
 	// Checks are the routes to exercise.
 	Checks []Check `yaml:"checks"`
 	// Timeout bounds the wait for the system to answer; default 60s.
@@ -153,16 +156,24 @@ func (s *Suite) Validate() error {
 	return nil
 }
 
-// WaitReady waits until the system answers anything at its home page.
+// WaitReady waits until the system answers 2xx at Ready or, without it,
+// anything at its home page.
 func (s *Suite) WaitReady(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, s.Config.Timeout)
 	defer cancel()
+	path := s.Config.Ready
+	if path == "" {
+		path = s.home()
+	}
 	for {
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.Base+s.home(), nil)
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.Base+path, nil)
 		resp, err := s.Client.Do(req)
 		if err == nil {
 			resp.Body.Close()
-			return nil
+			if s.Config.Ready == "" || resp.StatusCode/100 == 2 {
+				return nil
+			}
+			err = fmt.Errorf("%s respondeu %d", path, resp.StatusCode)
 		}
 		select {
 		case <-ctx.Done():

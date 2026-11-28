@@ -1,0 +1,6 @@
+{
+  "name": "Cadastro de Pets",
+  "description": "Sistema de exemplo do Hub: cadastro dos pets atendidos.",
+  "route": "cadastro-pets",
+  "internal_address": "cadastro-pets.pets.svc.cluster.local:8080"
+}

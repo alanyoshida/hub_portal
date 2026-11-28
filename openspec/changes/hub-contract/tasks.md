@@ -33,11 +33,11 @@
 
 ## 5. Exemplo com regra por clínica
 
-- [ ] 5.1 Trocar a configuração do cadastro-pets para `HUB_ROUTE`, `HUB_JWKS_URL`, `HUB_AUTHZ_URL` e `HUB_RUNTIME_CREDENTIAL`, e verificar com os testes do exemplo
-- [ ] 5.2 Adicionar `clinic` e `pet` ao módulo com testes do modelo (`model.fga.yaml`), e verificar com `fga model test`
-- [ ] 5.3 Implementar clínicas no exemplo (relações iniciais na partida, pet ligado à clínica na criação, editar e excluir só com `editor`, exclusão com `fresh`), e verificar com os testes do exemplo rodando contra o núcleo local
-- [ ] 5.4 Adicionar `hub-dev.yaml` e `conformance.yaml` ao exemplo, e verificar que `hub-conformance` passa contra ele
-- [ ] 5.5 Atualizar os manifests do exemplo (variáveis, Secret com a credencial, NetworkPolicy de saída para `hub-authz`) e o README, e verificar com `kubectl apply --dry-run=server` no cluster kind
+- [x] 5.1 Trocar a configuração do cadastro-pets para `HUB_ROUTE`, `HUB_JWKS_URL`, `HUB_AUTHZ_URL` e `HUB_RUNTIME_CREDENTIAL`, e verificar com os testes do exemplo
+- [x] 5.2 Adicionar `clinic` e `pet` ao módulo com testes do modelo (`model.fga.yaml`), e verificar com `fga model test`
+- [x] 5.3 Implementar clínicas no exemplo (relações iniciais na partida, pet ligado à clínica na criação, editar e excluir só com `editor`, exclusão com `fresh`), e verificar com os testes do exemplo rodando contra o núcleo local
+- [x] 5.4 Adicionar `hub-dev.yaml` e `conformance.yaml` ao exemplo, e verificar que `hub-conformance` passa contra ele
+- [x] 5.5 Atualizar os manifests do exemplo (variáveis, Secret com a credencial, NetworkPolicy de saída para `hub-authz`) e o README, e verificar com `kubectl apply --dry-run=server` no cluster kind
 
 ## 6. Repositório template
 

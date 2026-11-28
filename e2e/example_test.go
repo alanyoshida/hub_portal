@@ -47,10 +47,12 @@ func examplePets(t *testing.T, admin *browser) sysInfo {
 	}
 	json.Unmarshal(out, &key)
 
-	cmd := exec.Command("bash", "../examples/cadastro-pets/pipeline.sh")
-	cmd.Env = append(os.Environ(), "HUB_URL="+hubURL(), "HUB_REGISTRATION_KEY="+key.Value)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("pipeline do exemplo falhou: %v\n%s", err, out)
+	for _, step := range []string{"register", "publish"} {
+		cmd := exec.Command("bash", "../examples/cadastro-pets/hub/pipeline.sh", step)
+		cmd.Env = append(os.Environ(), "HUB_URL="+hubURL(), "HUB_REGISTRATION_KEY="+key.Value)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("pipeline do exemplo (%s) falhou: %v\n%s", step, err, out)
+		}
 	}
 
 	admin.getJSON("/api/admin/systems", &list)
@@ -80,8 +82,8 @@ type accessInfo struct {
 	} `json:"roles"`
 }
 
-// grantAtendimento has the owner give veterinarios a role with pets_ler and
-// pets_criar, creating the role when it does not exist yet.
+// grantAtendimento has the owner give veterinarios a role with pets_ler,
+// pets_criar and pets_editar, creating the role when it does not exist yet.
 func grantAtendimento(t *testing.T, owner *browser, sysID string) string {
 	t.Helper()
 	var access accessInfo
@@ -105,7 +107,7 @@ func grantAtendimento(t *testing.T, owner *browser, sysID string) string {
 		}
 	}
 	base := "/api/systems/" + sysID + "/roles/" + roleID
-	if code, out := owner.send(http.MethodPut, base+"/permissions", map[string]any{"permissions": []string{"pets_ler", "pets_criar"}}); code != http.StatusOK {
+	if code, out := owner.send(http.MethodPut, base+"/permissions", map[string]any{"permissions": []string{"pets_ler", "pets_criar", "pets_editar"}}); code != http.StatusOK {
 		t.Fatalf("permissões da role: %d %s", code, out)
 	}
 	if code, out := owner.send(http.MethodPost, base+"/grants", map[string]string{"group": "veterinarios"}); code != http.StatusOK {
@@ -172,14 +174,25 @@ func TestExampleSystemThroughTheHub(t *testing.T) {
 		t.Fatalf("a página do sistema deveria mostrar carla e as permissões dela (%d):\n%s", resp.StatusCode, page)
 	}
 
-	code, out := user.send(http.MethodPost, "/cadastro-pets/api/pets", map[string]string{"nome": "Toby", "especie": "cão"})
+	// carla is of veterinarios, which works at the Centro clinic.
+	code, out := user.send(http.MethodPost, "/cadastro-pets/api/pets", map[string]string{"nome": "Toby", "especie": "cão", "clinica": "centro"})
 	if code != http.StatusCreated {
-		t.Fatalf("com pets_criar o sistema aceita o cadastro: %d %s", code, out)
+		t.Fatalf("com pets_criar o sistema aceita o cadastro na clínica dela: %d %s", code, out)
 	}
 	var created struct {
 		ID int `json:"id"`
 	}
 	json.Unmarshal(out, &created)
+	if code, out := user.send(http.MethodPost, "/cadastro-pets/api/pets", map[string]string{"nome": "Nina", "especie": "gata", "clinica": "norte"}); code != http.StatusForbidden || !strings.Contains(string(out), "fora_da_clinica") {
+		t.Fatalf("cadastro em outra clínica deveria ser recusado: %d %s", code, out)
+	}
+	if code, out := user.send(http.MethodPatch, "/cadastro-pets/api/pets/"+itoa(created.ID), map[string]string{"nome": "Toby II"}); code != http.StatusOK {
+		t.Fatalf("carla edita o pet da clínica dela: %d %s", code, out)
+	}
+	// Mia (id 2) is of the Norte clinic.
+	if code, out := user.send(http.MethodPatch, "/cadastro-pets/api/pets/2", map[string]string{"nome": "Mia II"}); code != http.StatusForbidden || !strings.Contains(string(out), "fora_da_clinica") {
+		t.Fatalf("pet de outra clínica deveria ser recusado: %d %s", code, out)
+	}
 	code, out = user.send(http.MethodDelete, "/cadastro-pets/api/pets/"+itoa(created.ID), nil)
 	if code != http.StatusForbidden || !strings.Contains(string(out), "pets_excluir") {
 		t.Fatalf("sem pets_excluir o próprio sistema recusa: %d %s", code, out)

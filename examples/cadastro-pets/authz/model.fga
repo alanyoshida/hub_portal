@@ -1,7 +1,0 @@
-module cadastro-pets
-
-extend type system
-  relations
-    define pets_ler: [role#assignee]
-    define pets_criar: [role#assignee]
-    define pets_excluir: [role#assignee]

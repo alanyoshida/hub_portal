@@ -31,6 +31,8 @@ spec:
           ports:
             - name: http
               containerPort: 18000
+            - name: authz
+              containerPort: 18002
           envFrom:
             - configMapRef:
                 name: hub-gateway
@@ -78,6 +80,21 @@ spec:
     - name: http
       port: 80
       targetPort: http
+---
+# The gateway's internal address: the authorization API and the public keys
+# for systems inside the cluster. It is not exposed by the Ingress.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hub-authz
+  namespace: hub
+spec:
+  selector:
+    app.kubernetes.io/name: hub-gateway
+  ports:
+    - name: authz
+      port: 18002
+      targetPort: authz
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
