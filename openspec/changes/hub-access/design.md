@@ -110,7 +110,7 @@ O mesmo `ReverseProxy` usado para o admin, com destino por sistema, `FlushInterv
 
 ### D11. OpenFGA nos ambientes
 
-Local: serviço no Docker Compose, banco `openfga` no mesmo Postgres, migração do OpenFGA antes de subir. Cluster de desenvolvimento: Deployment no `hub-deps`, com init container de migração. O Hub fala com ele pela API HTTP usando o SDK Go oficial (`github.com/openfga/go-sdk`), por `HUB_OPENFGA_URL` (gateway e admin) e, se configurado, `HUB_OPENFGA_TOKEN` (chave pré-compartilhada).
+Local: serviço no Docker Compose, banco `openfga` no mesmo Postgres, migração do OpenFGA antes de subir. Cluster de desenvolvimento: Deployment no `hub-deps`, com init container de migração. O Hub fala com ele pela API HTTP com um cliente próprio e enxuto (`internal/authz`), que cobre só as chamadas usadas: stores, modelos, escrita e leitura de tuplas e checagem em lote. O SDK Go oficial foi avaliado e descartado nesta etapa por trazer várias camadas para esse pouco uso. Endereço em `HUB_OPENFGA_URL` (gateway e admin) e, se configurado, `HUB_OPENFGA_TOKEN` (chave pré-compartilhada).
 
 ## Risks / Trade-offs
 

@@ -43,5 +43,47 @@ services:
       retries: 60
       start_period: 20s
 
+  # The OpenFGA datastore lives in its own database on the same Postgres.
+  openfga-db:
+    image: postgres:17
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: hub
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        psql -h postgres -U hub -d hub -tAc "SELECT 1 FROM pg_database WHERE datname='openfga'" | grep -q 1 ||
+        psql -h postgres -U hub -d hub -c "CREATE DATABASE openfga"
+    restart: "no"
+
+  openfga-migrate:
+    image: openfga/openfga:v1.23.0
+    depends_on:
+      openfga-db:
+        condition: service_completed_successfully
+    command: ["migrate", "--datastore-engine", "postgres", "--datastore-uri", "postgres://hub:hub@postgres:5432/openfga?sslmode=disable"]
+    restart: "no"
+
+  openfga:
+    image: openfga/openfga:v1.23.0
+    depends_on:
+      openfga-migrate:
+        condition: service_completed_successfully
+    command: ["run"]
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgres://hub:hub@postgres:5432/openfga?sslmode=disable
+      OPENFGA_PLAYGROUND_ENABLED: "false"
+      OPENFGA_LOG_FORMAT: json
+    ports:
+      - "18380:8080"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/grpc_health_probe", "-addr=127.0.0.1:8081"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
 volumes:
   postgres-data:

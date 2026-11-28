@@ -2,10 +2,10 @@
 
 ## 1. OpenFGA nos ambientes e cliente do Hub
 
-- [ ] 1.1 Adicionar o OpenFGA ao Docker Compose local, com banco `openfga` no Postgres e migração antes de subir, e verificar que `make up` o deixa saudável
-- [ ] 1.2 Adicionar `HUB_OPENFGA_URL` (obrigatória) e `HUB_OPENFGA_TOKEN` (opcional) à configuração do gateway e do admin, com testes de configuração e as variáveis documentadas no README
-- [ ] 1.3 Criar o pacote de autorização do Hub sobre o SDK Go do OpenFGA (criar store, gravar modelo, escrever e apagar tuplas, `BatchCheck` com tuplas contextuais) e verificar com testes de integração contra o OpenFGA local
-- [ ] 1.4 Criar um auxiliar de teste que cria e descarta um store por teste, e verificar que testes paralelos não interferem entre si
+- [x] 1.1 Adicionar o OpenFGA ao Docker Compose local, com banco `openfga` no Postgres e migração antes de subir, e verificar que `make up` o deixa saudável
+- [x] 1.2 Adicionar `HUB_OPENFGA_URL` (obrigatória) e `HUB_OPENFGA_TOKEN` (opcional) à configuração do gateway e do admin, com testes de configuração e as variáveis documentadas no README
+- [x] 1.3 Criar o pacote de autorização do Hub sobre o SDK Go do OpenFGA (criar store, gravar modelo, escrever e apagar tuplas, `BatchCheck` com tuplas contextuais) e verificar com testes de integração contra o OpenFGA local
+- [x] 1.4 Criar um auxiliar de teste que cria e descarta um store por teste, e verificar que testes paralelos não interferem entre si
 
 ## 2. Modelo de permissões
 

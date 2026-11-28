@@ -16,6 +16,13 @@ type Gateway struct {
 	OIDCClientSecret string
 	AdminURL         string
 	SigningKeyFile   string
+	OpenFGA          OpenFGA
+}
+
+// OpenFGA is how the Hub reaches the authorization service.
+type OpenFGA struct {
+	URL   string
+	Token string
 }
 
 type Admin struct {
@@ -26,6 +33,7 @@ type Admin struct {
 	WebDir         string
 	// Namespace is where the Hub runs; systems may not point into it.
 	Namespace string
+	OpenFGA   OpenFGA
 }
 
 type LookupFunc func(string) (string, bool)
@@ -41,6 +49,7 @@ func LoadGateway(lookup LookupFunc) (Gateway, error) {
 		OIDCClientSecret: r.required("HUB_OIDC_CLIENT_SECRET"),
 		AdminURL:         r.required("HUB_ADMIN_URL"),
 		SigningKeyFile:   r.required("HUB_SIGNING_KEY_FILE"),
+		OpenFGA:          r.openFGA(),
 	}
 	c.OIDCDiscoveryURL = r.optional("HUB_OIDC_DISCOVERY_URL", c.OIDCIssuer)
 	return c, r.err()
@@ -55,11 +64,19 @@ func LoadAdmin(lookup LookupFunc) (Admin, error) {
 		AdminGroup:     strings.TrimPrefix(r.optional("HUB_ADMIN_GROUP", "hub-admins"), "/"),
 		WebDir:         r.optional("HUB_WEB_DIR", ""),
 		Namespace:      r.optional("HUB_NAMESPACE", "hub"),
+		OpenFGA:        r.openFGA(),
 	}
 	return c, r.err()
 }
 
 func Env() LookupFunc { return os.LookupEnv }
+
+func (r *reader) openFGA() OpenFGA {
+	return OpenFGA{
+		URL:   strings.TrimSuffix(r.required("HUB_OPENFGA_URL"), "/"),
+		Token: r.optional("HUB_OPENFGA_TOKEN", ""),
+	}
+}
 
 type reader struct {
 	lookup  LookupFunc

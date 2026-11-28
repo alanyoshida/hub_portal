@@ -21,6 +21,7 @@ func fullGatewayEnv() map[string]string {
 		"HUB_OIDC_CLIENT_SECRET": "s",
 		"HUB_ADMIN_URL":          "http://admin:18001",
 		"HUB_SIGNING_KEY_FILE":   "/k.pem",
+		"HUB_OPENFGA_URL":        "http://openfga:8080/",
 	}
 }
 
@@ -37,6 +38,9 @@ func TestLoadGatewayComplete(t *testing.T) {
 	}
 	if c.OIDCDiscoveryURL != c.OIDCIssuer {
 		t.Errorf("DiscoveryURL deveria usar o issuer por padrão: %q", c.OIDCDiscoveryURL)
+	}
+	if c.OpenFGA.URL != "http://openfga:8080" || c.OpenFGA.Token != "" {
+		t.Errorf("OpenFGA = %+v", c.OpenFGA)
 	}
 }
 
@@ -59,6 +63,8 @@ func TestLoadAdminDefaultsAndMissing(t *testing.T) {
 	c, err := LoadAdmin(lookupFrom(map[string]string{
 		"HUB_DATABASE_URL":     "postgres://x",
 		"HUB_GATEWAY_JWKS_URL": "http://gw/_hub/.well-known/jwks.json",
+		"HUB_OPENFGA_URL":      "http://openfga:8080",
+		"HUB_OPENFGA_TOKEN":    "segredo",
 	}))
 	if err != nil {
 		t.Fatalf("erro inesperado: %v", err)
@@ -69,10 +75,14 @@ func TestLoadAdminDefaultsAndMissing(t *testing.T) {
 	if c.Namespace != "hub" {
 		t.Errorf("namespace padrão = %q", c.Namespace)
 	}
+	if c.OpenFGA.URL != "http://openfga:8080" || c.OpenFGA.Token != "segredo" {
+		t.Errorf("OpenFGA = %+v", c.OpenFGA)
+	}
 
 	c, _ = LoadAdmin(lookupFrom(map[string]string{
 		"HUB_DATABASE_URL":     "postgres://x",
 		"HUB_GATEWAY_JWKS_URL": "http://gw",
+		"HUB_OPENFGA_URL":      "http://openfga:8080",
 		"HUB_ADMIN_GROUP":      "/ti/admins-portal",
 	}))
 	if c.AdminGroup != "ti/admins-portal" {
@@ -80,7 +90,7 @@ func TestLoadAdminDefaultsAndMissing(t *testing.T) {
 	}
 
 	_, err = LoadAdmin(lookupFrom(map[string]string{}))
-	if err == nil || !strings.Contains(err.Error(), "HUB_DATABASE_URL") || !strings.Contains(err.Error(), "HUB_GATEWAY_JWKS_URL") {
+	if err == nil || !strings.Contains(err.Error(), "HUB_DATABASE_URL") || !strings.Contains(err.Error(), "HUB_GATEWAY_JWKS_URL") || !strings.Contains(err.Error(), "HUB_OPENFGA_URL") {
 		t.Fatalf("esperava erro citando as duas variáveis, veio: %v", err)
 	}
 }

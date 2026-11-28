@@ -26,6 +26,7 @@ make up
 |----------|--------------------------|--------------------------------|
 | Postgres | `localhost:55432`        | usuário `hub`, senha `hub`     |
 | Keycloak | `http://localhost:18180` | console: `admin` / `admin`     |
+| OpenFGA  | `http://localhost:18380` | API HTTP, sem autenticação     |
 | Gateway  | `http://localhost:18000` | ponto de entrada do Hub        |
 | Admin    | `http://localhost:18001` | só acessado através do gateway |
 
@@ -71,6 +72,8 @@ Os serviços são configurados por variáveis de ambiente e se recusam a iniciar
 | `HUB_ADMIN_GROUP`        | admin   | não (`hub-admins`) | Grupo cujos integrantes são admins do Hub |
 | `HUB_WEB_DIR`            | admin   | não | Pasta com a aplicação web compilada |
 | `HUB_NAMESPACE`          | admin   | não (`hub`) | Namespace do Hub no cluster; nenhum sistema pode apontar para ele |
+| `HUB_OPENFGA_URL`        | ambos   | sim | Endereço da API HTTP do OpenFGA |
+| `HUB_OPENFGA_TOKEN`      | ambos   | não | Chave pré-compartilhada do OpenFGA, quando ele exige autenticação |
 
 ## Testes
 
