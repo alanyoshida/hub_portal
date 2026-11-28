@@ -273,7 +273,7 @@ O espaço é um módulo de 8px (`--u`). Os passos usados são 4, 8, 16, 24, 32, 
 O sistema é plano. Não há `box-shadow` em lugar nenhum. A profundidade é tonal e por fio: o Papel Alto destaca o que se preenche ou se lê com atenção (campos, painéis, avisos, recibo), o Papel Rebaixado afunda o poço da imagem, e a força do fio marca a hierarquia (carbono de 2px sob a barra superior, carbono de 1px sob o cabeçalho da tabela, fio claro entre registros).
 
 ### Named Rules
-**A Regra do Papel Sobre Papel.** Nada flutua. Uma superfície se distingue por tom de papel e por fio, nunca por sombra ou desfoque.
+**A Regra do Papel Sobre Papel.** Nada flutua. Uma superfície se distingue por tom de papel e por fio, nunca por sombra ou desfoque. A única exceção é o menu do Hub dentro dos sistemas, que precisa ficar sobre a página de outro sistema: mesmo ali, ele se separa pelo fio carbono de 2px, nunca por sombra.
 
 ## Shapes
 
@@ -331,6 +331,14 @@ Cada role é uma ficha com fio forte e sem sombra: no cabeçalho, nome em 17px 7
 ### Página do Hub para recusa e indisponibilidade
 Quando o gateway barra uma pessoa (403) ou o sistema não responde (502), a resposta é uma página do próprio Hub: topo com o nome Hub sobre o fio carbono de 2px, um carimbo vermelho ("Sem acesso" ou "Indisponível") inclinado como os demais, título de 32px dizendo o que aconteceu com o nome do sistema e uma frase dizendo o que fazer, até 70ch, e o link para voltar ao início. Chamadas que não são navegação recebem o mesmo status em JSON.
 
+### Menu do Hub nos sistemas
+O Hub entra na página de cada sistema como um selo pequeno e um painel, dentro de um Shadow DOM fechado. É a única superfície que flutua, porque fica sobre a página de outro sistema; a separação vem do fio carbono de 2px, sem sombra.
+- **Ícone:** quadrado de 44px em papel alto, fio carbono de 2px, canto de 2px, a letra "H" no peso e tamanho da marca (800, 22px). Hover em papel rebaixado; aberto, papel rebaixado com sublinhado carbono de 3px na base, como o lugar atual da navegação. Arrastável; o cursor vira mão.
+- **Painel:** 304px de largura, papel ofício, fio carbono de 2px, abre ao lado do ícone, para o lado com mais espaço. Cabeçalho com "Hub" na fonte da marca e o nome da pessoa em grafite 13px sobre fio carbono de 2px, como a barra superior; fechar com um X desenhado.
+- **Sistemas:** cabeçalho de coluna "Seus sistemas"; cada sistema é um link de 44px de altura com o nome em 600 e a rota em mono 13px grafite claro abaixo. O sistema atual fica em azul de caneta, como a navegação atual, com "você está aqui" ao lado da rota.
+- **Ações:** "Tela inicial do Hub" como link sublinhado; "Mudar de canto" e "Sair do Hub" como botões discretos pequenos.
+- **Movimento:** o painel aparece em 160ms, subindo ou descendo 6px na direção do ícone; sem movimento com movimento reduzido.
+
 ### Avisos e estados vazios
 Aviso padrão em papel alto com fio forte; o aviso de confirmação usa fio violeta (registra uma decisão); o aviso de erro usa véu vermelho, fio vermelho e texto vermelho escuro, e recebe foco ao aparecer. O estado vazio é texto puro: título de 19px e uma frase em grafite, até 60ch, com 48px de respiro vertical.
 
@@ -348,7 +356,7 @@ Aviso padrão em papel alto com fio forte; o aviso de confirmação usa fio viol
 ### Don't:
 - **Don't** usar tinta violeta, vermelho de carimbo ou cinza de carimbo como cor de destaque, de botão comum ou de link.
 - **Don't** introduzir um segundo acento além do azul de caneta.
-- **Don't** usar sombra, desfoque de fundo ou superfícies flutuantes; o sistema é papel sobre papel.
+- **Don't** usar sombra, desfoque de fundo ou superfícies flutuantes; o sistema é papel sobre papel. O menu do Hub dentro dos sistemas é a única superfície flutuante, e também sem sombra.
 - **Don't** usar cantos arredondados maiores que 3px, etiquetas em pílula ou chips coloridos para estado.
 - **Don't** colocar nome de sistema, nome de pessoa ou frases em monoespaçada.
 - **Don't** inclinar nada além do carimbo, nem mudar o ângulo de -4deg.

@@ -14,11 +14,11 @@
 
 ## 3. Menu
 
-- [ ] 3.1 Escrever `menu.js`: montagem única em Shadow DOM fechado anexado a `documentElement`, estilos por `adoptedStyleSheets`, `MutationObserver` que recoloca o elemento, e verificar no navegador com uma página de CSS agressivo e uma de página única
-- [ ] 3.2 Implementar o ícone (arrastar com limiar, posição por pessoa relativa ao canto, sempre visível ao redimensionar, "Mudar de canto") e verificar no navegador arrastando, recarregando e trocando de sistema
-- [ ] 3.3 Implementar o painel (pessoa, Hub, sistemas com o atual indicado, sair; fechar por ícone, Esc e clique fora; falha dos dados com Hub e sair) e verificar no navegador, inclusive com `/api/launcher` falhando
-- [ ] 3.4 Garantir o uso pelo teclado (nomes acessíveis, foco ao abrir e ao fechar) e verificar no navegador só com teclado
-- [ ] 3.5 Aplicar o `DESIGN.md` ao menu (papel, tinta, carimbo, fio no lugar de sombra, movimento reduzido) e verificar com capturas em janela larga e estreita
+- [x] 3.1 Escrever `menu.js`: montagem única em Shadow DOM fechado anexado a `documentElement`, estilos por `adoptedStyleSheets`, `MutationObserver` que recoloca o elemento, e verificar no navegador com uma página de CSS agressivo e uma de página única
+- [x] 3.2 Implementar o ícone (arrastar com limiar, posição por pessoa relativa ao canto, sempre visível ao redimensionar, "Mudar de canto") e verificar no navegador arrastando, recarregando e trocando de sistema
+- [x] 3.3 Implementar o painel (pessoa, Hub, sistemas com o atual indicado, sair; fechar por ícone, Esc e clique fora; falha dos dados com Hub e sair) e verificar no navegador, inclusive com `/api/launcher` falhando
+- [x] 3.4 Garantir o uso pelo teclado (nomes acessíveis, foco ao abrir e ao fechar) e verificar no navegador só com teclado
+- [x] 3.5 Aplicar o `DESIGN.md` ao menu (papel, tinta, carimbo, fio no lugar de sombra, movimento reduzido) e verificar com capturas em janela larga e estreita
 
 ## 4. Kit do contrato
 
