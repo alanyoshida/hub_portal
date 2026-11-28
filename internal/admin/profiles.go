@@ -77,6 +77,23 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		"subject":       p.Subject,
 		"name":          p.Name,
 		"is_admin":      p.IsAdmin,
+		"is_owner":      len(owned) > 0,
 		"owned_systems": owned,
 	})
+}
+
+// handleMySystems lists the systems the person owns, for the "Meus sistemas"
+// area. Someone who owns nothing gets an empty list.
+func (s *Server) handleMySystems(w http.ResponseWriter, r *http.Request) {
+	p := s.profileOf(r.Context())
+	list := []system{}
+	if len(p.Groups) > 0 {
+		var err error
+		list, err = listSystems(r.Context(), s.pool, "s.owner_group = ANY($1) AND s.status IN ('approved', 'disabled')", p.Groups)
+		if err != nil {
+			s.internalError(w, "listar sistemas do dono", err)
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"systems": list})
 }

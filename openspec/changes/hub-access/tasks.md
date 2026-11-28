@@ -41,9 +41,9 @@
 
 ## 5. Tela inicial, perfis e chaves
 
-- [ ] 5.1 Mudar `visibleSystems` para a regra de acesso por role e verificar com testes de admin sem role, dono sem role, pessoa com role e sistema desativado
-- [ ] 5.2 Incluir em `/api/me` a indicação de dono e criar a API de Meus sistemas, e verificar com testes
-- [ ] 5.3 Permitir que o admin emita chave ligada a sistema existente (409 para sistema recusado), com auditoria, e verificar com testes de emissão, uso pelo pipeline e recusa
+- [x] 5.1 Mudar `visibleSystems` para a regra de acesso por role e verificar com testes de admin sem role, dono sem role, pessoa com role e sistema desativado
+- [x] 5.2 Incluir em `/api/me` a indicação de dono e criar a API de Meus sistemas, e verificar com testes
+- [x] 5.3 Permitir que o admin emita chave ligada a sistema existente (409 para sistema recusado), com auditoria, e verificar com testes de emissão, uso pelo pipeline e recusa
 
 ## 6. Telas
 

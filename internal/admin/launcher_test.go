@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -30,24 +31,42 @@ func (h *harness) launcherRoutes(who identity.Claims) []string {
 	return routes
 }
 
+// grantRole gives group a role in the system, straight in the tables.
+func (h *harness) grantRole(systemID, group string) {
+	h.t.Helper()
+	ctx := context.Background()
+	var role string
+	if err := h.pool.QueryRow(ctx, `INSERT INTO roles (system_id, name) VALUES ($1, $2) RETURNING id`, systemID, "role-"+group).Scan(&role); err != nil {
+		h.t.Fatal(err)
+	}
+	h.pool.Exec(ctx, `INSERT INTO role_grants (role_id, group_name) VALUES ($1, $2)`, role, group)
+}
+
 func TestLauncherVisibility(t *testing.T) {
 	h := newHarness(t)
-	h.insertSystem("Agenda", "agenda", "approved", "time-agenda")
-	h.insertSystem("Cadastro de Pets", "cadastro-pets", "approved", "time-pets")
-	h.insertSystem("Desativado", "antigo", "disabled", "time-pets")
+	agenda := h.insertSystem("Agenda", "agenda", "approved", "time-agenda")
+	pets := h.insertSystem("Cadastro de Pets", "cadastro-pets", "approved", "time-pets")
+	antigo := h.insertSystem("Desativado", "antigo", "disabled", "time-pets")
 	h.insertSystem("Pendente", "novo", "pending", "")
-	h.insertSystem("Recusado", "recusado", "refused", "")
+	h.grantRole(agenda, "veterinarios")
+	h.grantRole(pets, "veterinarios")
+	h.grantRole(antigo, "veterinarios")
 
-	if got := h.launcherRoutes(ana); !slices.Equal(got, []string{"agenda", "cadastro-pets"}) {
-		t.Errorf("admin deveria ver todos os aprovados, viu %v", got)
+	if got := h.launcherRoutes(ana); len(got) != 0 {
+		t.Errorf("admin sem role não vê cards, viu %v", got)
 	}
+	if got := h.launcherRoutes(bruno); len(got) != 0 {
+		t.Errorf("dono sem role não vê o card do próprio sistema, viu %v", got)
+	}
+	if got := h.launcherRoutes(carla); !slices.Equal(got, []string{"agenda", "cadastro-pets"}) {
+		t.Errorf("pessoa com role vê os sistemas aprovados em que tem acesso, viu %v", got)
+	}
+
+	h.grantRole(pets, "time-pets")
 	if got := h.launcherRoutes(bruno); !slices.Equal(got, []string{"cadastro-pets"}) {
-		t.Errorf("dono deveria ver só o próprio sistema aprovado, viu %v", got)
+		t.Errorf("dono que também tem role vê o card, viu %v", got)
 	}
-	if got := h.launcherRoutes(carla); len(got) != 0 {
-		t.Errorf("usuário comum não deveria ver sistemas nesta etapa, viu %v", got)
-	}
-	r := h.call(http.MethodGet, "/api/launcher", carla, nil)
+	r := h.call(http.MethodGet, "/api/launcher", ana, nil)
 	if strings.Contains(string(r.Body), "agenda") || strings.Contains(string(r.Body), "Pets") {
 		t.Errorf("a resposta não pode expor nomes nem rotas: %s", r.Body)
 	}

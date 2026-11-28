@@ -16,16 +16,16 @@ type launcherCard struct {
 }
 
 // visibleSystems is the one place that decides which systems appear on a
-// person's home screen. Until roles and grants exist, admins see every
-// approved system and owners see the approved systems they own.
+// person's home screen: the approved systems where some group of theirs holds
+// a role. Being an admin or an owner does not count by itself. The gateway
+// applies the same rule through OpenFGA when the person enters.
 func (s *Server) visibleSystems(ctx context.Context, p profile) ([]system, error) {
-	if p.IsAdmin {
-		return listSystems(ctx, s.pool, "s.status = 'approved'")
-	}
 	if len(p.Groups) == 0 {
 		return []system{}, nil
 	}
-	return listSystems(ctx, s.pool, "s.status = 'approved' AND s.owner_group = ANY($1)", p.Groups)
+	return listSystems(ctx, s.pool, `s.status = 'approved' AND EXISTS (
+		SELECT 1 FROM roles r JOIN role_grants g ON g.role_id = r.id
+		WHERE r.system_id = s.id AND g.group_name = ANY($1))`, p.Groups)
 }
 
 func (s *Server) handleLauncher(w http.ResponseWriter, r *http.Request) {

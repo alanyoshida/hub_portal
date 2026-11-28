@@ -117,3 +117,43 @@ func TestMeReportsNameAdminAndOwnedSystems(t *testing.T) {
 		})
 	}
 }
+
+func TestMySystems(t *testing.T) {
+	h := newHarness(t)
+	h.insertSystem("Cadastro de Pets", "cadastro-pets", "approved", "time-pets")
+	h.insertSystem("Antigo", "antigo", "disabled", "time-pets")
+	h.insertSystem("Agenda", "agenda", "approved", "time-agenda")
+
+	list := func(who identity.Claims) []string {
+		t.Helper()
+		r := h.call(http.MethodGet, "/api/my-systems", who, nil)
+		h.mustCode(r, http.StatusOK)
+		var body struct {
+			Systems []system `json:"systems"`
+		}
+		r.decode(t, &body)
+		routes := []string{}
+		for _, s := range body.Systems {
+			routes = append(routes, s.Route)
+		}
+		return routes
+	}
+	if got := list(bruno); len(got) != 2 || got[0] != "antigo" || got[1] != "cadastro-pets" {
+		t.Fatalf("Meus sistemas do dono = %v", got)
+	}
+	if got := list(carla); len(got) != 0 {
+		t.Fatalf("quem não é dono recebe lista vazia, veio %v", got)
+	}
+
+	var me struct {
+		IsOwner bool `json:"is_owner"`
+	}
+	h.call(http.MethodGet, "/api/me", bruno, nil).decode(t, &me)
+	if !me.IsOwner {
+		t.Fatal("bruno deveria aparecer como dono")
+	}
+	h.call(http.MethodGet, "/api/me", carla, nil).decode(t, &me)
+	if me.IsOwner {
+		t.Fatal("carla não é dona de nada")
+	}
+}

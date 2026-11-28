@@ -81,10 +81,15 @@ func getKey(ctx context.Context, q pgx.Tx, id string) (registrationKey, error) {
 
 func (s *Server) handleIssueKey(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Name string `json:"name"`
+		Name     string `json:"name"`
+		SystemID string `json:"system_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "corpo_invalido", "Envie um JSON com o campo name.")
+		writeError(w, http.StatusBadRequest, "corpo_invalido", "Envie um JSON com o campo name e, para um sistema existente, system_id.")
+		return
+	}
+	if body.SystemID != "" && !isUUID(body.SystemID) {
+		writeError(w, http.StatusNotFound, "nao_encontrado", "Sistema não encontrado.")
 		return
 	}
 	name := strings.TrimSpace(body.Name)
@@ -97,22 +102,46 @@ func (s *Server) handleIssueKey(w http.ResponseWriter, r *http.Request) {
 	value, hash := newKeyValue()
 	var key registrationKey
 	err := s.change(r.Context(), func(tx pgx.Tx) (audit.Entry, error) {
+		// A key issued for an existing system replaces a lost or revoked one:
+		// it is linked from the start, as if it had registered the system.
+		var linked any
+		if body.SystemID != "" {
+			sys, err := getSystem(r.Context(), tx, body.SystemID, true)
+			if err != nil {
+				return audit.Entry{}, err
+			}
+			if sys.Status == statusRefused {
+				return audit.Entry{}, errWrongState
+			}
+			linked = sys.ID
+		}
 		var id string
 		err := tx.QueryRow(r.Context(), `
-			INSERT INTO registration_keys (name, key_hash, created_by_id, created_by_name)
-			VALUES ($1, $2, $3, $4) RETURNING id`, name, hash, p.Subject, p.Name).Scan(&id)
+			INSERT INTO registration_keys (name, key_hash, created_by_id, created_by_name, system_id)
+			VALUES ($1, $2, $3, $4, $5) RETURNING id`, name, hash, p.Subject, p.Name, linked).Scan(&id)
 		if err != nil {
 			return audit.Entry{}, err
 		}
 		if key, err = getKey(r.Context(), tx, id); err != nil {
 			return audit.Entry{}, err
 		}
-		return audit.Entry{
+		e := audit.Entry{
 			Actor: personActor(p), Action: "emitir_chave", TargetKind: "chave", TargetID: id,
 			After: key.auditView(),
-		}, nil
+		}
+		if key.System != nil {
+			e.SystemID = key.System.ID
+		}
+		return e, nil
 	})
-	if err != nil {
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		writeError(w, http.StatusNotFound, "nao_encontrado", "Sistema não encontrado.")
+		return
+	case errors.Is(err, errWrongState):
+		writeError(w, http.StatusConflict, "sistema_recusado", "Não é possível emitir chave para um sistema recusado.")
+		return
+	case err != nil:
 		s.internalError(w, "emitir chave", err)
 		return
 	}

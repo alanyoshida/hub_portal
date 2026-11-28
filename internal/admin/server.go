@@ -30,6 +30,7 @@ func (s *Server) Handler() http.Handler {
 	authed := http.NewServeMux()
 	authed.HandleFunc("GET /api/me", s.handleMe)
 	authed.HandleFunc("GET /api/launcher", s.handleLauncher)
+	authed.HandleFunc("GET /api/my-systems", s.handleMySystems)
 	authed.HandleFunc("GET /api/admin/audit", s.requireAdmin(s.handleAuditQuery))
 	authed.HandleFunc("GET /api/admin/registration-keys", s.requireAdmin(s.handleListKeys))
 	authed.HandleFunc("POST /api/admin/registration-keys", s.requireAdmin(s.handleIssueKey))

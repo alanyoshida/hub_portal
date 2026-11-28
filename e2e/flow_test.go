@@ -55,16 +55,30 @@ func TestMainPath(t *testing.T) {
 		t.Fatalf("aprovação: esperava 200, veio %d: %s", code, out)
 	}
 
-	if routes := launcherRoutes(t, owner); !contains(routes, "prontuario-e2e") {
-		t.Fatalf("o dono deveria ver o card depois da aprovação, viu %v", routes)
-	}
-	if routes := launcherRoutes(t, admin); !contains(routes, "prontuario-e2e") {
-		t.Fatalf("o admin deveria ver o card, viu %v", routes)
+	if routes := launcherRoutes(t, owner); contains(routes, "prontuario-e2e") {
+		t.Fatalf("ser dono não faz o card aparecer, viu %v", routes)
 	}
 	user := newBrowser(t)
 	user.login("/", "carla.usuaria").Body.Close()
-	if routes := launcherRoutes(t, user); len(routes) != 0 {
-		t.Fatalf("usuário comum não vê sistemas nesta etapa, viu %v", routes)
+	if routes := launcherRoutes(t, user); contains(routes, "prontuario-e2e") {
+		t.Fatalf("sem role o card não aparece, viu %v", routes)
+	}
+	code, out = owner.send(http.MethodPost, "/api/systems/"+sys.ID+"/roles", map[string]string{"name": "Atendimento"})
+	var access struct {
+		Roles []struct {
+			ID string `json:"id"`
+		} `json:"roles"`
+	}
+	json.Unmarshal(out, &access)
+	if code != http.StatusOK || len(access.Roles) != 1 {
+		t.Fatalf("o dono deveria criar a role: %d %s", code, out)
+	}
+	code, out = owner.send(http.MethodPost, "/api/systems/"+sys.ID+"/roles/"+access.Roles[0].ID+"/grants", map[string]string{"group": "veterinarios"})
+	if code != http.StatusOK {
+		t.Fatalf("o dono deveria conceder a role: %d %s", code, out)
+	}
+	if routes := launcherRoutes(t, user); !contains(routes, "prontuario-e2e") {
+		t.Fatalf("com a role concedida ao grupo o card aparece, viu %v", routes)
 	}
 
 	var audit struct {
@@ -74,7 +88,7 @@ func TestMainPath(t *testing.T) {
 	}
 	code, out = admin.send(http.MethodGet, "/api/admin/audit?system_id="+sys.ID, nil)
 	json.Unmarshal(out, &audit)
-	if code != http.StatusOK || len(audit.Entries) != 2 || audit.Entries[0].Action != "aprovar" || audit.Entries[1].Action != "registrar" {
+	if code != http.StatusOK || len(audit.Entries) != 4 || audit.Entries[2].Action != "aprovar" || audit.Entries[3].Action != "registrar" {
 		t.Fatalf("auditoria do sistema inesperada (%d): %s", code, out)
 	}
 }

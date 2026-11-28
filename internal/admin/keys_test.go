@@ -161,3 +161,49 @@ func TestUnknownOrMissingKeyIsRefused(t *testing.T) {
 		}
 	}
 }
+
+func TestKeyForExistingSystem(t *testing.T) {
+	h := newHarness(t)
+	old, sys := h.registerPets()
+	h.mustCode(h.approve(sys.ID, "time-pets"), http.StatusOK)
+	h.mustCode(h.call(http.MethodPost, "/api/admin/registration-keys/"+old.ID+"/revoke", ana, nil), http.StatusOK)
+
+	r := h.call(http.MethodPost, "/api/admin/registration-keys", ana, map[string]string{"name": "pipeline-pets-2", "system_id": sys.ID})
+	h.mustCode(r, http.StatusCreated)
+	var k issuedKey
+	r.decode(t, &k)
+	if k.Value == "" || k.System == nil || k.System.ID != sys.ID {
+		t.Fatalf("a chave deveria nascer ligada ao sistema: %+v", k)
+	}
+
+	update := petsRegistration()
+	update["description"] = "Atualizado com a chave nova"
+	h.mustCode(h.register(k.Value, update), http.StatusOK)
+	h.mustCode(h.publish(k.Value, petsModuleV1), http.StatusOK)
+	other := petsRegistration()
+	other["route"] = "outro"
+	h.mustCode(h.register(k.Value, other), http.StatusForbidden)
+
+	r = h.call(http.MethodGet, "/api/admin/registration-keys", ana, nil)
+	if strings.Contains(string(r.Body), k.Value) {
+		t.Fatal("o valor só aparece na emissão")
+	}
+	entries, _ := audit.Query(context.Background(), h.pool, audit.Filter{SystemID: sys.ID})
+	found := false
+	for _, e := range entries {
+		found = found || (e.Action == "emitir_chave" && e.TargetID == k.ID)
+	}
+	if !found {
+		t.Fatal("a emissão ligada ao sistema deveria aparecer na auditoria do sistema")
+	}
+
+	k2 := h.issueKey("outro")
+	b := petsRegistration()
+	b["route"] = "recusado"
+	var refused system
+	h.register(k2.Value, b).decode(t, &refused)
+	h.mustCode(h.call(http.MethodPost, "/api/admin/systems/"+refused.ID+"/refuse", ana, map[string]string{"reason": "teste"}), http.StatusOK)
+	h.mustCode(h.call(http.MethodPost, "/api/admin/registration-keys", ana, map[string]string{"name": "x", "system_id": refused.ID}), http.StatusConflict)
+	h.mustCode(h.call(http.MethodPost, "/api/admin/registration-keys", ana, map[string]string{"name": "x", "system_id": "00000000-0000-0000-0000-000000000000"}), http.StatusNotFound)
+	h.mustCode(h.call(http.MethodPost, "/api/admin/registration-keys", bruno, map[string]string{"name": "x", "system_id": sys.ID}), http.StatusForbidden)
+}
