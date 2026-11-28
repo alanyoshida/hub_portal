@@ -1,7 +1,7 @@
 COMPOSE := docker compose -f deploy/local/compose.yaml
 DEV_ENV := deploy/local/dev.env
 
-.PHONY: up down reset build web test e2e migrate keys run-gateway run-admin kind-up kind-down
+.PHONY: up down reset build web test e2e migrate keys run-gateway run-admin kind-up kind-down example-test kind-example
 
 up: ## Sobe Postgres e Keycloak e espera ficarem saudáveis
 	$(COMPOSE) up -d --wait
@@ -43,3 +43,14 @@ kind-up: ## Sobe o Hub num cluster kind local (hub-portal) e abre http://localho
 
 kind-down: ## Remove o cluster kind local
 	kind delete cluster --name hub-portal
+
+example-test: ## Testes do sistema de exemplo e do seu modelo de permissões
+	go test ./examples/...
+	docker run --rm -v "$(CURDIR)/examples/cadastro-pets/authz:/authz:ro" -w /authz openfga/cli:v0.9.0 model test --tests model.fga.yaml
+
+kind-example: ## Constrói o sistema de exemplo e o implanta no cluster kind local
+	docker build -f examples/cadastro-pets/Dockerfile -t cadastro-pets:dev .
+	kind load docker-image --name hub-portal cadastro-pets:dev
+	kubectl --context kind-hub-portal apply -f examples/cadastro-pets/deploy/k8s.yaml
+	kubectl --context kind-hub-portal -n pets rollout restart deploy/cadastro-pets
+	kubectl --context kind-hub-portal -n pets rollout status deploy/cadastro-pets --timeout=120s

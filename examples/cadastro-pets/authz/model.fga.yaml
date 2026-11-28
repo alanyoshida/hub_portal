@@ -1,0 +1,68 @@
+name: cadastro-pets
+model_file: ./fga.mod
+
+# Roles as the Hub writes them: every role grants access, and each
+# permission is granted to the role's assignees.
+tuples:
+  - user: role:atendimento#assignee
+    relation: access
+    object: system:cadastro-pets
+  - user: role:atendimento#assignee
+    relation: pets_ler
+    object: system:cadastro-pets
+  - user: role:atendimento#assignee
+    relation: pets_criar
+    object: system:cadastro-pets
+  - user: group:veterinarios#member
+    relation: assignee
+    object: role:atendimento
+
+  - user: role:visitante#assignee
+    relation: access
+    object: system:cadastro-pets
+  - user: group:estagiarios#member
+    relation: assignee
+    object: role:visitante
+
+tests:
+  # At runtime the gateway sends group membership as contextual tuples; here
+  # each test stores it, which the evaluation treats the same way.
+  - name: atendimento lê e cria, mas não exclui
+    tuples:
+      - user: user:carla
+        relation: member
+        object: group:veterinarios
+    check:
+      - user: user:carla
+        object: system:cadastro-pets
+        assertions:
+          access: true
+          pets_ler: true
+          pets_criar: true
+          pets_excluir: false
+
+  - name: visitante entra sem permissões
+    tuples:
+      - user: user:davi
+        relation: member
+        object: group:estagiarios
+    check:
+      - user: user:davi
+        object: system:cadastro-pets
+        assertions:
+          access: true
+          pets_ler: false
+          pets_criar: false
+          pets_excluir: false
+
+  - name: quem não está em grupo concedido não entra
+    tuples:
+      - user: user:eva
+        relation: member
+        object: group:financeiro
+    check:
+      - user: user:eva
+        object: system:cadastro-pets
+        assertions:
+          access: false
+          pets_ler: false

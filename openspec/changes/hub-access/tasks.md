@@ -55,10 +55,10 @@
 
 ## 7. Sistema de exemplo
 
-- [ ] 7.1 Criar `examples/cadastro-pets` (página HTML e API em memória que validam o token, mostram a pessoa e as permissões e exigem `pets_criar` e `pets_excluir`) com testes do próprio exemplo
-- [ ] 7.2 Escrever `authz/model.fga` e os testes do modelo para a CLI do OpenFGA, e verificar rodando os testes pela CLI
-- [ ] 7.3 Escrever o script de pipeline do exemplo (registro e publicação do modelo com a chave) e verificar executando contra o ambiente local
-- [ ] 7.4 Criar o Dockerfile e os manifests do exemplo no namespace `pets`, com NetworkPolicy que só aceita o gateway, e documentar o exemplo em `examples/cadastro-pets/README.md`
+- [x] 7.1 Criar `examples/cadastro-pets` (página HTML e API em memória que validam o token, mostram a pessoa e as permissões e exigem `pets_criar` e `pets_excluir`) com testes do próprio exemplo
+- [x] 7.2 Escrever `authz/model.fga` e os testes do modelo para a CLI do OpenFGA, e verificar rodando os testes pela CLI
+- [x] 7.3 Escrever o script de pipeline do exemplo (registro e publicação do modelo com a chave) e verificar executando contra o ambiente local
+- [x] 7.4 Criar o Dockerfile e os manifests do exemplo no namespace `pets`, com NetworkPolicy que só aceita o gateway, e documentar o exemplo em `examples/cadastro-pets/README.md`
 
 ## 8. Kubernetes
 
