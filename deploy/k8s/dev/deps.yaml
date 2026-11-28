@@ -130,6 +130,8 @@ spec:
             - { name: OPENFGA_DATASTORE_ENGINE, value: postgres }
             - { name: OPENFGA_DATASTORE_URI, value: "postgres://hub:hub@postgres:5432/openfga?sslmode=disable" }
             - { name: OPENFGA_PLAYGROUND_ENABLED, value: "false" }
+            - { name: OPENFGA_CHECK_QUERY_CACHE_ENABLED, value: "true" }
+            - { name: OPENFGA_CHECK_QUERY_CACHE_TTL, value: 5s }
             - { name: OPENFGA_LOG_FORMAT, value: json }
           ports:
             - { name: http, containerPort: 8080 }

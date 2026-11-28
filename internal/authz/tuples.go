@@ -2,12 +2,24 @@ package authz
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 )
 
 // IDs in OpenFGA cannot hold whitespace, '#' or ':', but directory group names
-// can. escapeID percent-encodes everything outside a safe set so any group
-// name maps to one stable, readable id.
+// and the ids systems use can. EscapeID percent-encodes everything outside a
+// safe set so any id maps to one stable, readable OpenFGA id.
+func EscapeID(s string) string { return escapeID(s) }
+
+// UnescapeID reverses EscapeID.
+func UnescapeID(s string) string {
+	out, err := url.PathUnescape(s)
+	if err != nil {
+		return s
+	}
+	return out
+}
+
 func escapeID(s string) string {
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {

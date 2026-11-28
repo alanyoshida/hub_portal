@@ -15,14 +15,14 @@
 
 ## 3. API de autorização no gateway
 
-- [ ] 3.1 Adicionar o listener interno (`HUB_GATEWAY_INTERNAL_ADDR`, padrão `:18002`) com testes de configuração e o README atualizado
-- [ ] 3.2 Criar o handler da API (check, list-objects, write) como pacote reutilizável, com objetos e sujeitos estruturados, escape de ids, limites de itens, recusa de `user`/`group`/`role`/`system` (400), e verificar com testes unitários de validação
-- [ ] 3.3 Ligar checagem e listagem ao token (`X-Hub-Identity`, audiência = rota, 401 para token ausente, expirado, adulterado ou do admin), com grupos como tuplas contextuais filtrados por `system_groups`, e verificar com testes de integração contra o OpenFGA local, incluindo clínica concedida a grupo
-- [ ] 3.4 Ligar a gravação à credencial (consulta ao banco a cada chamada, 401 para ausente, desconhecida ou revogada), registrando os grupos sujeitos em `system_groups`, e verificar com testes de gravação, credencial revogada e isolamento entre dois sistemas (tipo do outro → 400)
-- [ ] 3.5 Responder 409 para sistema pendente, desativado ou sem store, e verificar com testes
-- [ ] 3.6 Implementar `fresh` como `HIGHER_CONSISTENCY`, ligar o cache de checagens do OpenFGA (TTL 5s) no compose e no kind, e verificar com teste que uma checagem `fresh` logo após uma gravação reflete a mudança
-- [ ] 3.7 Garantir que gravações pela API não geram auditoria, e verificar com teste
-- [ ] 3.8 Escrever `docs/authz-api.md` (rotas, formatos, erros, variáveis do contrato, uso durante a requisição) com exemplos que um teste executa contra o handler
+- [x] 3.1 Adicionar o listener interno (`HUB_GATEWAY_INTERNAL_ADDR`, padrão `:18002`) com testes de configuração e o README atualizado
+- [x] 3.2 Criar o handler da API (check, list-objects, write) como pacote reutilizável, com objetos e sujeitos estruturados, escape de ids, limites de itens, recusa de `user`/`group`/`role`/`system` (400), e verificar com testes unitários de validação
+- [x] 3.3 Ligar checagem e listagem ao token (`X-Hub-Identity`, audiência = rota, 401 para token ausente, expirado, adulterado ou do admin), com grupos como tuplas contextuais filtrados por `system_groups`, e verificar com testes de integração contra o OpenFGA local, incluindo clínica concedida a grupo
+- [x] 3.4 Ligar a gravação à credencial (consulta ao banco a cada chamada, 401 para ausente, desconhecida ou revogada), registrando os grupos sujeitos em `system_groups`, e verificar com testes de gravação, credencial revogada e isolamento entre dois sistemas (tipo do outro → 400)
+- [x] 3.5 Responder 409 para sistema pendente, desativado ou sem store, e verificar com testes
+- [x] 3.6 Implementar `fresh` como `HIGHER_CONSISTENCY`, ligar o cache de checagens do OpenFGA (TTL 5s) no compose e no kind, e verificar com teste que uma checagem `fresh` logo após uma gravação reflete a mudança
+- [x] 3.7 Garantir que gravações pela API não geram auditoria, e verificar com teste
+- [x] 3.8 Escrever `docs/authz-api.md` (rotas, formatos, erros, variáveis do contrato, uso durante a requisição) com exemplos que um teste executa contra o handler
 
 ## 4. Núcleo local, emulador e conformidade
 

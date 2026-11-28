@@ -46,6 +46,8 @@ type systemRouter struct {
 	fga     *authz.Client
 	catalog *catalog
 	proxy   http.Handler
+	// verifier checks the tokens systems send back to the authorization API.
+	verifier *identity.Verifier
 
 	mu        sync.Mutex
 	decisions map[decisionKey]decision
@@ -58,6 +60,7 @@ func newSystemRouter(pool *pgxpool.Pool, fga *authz.Client, signer *identity.Sig
 		fga:       fga,
 		catalog:   &catalog{pool: pool},
 		proxy:     newSystemProxy(signer),
+		verifier:  signer.Verifier(),
 		decisions: map[decisionKey]decision{},
 	}
 }

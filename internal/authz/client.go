@@ -183,6 +183,8 @@ const maxChecksPerBatch = 50
 
 // BatchCheck asks whether user has each relation on object, with the given
 // contextual tuples added to every check. The result maps relation to allowed.
+// It always reads the latest data: the gateway caches entry decisions itself,
+// and OpenFGA's own cache on top would stretch how long a revoked role lasts.
 func (c *Client) BatchCheck(ctx context.Context, store, user, object string, relations []string, contextual []Tuple) (map[string]bool, error) {
 	result := make(map[string]bool, len(relations))
 	for start := 0; start < len(relations); start += maxChecksPerBatch {
@@ -206,7 +208,7 @@ func (c *Client) BatchCheck(ctx context.Context, store, user, object string, rel
 				} `json:"error"`
 			} `json:"result"`
 		}
-		if err := c.do(ctx, http.MethodPost, "/stores/"+store+"/batch-check", map[string]any{"checks": checks}, &out); err != nil {
+		if err := c.do(ctx, http.MethodPost, "/stores/"+store+"/batch-check", map[string]any{"checks": checks, "consistency": consistency(true)}, &out); err != nil {
 			return nil, err
 		}
 		for i, rel := range chunk {
@@ -221,4 +223,78 @@ func (c *Client) BatchCheck(ctx context.Context, store, user, object string, rel
 		}
 	}
 	return result, nil
+}
+
+// Consistency of a read: the default lets OpenFGA answer from its cache, the
+// higher one skips it and reads the latest data.
+func consistency(fresh bool) string {
+	if fresh {
+		return "HIGHER_CONSISTENCY"
+	}
+	return "MINIMIZE_LATENCY"
+}
+
+// CheckError is OpenFGA refusing one check of a batch, usually because the
+// type or relation does not exist in the model.
+type CheckError struct {
+	Index   int
+	Message string
+}
+
+func (e *CheckError) Error() string { return fmt.Sprintf("checagem %d: %s", e.Index, e.Message) }
+
+// Check answers each tuple (user has relation on object) in order, with the
+// contextual tuples added to every check.
+func (c *Client) Check(ctx context.Context, store string, checks []Tuple, contextual []Tuple, fresh bool) ([]bool, error) {
+	out := make([]bool, len(checks))
+	for start := 0; start < len(checks); start += maxChecksPerBatch {
+		chunk := checks[start:min(start+maxChecksPerBatch, len(checks))]
+		items := make([]map[string]any, 0, len(chunk))
+		for i, t := range chunk {
+			item := map[string]any{"tuple_key": t, "correlation_id": strconv.Itoa(start + i)}
+			if len(contextual) > 0 {
+				item["contextual_tuples"] = map[string]any{"tuple_keys": contextual}
+			}
+			items = append(items, item)
+		}
+		var res struct {
+			Result map[string]struct {
+				Allowed bool `json:"allowed"`
+				Error   *struct {
+					Message string `json:"message"`
+				} `json:"error"`
+			} `json:"result"`
+		}
+		body := map[string]any{"checks": items, "consistency": consistency(fresh)}
+		if err := c.do(ctx, http.MethodPost, "/stores/"+store+"/batch-check", body, &res); err != nil {
+			return nil, err
+		}
+		for i := range chunk {
+			r, ok := res.Result[strconv.Itoa(start+i)]
+			if !ok {
+				return nil, fmt.Errorf("openfga: batch-check sem resultado para o item %d", start+i)
+			}
+			if r.Error != nil {
+				return nil, &CheckError{Index: start + i, Message: r.Error.Message}
+			}
+			out[start+i] = r.Allowed
+		}
+	}
+	return out, nil
+}
+
+// ListObjects returns the objects of type typ on which user has relation, as
+// full "type:id" strings.
+func (c *Client) ListObjects(ctx context.Context, store, user, relation, typ string, contextual []Tuple, fresh bool) ([]string, error) {
+	body := map[string]any{"type": typ, "relation": relation, "user": user, "consistency": consistency(fresh)}
+	if len(contextual) > 0 {
+		body["contextual_tuples"] = map[string]any{"tuple_keys": contextual}
+	}
+	var res struct {
+		Objects []string `json:"objects"`
+	}
+	if err := c.do(ctx, http.MethodPost, "/stores/"+store+"/list-objects", body, &res); err != nil {
+		return nil, err
+	}
+	return res.Objects, nil
 }

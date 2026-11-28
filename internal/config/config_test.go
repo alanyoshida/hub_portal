@@ -30,6 +30,9 @@ func TestLoadGatewayComplete(t *testing.T) {
 	if err != nil {
 		t.Fatalf("erro inesperado: %v", err)
 	}
+	if c.InternalAddr != ":18002" {
+		t.Errorf("InternalAddr padrão = %q", c.InternalAddr)
+	}
 	if c.Addr != ":18000" {
 		t.Errorf("Addr padrão = %q", c.Addr)
 	}

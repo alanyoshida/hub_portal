@@ -192,3 +192,21 @@ func TestPermissionsClaim(t *testing.T) {
 		t.Fatalf("permissões verificadas = %v (%v)", got.Permissions, err)
 	}
 }
+
+func TestVerifyAnyReportsTheAudience(t *testing.T) {
+	s := newSigner(t)
+	v := s.Verifier()
+	raw, _ := s.Issue(Claims{Subject: "sub-carla", Groups: []string{"veterinarios"}, Permissions: []string{"pets_ler"}}, "cadastro-pets")
+	c, err := v.VerifyAny(context.Background(), raw)
+	if err != nil || c.Audience != "cadastro-pets" || c.Subject != "sub-carla" || !slices.Equal(c.Permissions, []string{"pets_ler"}) {
+		t.Fatalf("VerifyAny = %+v %v", c, err)
+	}
+
+	expired, _ := s.IssueAt(ana, "cadastro-pets", time.Now().Add(-2*TTL))
+	otherKey, _ := newSigner(t).Issue(ana, "cadastro-pets")
+	for name, raw := range map[string]string{"vazio": "", "expirado": expired, "outra chave": otherKey} {
+		if _, err := v.VerifyAny(context.Background(), raw); err != ErrInvalidToken {
+			t.Errorf("%s: esperava ErrInvalidToken, veio %v", name, err)
+		}
+	}
+}

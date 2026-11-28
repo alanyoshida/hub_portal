@@ -60,6 +60,7 @@ Os serviços são configurados por variáveis de ambiente e se recusam a iniciar
 |--------------------------|---------|-------------|-----------|
 | `HUB_DATABASE_URL`       | ambos   | sim | Conexão com o Postgres |
 | `HUB_GATEWAY_ADDR`       | gateway | não (`:18000`) | Endereço em que o gateway escuta |
+| `HUB_GATEWAY_INTERNAL_ADDR` | gateway | não (`:18002`) | Endereço da API de autorização para os sistemas, fora do acesso público (veja `docs/authz-api.md`) |
 | `HUB_PUBLIC_URL`         | gateway | sim | Endereço público do Hub, usado no retorno do login |
 | `HUB_OIDC_ISSUER`        | gateway | sim | Issuer do realm no Keycloak |
 | `HUB_OIDC_DISCOVERY_URL` | gateway | não (igual ao issuer) | Endereço interno do Keycloak, quando difere do público |

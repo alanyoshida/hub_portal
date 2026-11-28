@@ -76,6 +76,10 @@ services:
       OPENFGA_DATASTORE_ENGINE: postgres
       OPENFGA_DATASTORE_URI: postgres://hub:hub@postgres:5432/openfga?sslmode=disable
       OPENFGA_PLAYGROUND_ENABLED: "false"
+      # Checks from systems may read from cache for up to 5s; fresh checks
+      # and the gateway's entry decisions skip it.
+      OPENFGA_CHECK_QUERY_CACHE_ENABLED: "true"
+      OPENFGA_CHECK_QUERY_CACHE_TTL: 5s
       OPENFGA_LOG_FORMAT: json
     ports:
       - "18380:8080"

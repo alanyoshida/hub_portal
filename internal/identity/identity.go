@@ -169,6 +169,12 @@ type Verifier struct {
 // key set again.
 const minRefetch = 10 * time.Second
 
+// Verifier returns a verifier that knows this signer's key without fetching
+// it, for services that issue and check tokens in the same process.
+func (s *Signer) Verifier() *Verifier {
+	return &Verifier{keys: jose.JSONWebKeySet{Keys: []jose.JSONWebKey{s.public}}, fetchedAt: time.Now()}
+}
+
 func NewVerifier(jwksURL string, client *http.Client) *Verifier {
 	if client == nil {
 		client = &http.Client{Timeout: 5 * time.Second}
@@ -177,6 +183,17 @@ func NewVerifier(jwksURL string, client *http.Client) *Verifier {
 }
 
 func (v *Verifier) Verify(ctx context.Context, raw, audience string) (Claims, error) {
+	return v.verify(ctx, raw, audience)
+}
+
+// VerifyAny checks a token issued for any single audience and reports which
+// one in Claims.Audience. The authorization API uses it: the audience names
+// the system the person is in.
+func (v *Verifier) VerifyAny(ctx context.Context, raw string) (Claims, error) {
+	return v.verify(ctx, raw, "")
+}
+
+func (v *Verifier) verify(ctx context.Context, raw, audience string) (Claims, error) {
 	tok, err := jwt.ParseSigned(raw, []jose.SignatureAlgorithm{jose.ES256})
 	if err != nil || len(tok.Headers) != 1 {
 		return Claims{}, ErrInvalidToken
@@ -188,6 +205,12 @@ func (v *Verifier) Verify(ctx context.Context, raw, audience string) (Claims, er
 	var c tokenClaims
 	if err := tok.Claims(key.Key, &c); err != nil {
 		return Claims{}, ErrInvalidToken
+	}
+	if audience == "" {
+		if len(c.Audience) != 1 || c.Audience[0] == "" {
+			return Claims{}, ErrInvalidToken
+		}
+		audience = c.Audience[0]
 	}
 	if err := c.Claims.ValidateWithLeeway(jwt.Expected{
 		Issuer:      Issuer,
@@ -225,6 +248,9 @@ func (v *Verifier) key(ctx context.Context, kid string) (*jose.JSONWebKey, error
 }
 
 func (v *Verifier) fetch(ctx context.Context) error {
+	if v.jwksURL == "" {
+		return ErrInvalidToken
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, v.jwksURL, nil)
 	if err != nil {
 		return err

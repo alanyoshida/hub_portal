@@ -70,5 +70,8 @@ func serve() error {
 	if err != nil {
 		return err
 	}
-	return server.Run("gateway", cfg.Addr, gw.Handler())
+	return server.RunAll(
+		server.Listener{Name: "gateway", Addr: cfg.Addr, Handler: gw.Handler()},
+		server.Listener{Name: "api de autorização", Addr: cfg.InternalAddr, Handler: gw.AuthzHandler()},
+	)
 }

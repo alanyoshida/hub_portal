@@ -7,7 +7,10 @@ import (
 )
 
 type Gateway struct {
-	Addr             string
+	Addr string
+	// InternalAddr serves the authorization API to systems inside the
+	// cluster, apart from the public listener.
+	InternalAddr     string
 	DatabaseURL      string
 	PublicURL        string
 	OIDCIssuer       string
@@ -42,6 +45,7 @@ func LoadGateway(lookup LookupFunc) (Gateway, error) {
 	r := reader{lookup: lookup}
 	c := Gateway{
 		Addr:             r.optional("HUB_GATEWAY_ADDR", ":18000"),
+		InternalAddr:     r.optional("HUB_GATEWAY_INTERNAL_ADDR", ":18002"),
 		DatabaseURL:      r.required("HUB_DATABASE_URL"),
 		PublicURL:        strings.TrimSuffix(r.required("HUB_PUBLIC_URL"), "/"),
 		OIDCIssuer:       r.required("HUB_OIDC_ISSUER"),

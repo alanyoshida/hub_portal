@@ -134,3 +134,41 @@ func TestErrorsAreReported(t *testing.T) {
 		t.Fatal("OpenFGA inacessível deveria gerar erro")
 	}
 }
+
+func TestEscapeRoundTrip(t *testing.T) {
+	for _, id := range []string{"7", "clínica centro", "a:b#c", "100%", "x/y.z~w"} {
+		if got := authz.UnescapeID(authz.EscapeID(id)); got != id {
+			t.Errorf("%q voltou como %q", id, got)
+		}
+	}
+}
+
+func TestCheckPairsAndListObjects(t *testing.T) {
+	c, store := setup(t)
+	ctx := context.Background()
+	if err := c.Write(ctx, store, []authz.Tuple{
+		{User: "group:vets#member", Relation: "viewer", Object: "doc:1"},
+		{User: "group:vets#member", Relation: "editor", Object: "doc:2"},
+	}, nil); err != nil {
+		t.Fatal(err)
+	}
+	member := []authz.Tuple{{User: "user:carla", Relation: "member", Object: "group:vets"}}
+	got, err := c.Check(ctx, store, []authz.Tuple{
+		{User: "user:carla", Relation: "viewer", Object: "doc:1"},
+		{User: "user:carla", Relation: "editor", Object: "doc:1"},
+		{User: "user:carla", Relation: "editor", Object: "doc:2"},
+	}, member, true)
+	if err != nil || len(got) != 3 || !got[0] || got[1] || !got[2] {
+		t.Fatalf("Check = %v %v", got, err)
+	}
+	objs, err := c.ListObjects(ctx, store, "user:carla", "viewer", "doc", member, false)
+	if err != nil || len(objs) != 1 || objs[0] != "doc:1" {
+		t.Fatalf("ListObjects = %v %v", objs, err)
+	}
+	_, err = c.Check(ctx, store, []authz.Tuple{{User: "user:carla", Relation: "dono", Object: "doc:1"}}, nil, false)
+	var ce *authz.CheckError
+	var fe *authz.Error
+	if !errors.As(err, &ce) && !(errors.As(err, &fe) && fe.Status == http.StatusBadRequest) {
+		t.Fatalf("relação inexistente deveria ser erro de entrada: %v", err)
+	}
+}
