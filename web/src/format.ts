@@ -18,6 +18,8 @@ export const actionLabel: Record<string, string> = {
   editar_apresentacao: "Editou a apresentação",
   emitir_chave: "Emitiu chave de registro",
   revogar_chave: "Revogou chave de registro",
+  emitir_credencial: "Emitiu credencial de execução",
+  revogar_credencial: "Revogou credencial de execução",
   publicar_modelo: "Publicou o modelo de permissões",
   criar_role: "Criou role",
   renomear_role: "Editou role",

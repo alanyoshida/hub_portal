@@ -52,6 +52,9 @@ func (s *Server) Handler() http.Handler {
 	authed.HandleFunc("PUT /api/systems/{id}/roles/{role}/permissions", s.handleSetRolePermissions)
 	authed.HandleFunc("POST /api/systems/{id}/roles/{role}/grants", s.handleGrant)
 	authed.HandleFunc("DELETE /api/systems/{id}/roles/{role}/grants", s.handleRevoke)
+	authed.HandleFunc("GET /api/systems/{id}/credentials", s.handleListCredentials)
+	authed.HandleFunc("POST /api/systems/{id}/credentials", s.handleIssueCredential)
+	authed.HandleFunc("POST /api/systems/{id}/credentials/{cred}/revoke", s.handleRevokeCredential)
 	authed.HandleFunc("POST /api/admin/systems/{id}/authz-sync", s.requireAdmin(s.handleSync))
 	authed.Handle("/", webHandler(s.cfg.WebDir))
 

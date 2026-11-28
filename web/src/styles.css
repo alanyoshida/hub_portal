@@ -975,6 +975,19 @@ textarea::placeholder {
   margin-bottom: calc(var(--u) * 2);
 }
 
+.credentials {
+  margin-top: calc(var(--u) * 2);
+}
+
+.credentials-lead {
+  max-width: 70ch;
+  margin-bottom: calc(var(--u) * 2);
+}
+
+.credentials .table {
+  margin-top: calc(var(--u) * 2);
+}
+
 /* Audit */
 
 .filters {

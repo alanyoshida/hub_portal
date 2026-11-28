@@ -9,9 +9,9 @@
 
 ## 2. Credenciais de execução
 
-- [ ] 2.1 Criar a migração `00011` com `runtime_credentials` e `system_groups`, e verificar que aplica e reverte
-- [ ] 2.2 Implementar emissão, listagem e revogação no admin (`/api/systems/{id}/credentials`), só para admins e o grupo dono, valor `hubrt_` mostrado uma vez e guardado como hash, auditoria `emitir_credencial` e `revogar_credencial` sem o valor, e verificar com testes de dono, admin, 403 e conteúdo da auditoria
-- [ ] 2.3 Adicionar à página do sistema a seção de credenciais de execução (lista, emitir com o valor mostrado uma vez, revogar com confirmação), no padrão do design system, e verificar com `npm run build` e conferência visual no navegador
+- [x] 2.1 Criar a migração `00011` com `runtime_credentials` e `system_groups`, e verificar que aplica e reverte
+- [x] 2.2 Implementar emissão, listagem e revogação no admin (`/api/systems/{id}/credentials`), só para admins e o grupo dono, valor `hubrt_` mostrado uma vez e guardado como hash, auditoria `emitir_credencial` e `revogar_credencial` sem o valor, e verificar com testes de dono, admin, 403 e conteúdo da auditoria
+- [x] 2.3 Adicionar à página do sistema a seção de credenciais de execução (lista, emitir com o valor mostrado uma vez, revogar com confirmação), no padrão do design system, e verificar com `npm run build` e conferência visual no navegador
 
 ## 3. API de autorização no gateway
 

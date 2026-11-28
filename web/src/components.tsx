@@ -90,3 +90,62 @@ export function describedBy(id: string, hint?: string, error?: string): string |
   if (hint) return `${id}-hint`;
   return undefined;
 }
+
+// SecretReceipt shows a just-issued secret once, with a copy button, until the
+// person says it is stored.
+export function SecretReceipt({
+  title,
+  value,
+  valueLabel,
+  advice,
+  doneLabel,
+  onDone,
+}: {
+  title: string;
+  value: string;
+  valueLabel: string;
+  advice: string;
+  doneLabel: string;
+  onDone: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <section className="receipt" aria-labelledby="receipt-title">
+      <span className="stamp approved" aria-hidden="true">
+        Emitida
+      </span>
+      <h2 id="receipt-title" tabIndex={-1} ref={heading}>
+        {title}
+      </h2>
+      <p>{advice}</p>
+      <div className="key-value">
+        <output aria-label={valueLabel}>{value}</output>
+        <button type="button" className="btn ghost" onClick={copy}>
+          {copied ? "Copiada" : "Copiar"}
+        </button>
+      </div>
+      <p className="muted" role="status">
+        {copied ? "Valor copiado para a área de transferência." : " "}
+      </p>
+      <div className="form-actions">
+        <button type="button" className="btn" onClick={onDone}>
+          {doneLabel}
+        </button>
+      </div>
+    </section>
+  );
+}

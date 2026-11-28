@@ -4,6 +4,7 @@ import { api, ApiError, type AccessView, type Role } from "../api";
 import { describedBy, ErrorNotice, Field, Loading, PageHead, Stamp } from "../components";
 import { formatDateTime } from "../format";
 import { useMe } from "../me";
+import { CredentialsPanel } from "./Credentials";
 
 export function Access() {
   const { id } = useParams();
@@ -112,6 +113,8 @@ export function Access() {
           ))}
         </div>
       )}
+
+      {sys.status !== "refused" && <CredentialsPanel systemId={sys.id} />}
 
       {view.can_sync && <SyncPanel systemId={sys.id} />}
 

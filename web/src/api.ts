@@ -110,6 +110,16 @@ export interface RegistrationKey {
   system: { id: string; name: string; route: string } | null;
 }
 
+export interface RuntimeCredential {
+  id: string;
+  name: string;
+  created_at: string;
+  created_by_name: string;
+  revoked_at: string | null;
+  revoked_by_name: string | null;
+  last_used_at: string | null;
+}
+
 export interface AuditEntry {
   id: number;
   at: string;

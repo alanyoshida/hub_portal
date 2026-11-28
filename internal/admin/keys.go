@@ -47,10 +47,16 @@ func (k registrationKey) auditView() map[string]any {
 }
 
 func newKeyValue() (value string, hash []byte) {
+	value = keyPrefix + newRandomValue()
+	return value, hashKey(value)
+}
+
+// newRandomValue is 32 random bytes in base64url, the secret part of keys and
+// credentials.
+func newRandomValue() string {
 	b := make([]byte, 32)
 	_, _ = rand.Read(b)
-	value = keyPrefix + base64.RawURLEncoding.EncodeToString(b)
-	return value, hashKey(value)
+	return base64.RawURLEncoding.EncodeToString(b)
 }
 
 func hashKey(value string) []byte {

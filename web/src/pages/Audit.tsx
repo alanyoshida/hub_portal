@@ -202,6 +202,21 @@ function target(e: AuditEntry, names: Map<string, System>) {
     const name = (e.after?.name ?? e.before?.name) as string | undefined;
     return <>Chave {name}</>;
   }
+  if (e.target_kind === "credencial") {
+    const name = (e.after?.name ?? e.before?.name) as string | undefined;
+    const s = e.system_id ? names.get(e.system_id) : undefined;
+    return (
+      <>
+        Credencial {name}
+        {s && (
+          <>
+            {" "}
+            de {s.name}
+          </>
+        )}
+      </>
+    );
+  }
   const s = e.system_id ? names.get(e.system_id) : undefined;
   const name = (e.after?.name ?? e.before?.name ?? s?.name) as string | undefined;
   const route = (e.after?.route ?? e.before?.route ?? s?.route) as string | undefined;

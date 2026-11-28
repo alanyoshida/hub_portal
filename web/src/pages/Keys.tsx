@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, ApiError, type RegistrationKey, type System } from "../api";
-import { describedBy, ErrorNotice, Field, Loading, PageHead } from "../components";
+import { describedBy, ErrorNotice, Field, Loading, PageHead, SecretReceipt } from "../components";
 import { formatDateTime } from "../format";
 
 type Issued = RegistrationKey & { value: string };
@@ -44,7 +44,14 @@ export function Keys() {
         </div>
       )}
       {issued ? (
-        <Receipt issued={issued} onDone={() => setIssued(null)} />
+        <SecretReceipt
+          title={`Chave ${issued.name}`}
+          value={issued.value}
+          valueLabel="Valor da chave"
+          advice="Copie o valor agora e guarde como segredo do pipeline. Ele não volta a aparecer: o Hub guarda só uma impressão da chave."
+          doneLabel="Já guardei a chave"
+          onDone={() => setIssued(null)}
+        />
       ) : (
         <IssueForm
           onIssued={(k) => {
@@ -177,48 +184,5 @@ function IssueForm({ onIssued }: { onIssued: (k: Issued) => void }) {
         {busy ? "Emitindo…" : "Emitir chave"}
       </button>
     </form>
-  );
-}
-
-function Receipt({ issued, onDone }: { issued: Issued; onDone: () => void }) {
-  const [copied, setCopied] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(issued.value);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
-
-  return (
-    <section className="receipt" aria-labelledby="receipt-title">
-      <span className="stamp approved" aria-hidden="true">
-        Emitida
-      </span>
-      <h2 id="receipt-title" tabIndex={-1} ref={heading}>
-        Chave {issued.name}
-      </h2>
-      <p>Copie o valor agora e guarde como segredo do pipeline. Ele não volta a aparecer: o Hub guarda só uma impressão da chave.</p>
-      <div className="key-value">
-        <output aria-label="Valor da chave">{issued.value}</output>
-        <button type="button" className="btn ghost" onClick={copy}>
-          {copied ? "Copiada" : "Copiar"}
-        </button>
-      </div>
-      <p className="muted" role="status">
-        {copied ? "Valor copiado para a área de transferência." : " "}
-      </p>
-      <div className="form-actions">
-        <button type="button" className="btn" onClick={onDone}>
-          Já guardei a chave
-        </button>
-      </div>
-    </section>
   );
 }
