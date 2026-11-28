@@ -62,12 +62,12 @@
 
 ## 8. Kubernetes
 
-- [ ] 8.1 Adicionar o OpenFGA ao overlay `dev` (Deployment com migração no init container, banco no Postgres de desenvolvimento) e a configuração do Hub para ele, e verificar com `make kind-up`
-- [ ] 8.2 Permitir no cluster que o gateway alcance os namespaces dos sistemas e o OpenFGA, e verificar que um pod qualquer não alcança o exemplo
-- [ ] 8.3 Implantar o exemplo no cluster pelo seu próprio caminho de entrega (imagem, manifests, script de pipeline) e verificar que ele aparece pendente no Hub
+- [x] 8.1 Adicionar o OpenFGA ao overlay `dev` (Deployment com migração no init container, banco no Postgres de desenvolvimento) e a configuração do Hub para ele, e verificar com `make kind-up`
+- [x] 8.2 Permitir no cluster que o gateway alcance os namespaces dos sistemas e o OpenFGA, e verificar que um pod qualquer não alcança o exemplo
+- [x] 8.3 Implantar o exemplo no cluster pelo seu próprio caminho de entrega (imagem, manifests, script de pipeline) e verificar que ele aparece pendente no Hub
 
 ## 9. Verificação de ponta a ponta
 
-- [ ] 9.1 Escrever o teste end-to-end do caminho completo contra o ambiente local com o exemplo rodando: pipeline registra e publica o modelo, admin aprova, dono cria role e concede a um grupo, pessoa do grupo vê o card, entra pelo proxy e recebe as permissões, e verificar que passa
-- [ ] 9.2 Escrever o teste end-to-end das recusas: pessoa sem role recebe 403, a recusa fica na auditoria uma vez, e a retirada da concessão passa a valer em até 10 segundos, e verificar que passa
-- [ ] 9.3 Rodar `openspec validate hub-access --strict`, a suíte completa e a verificação no cluster kind, e verificar que tudo termina sem erro
+- [x] 9.1 Escrever o teste end-to-end do caminho completo contra o cluster kind local com o exemplo implantado (o endereço interno de um sistema é sempre um serviço do cluster, que o ambiente local não resolve): pipeline registra e publica o modelo, admin aprova, dono cria role e concede a um grupo, pessoa do grupo vê o card, entra pelo proxy e recebe as permissões, e verificar que passa
+- [x] 9.2 Escrever o teste end-to-end das recusas: pessoa sem role recebe 403, a recusa fica na auditoria uma vez, e a retirada da concessão passa a valer em até 10 segundos, e verificar que passa
+- [x] 9.3 Rodar `openspec validate hub-access --strict`, a suíte completa e a verificação no cluster kind, e verificar que tudo termina sem erro
