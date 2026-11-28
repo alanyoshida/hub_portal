@@ -75,9 +75,9 @@
 
 ## 9. Implantação no Kubernetes
 
-- [ ] 9.1 Criar as imagens de container do gateway e do admin (este servindo também a aplicação web) e verificar que as duas iniciam e respondem às checagens de saúde
-- [ ] 9.2 Criar os manifests dos dois serviços, com só o gateway exposto para fora do cluster, e verificar em um cluster local que o admin não é alcançável sem passar pelo gateway
-- [ ] 9.3 Rodar o gateway com duas réplicas e verificar que uma sessão criada em uma réplica é aceita pela outra
+- [x] 9.1 Criar as imagens de container do gateway e do admin (este servindo também a aplicação web) e verificar que as duas iniciam e respondem às checagens de saúde
+- [x] 9.2 Criar os manifests dos dois serviços, com só o gateway exposto para fora do cluster, e verificar em um cluster local que o admin não é alcançável sem passar pelo gateway
+- [x] 9.3 Rodar o gateway com duas réplicas e verificar que uma sessão criada em uma réplica é aceita pela outra
 
 ## 10. Verificação de ponta a ponta
 

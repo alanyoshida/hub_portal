@@ -88,6 +88,29 @@ make e2e
 
 Para rodar os serviços à mão, use `make run-admin` e `make run-gateway` em terminais separados. A chave de assinatura de desenvolvimento é gerada na primeira execução (`make keys`). O formato do token que o gateway entrega aos serviços está em `docs/identity-token.md`.
 
+## Kubernetes
+
+As imagens saem de um único `Dockerfile`, com os alvos `gateway` e `admin` (este já leva a aplicação web compilada). Os manifests ficam em `deploy/k8s`:
+
+- `base`: namespace `hub`, gateway com duas réplicas, admin com as migrações num init container, Ingress só para o gateway e uma NetworkPolicy que deixa apenas o gateway alcançar o admin.
+- `dev`: acrescenta Postgres e Keycloak de desenvolvimento no namespace `hub-deps` e a configuração para rodar num cluster local.
+
+Para subir tudo num cluster [kind](https://kind.sigs.k8s.io/) próprio, chamado `hub-portal`:
+
+```bash
+make kind-up
+```
+
+O Hub fica em `http://localhost:18300` e o Keycloak em `http://localhost:18280`, por port-forward, até você encerrar com Ctrl+C. Para conferir que o admin só é alcançável pelo gateway e que uma sessão criada numa réplica vale na outra, com o cluster no ar:
+
+```bash
+./scripts/kind-replicas-check.sh
+```
+
+Para remover o cluster, use `make kind-down`.
+
+Em produção, o banco, o Keycloak, a chave de assinatura (`hub-signing-key`) e o segredo do cliente OIDC (`hub-secrets`) vêm do ambiente; o overlay `dev` só serve para testes locais.
+
 ## Compilação
 
 ```bash

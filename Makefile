@@ -1,7 +1,7 @@
 COMPOSE := docker compose -f deploy/local/compose.yaml
 DEV_ENV := deploy/local/dev.env
 
-.PHONY: up down reset build web test e2e migrate keys run-gateway run-admin
+.PHONY: up down reset build web test e2e migrate keys run-gateway run-admin kind-up kind-down
 
 up: ## Sobe Postgres e Keycloak e espera ficarem saudáveis
 	$(COMPOSE) up -d --wait
@@ -37,3 +37,9 @@ run-gateway: keys
 
 run-admin:
 	set -a && . ./$(DEV_ENV) && set +a && go run ./cmd/admin serve
+
+kind-up: ## Sobe o Hub num cluster kind local (hub-portal) e abre http://localhost:18300
+	./scripts/kind-up.sh
+
+kind-down: ## Remove o cluster kind local
+	kind delete cluster --name hub-portal
