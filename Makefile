@@ -1,7 +1,7 @@
 COMPOSE := docker compose -f deploy/local/compose.yaml
 DEV_ENV := deploy/local/dev.env
 
-.PHONY: up down reset build web test e2e migrate run-gateway run-admin
+.PHONY: up down reset build web test e2e migrate keys run-gateway run-admin
 
 up: ## Sobe Postgres e Keycloak e espera ficarem saudáveis
 	$(COMPOSE) up -d --wait
@@ -21,13 +21,18 @@ web:
 test: ## Testes de unidade e integração (precisa de `make up`)
 	go test ./...
 
-e2e: ## Testes de ponta a ponta (precisa de `make up`)
-	go test -tags e2e -count=1 ./e2e/...
+e2e: ## Testes de ponta a ponta: sobe gateway e admin e roda os testes (precisa de `make up`)
+	./scripts/e2e.sh
 
 migrate: ## Aplica as migrações no banco local
 	set -a && . ./$(DEV_ENV) && set +a && go run ./cmd/admin migrate up
 
-run-gateway:
+keys: deploy/local/dev-signing-key.pem ## Gera a chave de assinatura de desenvolvimento
+
+deploy/local/dev-signing-key.pem:
+	umask 077 && go run ./cmd/gateway genkey > $@
+
+run-gateway: keys
 	set -a && . ./$(DEV_ENV) && set +a && go run ./cmd/gateway
 
 run-admin:

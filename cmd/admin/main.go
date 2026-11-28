@@ -5,11 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 
+	"github.com/alanyoshida/hub_portal/internal/admin"
 	"github.com/alanyoshida/hub_portal/internal/config"
 	"github.com/alanyoshida/hub_portal/internal/db"
+	"github.com/alanyoshida/hub_portal/internal/identity"
 	"github.com/alanyoshida/hub_portal/internal/server"
 )
 
@@ -78,10 +79,13 @@ func runServe() error {
 		return err
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	})
+	ctx := context.Background()
+	pool, err := db.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
 
-	return server.Run("admin", cfg.Addr, mux)
+	srv := admin.New(cfg, pool, identity.NewVerifier(cfg.GatewayJWKSURL, nil))
+	return server.Run("admin", cfg.Addr, srv.Handler())
 }

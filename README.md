@@ -79,11 +79,13 @@ Os testes de integração criam um banco descartável por teste no Postgres loca
 make test
 ```
 
-Os testes de ponta a ponta usam o Keycloak local:
+Os testes de ponta a ponta compilam e sobem o gateway e o admin com a configuração de `deploy/local/dev.env`, fazem login no Keycloak local como uma pessoa faria e param os serviços no fim:
 
 ```bash
 make e2e
 ```
+
+Para rodar os serviços à mão, use `make run-admin` e `make run-gateway` em terminais separados. A chave de assinatura de desenvolvimento é gerada na primeira execução (`make keys`). O formato do token que o gateway entrega aos serviços está em `docs/identity-token.md`.
 
 ## Compilação
 

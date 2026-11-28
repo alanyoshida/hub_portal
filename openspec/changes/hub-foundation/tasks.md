@@ -22,11 +22,11 @@
 
 ## 3. Token de identidade e encaminhamento ao admin
 
-- [ ] 3.1 Gerar e carregar o par de chaves de assinatura do gateway e publicar as chaves públicas, e verificar que o endereço de chaves públicas devolve um conjunto válido
-- [ ] 3.2 Emitir o token de identidade de curta duração por requisição (pessoa, nome, grupos, serviço de destino) e verificar com teste o conteúdo e a validade da assinatura
-- [ ] 3.3 Encaminhar ao admin as requisições que não são de login, descartando qualquer cabeçalho de identidade vindo do navegador, e verificar com teste que um cabeçalho forjado é substituído
-- [ ] 3.4 Validar o token de identidade no admin e recusar com 401 requisições sem token, com token expirado, adulterado ou de outro destino, e verificar cada caso com teste
-- [ ] 3.5 Documentar o formato do token de identidade e o endereço das chaves públicas em `docs/identity-token.md` e verificar que um exemplo do documento é validado pelo teste de 3.4
+- [x] 3.1 Gerar e carregar o par de chaves de assinatura do gateway e publicar as chaves públicas, e verificar que o endereço de chaves públicas devolve um conjunto válido
+- [x] 3.2 Emitir o token de identidade de curta duração por requisição (pessoa, nome, grupos, serviço de destino) e verificar com teste o conteúdo e a validade da assinatura
+- [x] 3.3 Encaminhar ao admin as requisições que não são de login, descartando qualquer cabeçalho de identidade vindo do navegador, e verificar com teste que um cabeçalho forjado é substituído
+- [x] 3.4 Validar o token de identidade no admin e recusar com 401 requisições sem token, com token expirado, adulterado ou de outro destino, e verificar cada caso com teste
+- [x] 3.5 Documentar o formato do token de identidade e o endereço das chaves públicas em `docs/identity-token.md` e verificar que um exemplo do documento é validado pelo teste de 3.4
 
 ## 4. Perfis
 

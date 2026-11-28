@@ -73,7 +73,11 @@ O gateway MUST anexar a cada requisição encaminhada um token assinado e de cur
 - **THEN** o gateway descarta esse cabeçalho e anexa o token emitido por ele
 
 ### Requirement: Serviços internos só aceitam identidade assinada
-O serviço de administração MUST recusar qualquer requisição que não traga um token de identidade válido, emitido pelo gateway e destinado a ele.
+O serviço de administração MUST recusar qualquer requisição que não traga um token de identidade válido, emitido pelo gateway e destinado a ele. As únicas exceções são a checagem de saúde e a API de registro de sistemas, que é autenticada por chave de registro.
+
+#### Scenario: Checagem de saúde
+- **WHEN** a plataforma consulta a checagem de saúde do serviço de administração sem token
+- **THEN** a resposta indica que o serviço está saudável e não expõe nenhum dado
 
 #### Scenario: Requisição sem token
 - **WHEN** uma requisição chega ao serviço de administração sem token de identidade

@@ -1,0 +1,48 @@
+package admin
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/alanyoshida/hub_portal/internal/config"
+	"github.com/alanyoshida/hub_portal/internal/identity"
+)
+
+type Server struct {
+	cfg      config.Admin
+	pool     *pgxpool.Pool
+	verifier *identity.Verifier
+}
+
+func New(cfg config.Admin, pool *pgxpool.Pool, verifier *identity.Verifier) *Server {
+	return &Server{cfg: cfg, pool: pool, verifier: verifier}
+}
+
+func (s *Server) Handler() http.Handler {
+	authed := http.NewServeMux()
+	authed.HandleFunc("GET /api/me", s.handleMe)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.Handle("/", requireIdentity(s.verifier, authed))
+	return mux
+}
+
+func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
+	id, _ := identityFrom(r.Context())
+	writeJSON(w, http.StatusOK, map[string]any{"name": id.Name})
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, code, msg string) {
+	writeJSON(w, status, map[string]string{"error": code, "mensagem": msg})
+}

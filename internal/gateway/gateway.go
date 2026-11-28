@@ -43,6 +43,8 @@ type Options struct {
 	// Forward receives every authenticated request that is not handled by the
 	// gateway itself. PrincipalFrom returns the person behind it.
 	Forward http.Handler
+	// JWKS publishes the keys that verify the identity tokens.
+	JWKS http.Handler
 }
 
 type Gateway struct {
@@ -50,6 +52,7 @@ type Gateway struct {
 	sessions *sessionStore
 	oidc     *oidcClient
 	forward  http.Handler
+	jwks     http.Handler
 }
 
 func New(ctx context.Context, cfg config.Gateway, pool *pgxpool.Pool, opts Options) (*Gateway, error) {
@@ -61,7 +64,7 @@ func New(ctx context.Context, cfg config.Gateway, pool *pgxpool.Pool, opts Optio
 	if fwd == nil {
 		fwd = http.NotFoundHandler()
 	}
-	return &Gateway{cfg: cfg, sessions: &sessionStore{pool: pool}, oidc: oc, forward: fwd}, nil
+	return &Gateway{cfg: cfg, sessions: &sessionStore{pool: pool}, oidc: oc, forward: fwd, jwks: opts.JWKS}, nil
 }
 
 func (g *Gateway) Handler() http.Handler {
@@ -72,6 +75,9 @@ func (g *Gateway) Handler() http.Handler {
 	mux.HandleFunc("GET /_hub/auth/login", g.handleLogin)
 	mux.HandleFunc("GET /_hub/auth/callback", g.handleCallback)
 	mux.HandleFunc("POST /_hub/auth/logout", g.handleLogout)
+	if g.jwks != nil {
+		mux.Handle("GET /_hub/.well-known/jwks.json", g.jwks)
+	}
 	mux.HandleFunc("/", g.requireSession)
 	return mux
 }
