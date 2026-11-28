@@ -7,7 +7,7 @@ Mantém um histórico confiável de quem fez qual mudança administrativa no Hub
 ## Requirements
 
 ### Requirement: Registro de toda mudança administrativa
-O Hub MUST gravar um registro de auditoria para cada mudança administrativa: emissão e revogação de chave (inclusive chave para sistema existente), registro e atualização de sistema, publicação de nova versão do modelo de permissões, aprovação, recusa, desativação, reativação, troca de grupo dono, edição de dados de apresentação, criação, renomeação e exclusão de role, mudança das permissões de uma role, concessão e retirada de role, e reconstrução do espelho de autorização.
+O Hub MUST gravar um registro de auditoria para cada mudança administrativa: emissão e revogação de chave (inclusive chave para sistema existente), emissão e revogação de credencial de execução, registro e atualização de sistema, publicação de nova versão do modelo de permissões, aprovação, recusa, desativação, reativação, troca de grupo dono, edição de dados de apresentação, criação, renomeação e exclusão de role, mudança das permissões de uma role, concessão e retirada de role, e reconstrução do espelho de autorização.
 
 #### Scenario: Aprovação de sistema
 - **WHEN** um admin aprova um sistema
@@ -24,6 +24,10 @@ O Hub MUST gravar um registro de auditoria para cada mudança administrativa: em
 #### Scenario: Nova versão do modelo
 - **WHEN** um pipeline publica uma nova versão do modelo que retira uma permissão de roles
 - **THEN** o registro traz as permissões antes e depois e as roles afetadas
+
+#### Scenario: Credencial de execução emitida
+- **WHEN** um dono emite uma credencial de execução
+- **THEN** passa a existir um registro com o dono, o sistema e o nome da credencial, sem o valor
 
 ### Requirement: Conteúdo do registro
 Cada registro de auditoria MUST informar o autor, a ação, o item afetado, o momento e os valores antes e depois da mudança.
@@ -85,3 +89,10 @@ O Hub MUST registrar a primeira entrada de uma pessoa em cada sistema dentro de 
 #### Scenario: Nova sessão
 - **WHEN** a pessoa sai, entra de novo e volta ao cadastro-pets
 - **THEN** um novo registro de entrada é gravado
+
+### Requirement: Relações gravadas pelos sistemas
+As relações que um sistema grava pela API de autorização são dados do próprio sistema e MUST NOT gerar registros na auditoria do Hub.
+
+#### Scenario: Cadastro de pet
+- **WHEN** o cadastro-pets grava que um pet pertence a uma clínica
+- **THEN** nenhum registro é criado na auditoria do Hub
