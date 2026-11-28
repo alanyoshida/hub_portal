@@ -20,13 +20,13 @@
 ## 3. Roles e concessões
 
 - [x] 3.1 Criar as migrações de roles, permissões das roles e concessões, com nome de role único por sistema, e verificar que aplicam e revertem
-- [ ] 3.2 Implementar criação, renomeação e exclusão de roles e a definição das permissões de uma role, com escrita no OpenFGA antes do commit, e verificar com testes de nome repetido (409), permissão inexistente (400) e tuplas resultantes
-- [ ] 3.3 Implementar concessão e retirada de role a grupo, com escrita no OpenFGA, e verificar com teste que o `BatchCheck` passa a responder conforme a concessão
-- [ ] 3.4 Garantir que falha no OpenFGA desfaz a mudança no banco e não gera auditoria, e verificar com teste usando um OpenFGA inacessível
-- [ ] 3.5 Restringir a gestão a admins e ao grupo dono do sistema, e verificar com testes de admin, dono, dono de outro sistema e usuário comum
-- [ ] 3.6 Implementar a reconstrução do espelho (API para admin e subcomando `admin authz sync`) e verificar com teste que apaga tuplas estranhas e recria as que faltam
-- [ ] 3.7 Implementar a consulta do acesso de um sistema (roles, permissões, grupos) e verificar com teste
-- [ ] 3.8 Verificar com teste que cada operação de roles, permissões, concessões, publicação de modelo e reconstrução gera o registro de auditoria esperado, e que operações recusadas não geram
+- [x] 3.2 Implementar criação, renomeação e exclusão de roles e a definição das permissões de uma role, com escrita no OpenFGA antes do commit, e verificar com testes de nome repetido (409), permissão inexistente (400) e tuplas resultantes
+- [x] 3.3 Implementar concessão e retirada de role a grupo, com escrita no OpenFGA, e verificar com teste que o `BatchCheck` passa a responder conforme a concessão
+- [x] 3.4 Garantir que falha no OpenFGA desfaz a mudança no banco e não gera auditoria, e verificar com teste usando um OpenFGA inacessível
+- [x] 3.5 Restringir a gestão a admins e ao grupo dono do sistema, e verificar com testes de admin, dono, dono de outro sistema e usuário comum
+- [x] 3.6 Implementar a reconstrução do espelho (API para admin e subcomando `admin authz sync`) e verificar com teste que apaga tuplas estranhas e recria as que faltam
+- [x] 3.7 Implementar a consulta do acesso de um sistema (roles, permissões, grupos) e verificar com teste
+- [x] 3.8 Verificar com teste que cada operação de roles, permissões, concessões, publicação de modelo e reconstrução gera o registro de auditoria esperado, e que operações recusadas não geram
 
 ## 4. Proxy no gateway
 

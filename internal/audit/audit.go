@@ -14,8 +14,9 @@ import (
 )
 
 const (
-	ActorPerson = "pessoa"
-	ActorKey    = "chave"
+	ActorPerson    = "pessoa"
+	ActorKey       = "chave"
+	ActorOperation = "operacao"
 )
 
 type Actor struct {

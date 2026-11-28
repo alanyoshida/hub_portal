@@ -15,7 +15,7 @@ import (
 	"github.com/alanyoshida/hub_portal/internal/server"
 )
 
-const usage = `uso: admin [serve | migrate up | migrate down | migrate status]`
+const usage = `uso: admin [serve | migrate up | migrate down | migrate status | authz sync]`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -30,6 +30,9 @@ func run(args []string) error {
 	}
 	if args[0] == "migrate" && len(args) == 2 {
 		return runMigrate(args[1])
+	}
+	if args[0] == "authz" && len(args) == 2 && args[1] == "sync" {
+		return runSync()
 	}
 	return errors.New(usage)
 }
@@ -89,4 +92,24 @@ func runServe() error {
 
 	srv := admin.New(cfg, pool, identity.NewVerifier(cfg.GatewayJWKSURL, nil), authz.New(cfg.OpenFGA, nil))
 	return server.Run("admin", cfg.Addr, srv.Handler())
+}
+
+// runSync rebuilds every system's OpenFGA mirror from the Hub's tables.
+func runSync() error {
+	cfg, err := config.LoadAdmin(config.Env())
+	if err != nil {
+		return err
+	}
+	ctx := context.Background()
+	pool, err := db.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	srv := admin.New(cfg, pool, nil, authz.New(cfg.OpenFGA, nil))
+	results, err := srv.SyncAll(ctx)
+	for _, r := range results {
+		fmt.Printf("%-30s +%d -%d\n", r.Route, r.Added, r.Removed)
+	}
+	return err
 }
