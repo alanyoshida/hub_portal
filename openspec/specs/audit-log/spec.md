@@ -7,7 +7,7 @@ Mantém um histórico confiável de quem fez qual mudança administrativa no Hub
 ## Requirements
 
 ### Requirement: Registro de toda mudança administrativa
-O Hub MUST gravar um registro de auditoria para cada mudança administrativa: emissão e revogação de chave (inclusive chave para sistema existente), emissão e revogação de credencial de execução, registro e atualização de sistema, publicação de nova versão do modelo de permissões, aprovação, recusa, desativação, reativação, troca de grupo dono, edição de dados de apresentação, criação, renomeação e exclusão de role, mudança das permissões de uma role, concessão e retirada de role, e reconstrução do espelho de autorização.
+O Hub MUST gravar um registro de auditoria para cada mudança administrativa: emissão e revogação de chave (inclusive chave para sistema existente), emissão e revogação de credencial de execução, registro e atualização de sistema, publicação de nova versão do modelo de permissões, aprovação, recusa, desativação, reativação, troca de grupo dono, edição de dados de apresentação, criação, renomeação e exclusão de role, mudança das permissões de uma role, concessão e retirada de role, reconstrução do espelho de autorização e envio de notificação por admin.
 
 #### Scenario: Aprovação de sistema
 - **WHEN** um admin aprova um sistema
@@ -28,6 +28,10 @@ O Hub MUST gravar um registro de auditoria para cada mudança administrativa: em
 #### Scenario: Credencial de execução emitida
 - **WHEN** um dono emite uma credencial de execução
 - **THEN** passa a existir um registro com o dono, o sistema e o nome da credencial, sem o valor
+
+#### Scenario: Notificação enviada por admin
+- **WHEN** um admin envia uma notificação para o grupo veterinarios
+- **THEN** passa a existir um registro com o admin, o título, o público e se é urgente
 
 ### Requirement: Conteúdo do registro
 Cada registro de auditoria MUST informar o autor, a ação, o item afetado, o momento e os valores antes e depois da mudança.
@@ -95,4 +99,11 @@ As relações que um sistema grava pela API de autorização são dados do próp
 
 #### Scenario: Cadastro de pet
 - **WHEN** o cadastro-pets grava que um pet pertence a uma clínica
+- **THEN** nenhum registro é criado na auditoria do Hub
+
+### Requirement: Notificações dos sistemas fora da auditoria
+As notificações que um sistema envia pela API são dados do próprio sistema e MUST NOT gerar registros na auditoria do Hub.
+
+#### Scenario: Sistema avisa uma pessoa
+- **WHEN** o cadastro-pets envia uma notificação para carla
 - **THEN** nenhum registro é criado na auditoria do Hub
