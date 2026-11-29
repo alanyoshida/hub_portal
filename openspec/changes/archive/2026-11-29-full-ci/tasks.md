@@ -12,4 +12,4 @@
 
 ## 3. Verificação no GitHub
 
-- [ ] 3.1 Enviar ao `main`, acompanhar a execução até todos os jobs passarem e corrigir o que só falhar no runner
+- [x] 3.1 Enviar ao `main`, acompanhar a execução até todos os jobs passarem e corrigir o que só falhar no runner
