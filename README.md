@@ -90,6 +90,26 @@ Os testes de ponta a ponta compilam e sobem o gateway e o admin com a configura�
 make e2e
 ```
 
+As verificações estáticas (`gofmt`, `go vet`, `actionlint` nos workflows e a validação das specs do OpenSpec) rodam com:
+
+```bash
+make lint
+```
+
+### CI
+
+O workflow [`ci.yml`](.github/workflows/ci.yml) roda a cada envio ao `main`, a cada pull request e sob demanda, com os mesmos comandos da máquina local, em jobs paralelos:
+
+| Job | O que roda |
+|-----|------------|
+| Verificações estáticas | `make lint` |
+| Aplicação web | `make web` (TypeScript e Vite) |
+| Testes Go e de ponta a ponta | `make up`, `make test` e `make e2e`; em falha, os logs do ambiente local |
+| Exemplo e template | `make example-test` |
+| Hub no kind | `scripts/kind-up.sh --no-forward`, `make kind-example` e `scripts/kind-check.sh`; em falha, o estado e os logs dos pods |
+
+O workflow [`tools.yml`](.github/workflows/tools.yml) continua publicando as ferramentas do contrato.
+
 Para rodar os serviços à mão, use `make run-admin` e `make run-gateway` em terminais separados. A chave de assinatura de desenvolvimento é gerada na primeira execução (`make keys`). O formato do token que o gateway entrega aos serviços está em `docs/identity-token.md`.
 
 ## Kubernetes
@@ -105,7 +125,7 @@ Para subir tudo num cluster [kind](https://kind.sigs.k8s.io/) próprio, chamado 
 make kind-up
 ```
 
-O Hub fica em `http://localhost:18300` e o Keycloak em `http://localhost:18280`, por port-forward, até você encerrar com Ctrl+C. O sistema de exemplo (`examples/cadastro-pets`) é implantado com `make kind-example`. Para conferir que o admin e o exemplo só são alcançáveis pelo gateway, que uma sessão criada numa réplica vale na outra e que o exemplo funciona de ponta a ponta pelo Hub, com o cluster no ar:
+O Hub fica em `http://localhost:18300` e o Keycloak em `http://localhost:18280`, por port-forward, até você encerrar com Ctrl+C (`./scripts/kind-up.sh --no-forward` só implanta, sem port-forward). O sistema de exemplo (`examples/cadastro-pets`) é implantado com `make kind-example`. Para conferir que o admin e o exemplo só são alcançáveis pelo gateway, que uma sessão criada numa réplica vale na outra e que o exemplo funciona de ponta a ponta pelo Hub, com o cluster no ar:
 
 ```bash
 ./scripts/kind-check.sh

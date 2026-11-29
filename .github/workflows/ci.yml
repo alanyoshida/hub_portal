@@ -1,0 +1,115 @@
+# Runs every check that also runs locally: static checks, the web app,
+# the Go tests and end-to-end tests against Postgres, Keycloak and OpenFGA,
+# the example with the template, and the Hub deployed to a kind cluster.
+# The contract tools are published by tools.yml.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static:
+    name: Verificações estáticas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: make lint
+
+  web:
+    name: Aplicação web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: make web
+
+  go:
+    name: Testes Go e de ponta a ponta
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # The admin serves the built web app in the end-to-end tests.
+      - run: make web
+      - run: make up
+      - run: make test
+      - run: make e2e
+      - name: Logs do ambiente local
+        if: failure()
+        run: docker compose -f deploy/local/compose.yaml logs --no-color --tail=300
+
+  example:
+    name: Exemplo e template
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: make example-test
+
+  kind:
+    name: Hub no kind
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # Same kind and cluster name as local development; kind-up.sh reuses it.
+      - uses: helm/kind-action@v1
+        with:
+          version: v0.30.0
+          cluster_name: hub-portal
+          wait: 120s
+      - run: ./scripts/kind-up.sh --no-forward
+      - run: make kind-example
+      - run: ./scripts/kind-check.sh
+      - name: Estado e logs dos pods
+        if: failure()
+        run: |
+          k() { kubectl --context kind-hub-portal "$@"; }
+          k get pods -A -o wide
+          for ns in hub hub-deps pets; do
+            echo "::group::eventos em $ns"
+            k -n "$ns" get events --sort-by=.lastTimestamp | tail -n 40 || true
+            echo "::endgroup::"
+            for pod in $(k -n "$ns" get pods -o name 2>/dev/null); do
+              echo "::group::$ns/$pod"
+              k -n "$ns" logs "$pod" --all-containers --tail=200 || true
+              echo "::endgroup::"
+            done
+          done

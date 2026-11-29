@@ -4,8 +4,16 @@
 #   Hub:      http://localhost:18300   (gateway)
 #   Keycloak: http://localhost:18280
 # Stop the port-forwards with Ctrl+C; remove the cluster with `make kind-down`.
+# With --no-forward it stops once the Hub is rolled out, for scripts and CI.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+forward=1
+case "${1:-}" in
+  "") ;;
+  --no-forward) forward=0 ;;
+  *) echo "uso: $0 [--no-forward]" >&2; exit 2 ;;
+esac
 
 cluster=hub-portal
 if ! kind get clusters | grep -qx "$cluster"; then
@@ -47,6 +55,10 @@ k -n hub-deps rollout status deploy/postgres deploy/keycloak deploy/openfga --ti
 k -n hub rollout restart deploy/hub-admin deploy/hub-gateway
 k -n hub rollout status deploy/hub-admin deploy/hub-gateway --timeout=300s
 
+if [ "$forward" = 0 ]; then
+  echo "Hub implantado no cluster $cluster."
+  exit 0
+fi
 echo "Hub em http://localhost:18300 e Keycloak em http://localhost:18280 (Ctrl+C encerra)."
 kubectl --context "$ctx" -n hub-deps port-forward svc/keycloak 18280:8080 >/dev/null 2>&1 &
 keycloak_pf=$!

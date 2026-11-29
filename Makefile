@@ -1,7 +1,10 @@
 COMPOSE := docker compose -f deploy/local/compose.yaml
 DEV_ENV := deploy/local/dev.env
 
-.PHONY: up down reset build web tools tool-images test e2e migrate keys run-gateway run-admin kind-up kind-down example-test kind-example
+.PHONY: up down reset build web tools tool-images lint test e2e migrate keys run-gateway run-admin kind-up kind-down example-test kind-example
+
+ACTIONLINT_IMAGE := rhysd/actionlint:1.7.12
+OPENSPEC := $(shell command -v openspec 2>/dev/null || echo npx -y @fission-ai/openspec@1.15.0)
 
 up: ## Sobe Postgres e Keycloak e espera ficarem saudáveis
 	$(COMPOSE) up -d --wait
@@ -24,6 +27,14 @@ tools: ## Compila o emulador local (hub-dev-gateway) e a suíte de conformidade 
 tool-images: ## Constrói as imagens hub-dev-gateway:dev e hub-conformance:dev
 	docker build --target hub-dev-gateway -t hub-dev-gateway:dev .
 	docker build --target hub-conformance -t hub-conformance:dev .
+
+lint: ## Verificações estáticas da CI: gofmt, go vet, actionlint e specs do OpenSpec
+	@unformatted="$$(gofmt -l $$(git ls-files '*.go'))"; \
+	  if [ -n "$$unformatted" ]; then echo "arquivos Go sem gofmt:"; echo "$$unformatted"; exit 1; fi
+	go vet ./...
+	go vet -tags e2e ./e2e/...
+	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ACTIONLINT_IMAGE) -no-color
+	$(OPENSPEC) validate --specs --no-interactive
 
 test: ## Testes de unidade e integração (precisa de `make up`)
 	go test ./...

@@ -59,4 +59,4 @@ done
 HUB_E2E_URL=http://localhost:18300 HUB_E2E_SECOND_URL=http://localhost:18301 HUB_E2E_KEYCLOAK_URL=http://localhost:18280 \
   HUB_E2E_AUTHZ_URL=http://localhost:18302 HUB_E2E_KUBE_CONTEXT="$ctx" HUB_E2E_EXAMPLE=1 \
   go test -tags e2e -count=1 -run 'TestSessionWorksOnEveryReplica|TestRealmUsersGetTheirProfiles|TestExample|TestRuntimeCredentialRevocation|TestNotificationsEndToEnd' -v ./e2e/... |
-  grep -E '^(=== RUN|--- |ok|FAIL|PASS|\s+(example|credential|notifications)_test)'
+  grep -E '^(=== RUN|--- |ok|FAIL|PASS|panic|\s+\w+_test\.go:)'
