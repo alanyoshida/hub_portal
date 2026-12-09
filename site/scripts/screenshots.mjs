@@ -1,6 +1,7 @@
 // Captures the portal screens for the README and the site. Run through
 // scripts/screenshots.sh, which seeds the demonstration data and opens the
-// port-forwards; HUB_URL is the Hub's address.
+// port-forwards; HUB_URL is the Hub's address and SYSTEMS_URL the pattern of
+// the systems' own addresses, as in the gateway's HUB_SYSTEMS_URL.
 //
 //   node scripts/screenshots.mjs <output dir>
 import { chromium } from 'playwright';
@@ -8,6 +9,8 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const hub = process.env.HUB_URL ?? 'http://localhost:18300';
+const systemsURL = process.env.SYSTEMS_URL ?? 'http://{rota}.localhost:18300';
+const system = (route) => systemsURL.replace('{rota}', route);
 const out = resolve(process.argv[2] ?? 'screens');
 const password = 'dev-senha-123'; // the development realm's password (deploy/local/keycloak)
 const only = process.env.ONLY?.split(',');
@@ -41,8 +44,9 @@ async function shot(page, name, { full = false } = {}) {
 	console.log('  ' + name);
 }
 
+// open goes to a path of the Hub or to a full address, such as a system's.
 async function open(page, path, ready) {
-	await page.goto(hub + path);
+	await page.goto(path.startsWith('http') ? path : hub + path);
 	if (ready) await page.getByText(ready, { exact: false }).first().waitFor();
 	await page.waitForLoadState('networkidle');
 }
@@ -61,9 +65,10 @@ const systems = async (page) => (await (await page.request.get(hub + '/api/my-sy
 	await open(page, '/notificacoes', 'Rex precisa da vacina anual');
 	await shot(page, 'notificacoes');
 
-	// The Hub menu inside the example system: the icon lives in a closed
-	// shadow root, so it is clicked where it is drawn.
-	await open(page, '/cadastro-pets/', 'Rex');
+	// The Hub menu inside the example system, at its own address, entered
+	// through the Hub: the icon lives in a closed shadow root, so it is
+	// clicked where it is drawn.
+	await open(page, system('cadastro-pets') + '/', 'Rex');
 	await page.waitForTimeout(500);
 	const host = page.locator('hub-menu, [data-hub-menu-host]').first();
 	let box = (await host.count()) ? await host.boundingBox() : null;
@@ -94,8 +99,9 @@ const systems = async (page) => (await (await page.request.get(hub + '/api/my-sy
 	await open(page, '/admin/notificacoes', 'Novo protocolo de vacinas');
 	await shot(page, 'enviar-notificacao');
 
-	// Ana has no role in the example: the gateway answers with the Hub's page.
-	await open(page, '/cadastro-pets/', 'Sem acesso');
+	// Ana has no role in the example: on the way in, the Hub answers with
+	// its own page.
+	await open(page, system('cadastro-pets') + '/', 'Sem acesso');
 	await shot(page, 'sem-acesso');
 	await page.context().close();
 }

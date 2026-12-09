@@ -28,11 +28,11 @@ const conformanceYAML = `dev_config: hub-dev.yaml
 person: carla
 checks:
   - name: listar pets
-    path: /pets/api/pets
+    path: /api/pets
     permission: pets_ler
   - name: excluir pet
     method: DELETE
-    path: /pets/api/pets/1
+    path: /api/pets/1
     permission: pets_excluir
     expect: 204
 `
@@ -45,7 +45,7 @@ const (
 	acceptsNoToken flaw = "sem token"
 	anyAudience    flaw = "qualquer audiência"
 	ignoresPerm    flaw = "ignora permissão"
-	noPrefix       flaw = "sem prefixo"
+	oldPrefix      flaw = "ainda sob /<rota>/"
 	strictCSP      flaw = "CSP sem self"
 	homeRefuses    flaw = "página inicial recusa"
 )
@@ -54,12 +54,12 @@ const (
 func system(verifier *identity.Verifier, f flaw) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
-		if f == noPrefix {
-			if strings.HasPrefix(path, "/pets/") {
+		if f == oldPrefix {
+			if !strings.HasPrefix(path, "/pets/") {
 				http.NotFound(w, r)
 				return
 			}
-			path = "/pets" + path
+			path = strings.TrimPrefix(path, "/pets")
 		}
 		raw := r.Header.Get(identity.Header)
 		var claims identity.Claims
@@ -80,12 +80,12 @@ func system(verifier *identity.Verifier, f flaw) http.Handler {
 			}
 			claims = c
 		}
-		need := map[string]string{"GET /pets/api/pets": "pets_ler", "DELETE /pets/api/pets/1": "pets_excluir"}[r.Method+" "+path]
+		need := map[string]string{"GET /api/pets": "pets_ler", "DELETE /api/pets/1": "pets_excluir"}[r.Method+" "+path]
 		if need != "" && f != ignoresPerm && raw != "" && !slices.Contains(claims.Permissions, need) {
 			http.Error(w, "", http.StatusForbidden)
 			return
 		}
-		if f == homeRefuses && path == "/pets/" {
+		if f == homeRefuses && path == "/" {
 			http.Error(w, "", http.StatusUnauthorized)
 			return
 		}
@@ -93,9 +93,9 @@ func system(verifier *identity.Verifier, f flaw) http.Handler {
 			w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'nonce-abc'")
 		}
 		switch r.Method + " " + path {
-		case "GET /pets/", "GET /pets/api/pets":
+		case "GET /", "GET /api/pets":
 			w.WriteHeader(http.StatusOK)
-		case "DELETE /pets/api/pets/1":
+		case "DELETE /api/pets/1":
 			w.WriteHeader(http.StatusNoContent)
 		default:
 			http.NotFound(w, r)
@@ -173,17 +173,17 @@ func TestEachFlawIsCaught(t *testing.T) {
 			}
 		})
 	}
-	t.Run(string(noPrefix), func(t *testing.T) {
-		got := failed(runAgainst(t, noPrefix))
-		if len(got) == 0 || got[0] != "rota: responde sob /pets/" {
+	t.Run(string(oldPrefix), func(t *testing.T) {
+		got := failed(runAgainst(t, oldPrefix))
+		if len(got) == 0 || got[0] != "raiz: responde na raiz" {
 			t.Fatalf("falhas = %v", got)
 		}
 	})
 }
 
 func TestResultNamesTheRouteAndReason(t *testing.T) {
-	r := Result{Check: "listar pets", Name: "recusa sem token", Method: "GET", Path: "/pets/api/pets", Detail: "esperava recusa (401 ou 403), veio 200"}
-	if s := r.String(); !strings.Contains(s, "FALHOU") || !strings.Contains(s, "GET /pets/api/pets") || !strings.Contains(s, "veio 200") {
+	r := Result{Check: "listar pets", Name: "recusa sem token", Method: "GET", Path: "/api/pets", Detail: "esperava recusa (401 ou 403), veio 200"}
+	if s := r.String(); !strings.Contains(s, "FALHOU") || !strings.Contains(s, "GET /api/pets") || !strings.Contains(s, "veio 200") {
 		t.Fatalf("saída = %q", s)
 	}
 }
@@ -192,7 +192,7 @@ func TestValidateCatchesBadConfig(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "model.fga"), []byte(module), 0o644)
 	os.WriteFile(filepath.Join(dir, "hub-dev.yaml"), []byte("route: pets\nupstream: http://localhost:1\nmodel: model.fga\npeople:\n  - id: carla\n"), 0o644)
-	os.WriteFile(filepath.Join(dir, "conformance.yaml"), []byte("person: bruno\nchecks:\n  - path: /outra/x\n    permission: pets_voar\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "conformance.yaml"), []byte("person: bruno\nchecks:\n  - path: /_hub/menu.js\n    permission: pets_voar\n  - path: api/pets\n"), 0o644)
 	cfg, _ := LoadConfig(filepath.Join(dir, "conformance.yaml"))
 	dev, _ := devhub.LoadConfig(cfg.DevConfigPath())
 	hub, err := devhub.New(context.Background(), dev)
@@ -201,7 +201,7 @@ func TestValidateCatchesBadConfig(t *testing.T) {
 	}
 	defer hub.Close()
 	err = (&Suite{Config: cfg, Hub: hub}).Validate()
-	for _, want := range []string{"person", "/pets/", "pets_voar"} {
+	for _, want := range []string{"person", "/_hub/", "pets_voar", "começar por /"} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Fatalf("validação deveria citar %q: %v", want, err)
 		}
@@ -246,8 +246,8 @@ func recordSystem(verifier *identity.Verifier) http.Handler {
 		}
 		has := func(p string) bool { return slices.Contains(c.Permissions, p) }
 		switch {
-		case r.Method == http.MethodGet && r.URL.Path == "/pets/":
-		case r.Method == http.MethodPost && r.URL.Path == "/pets/api/pets":
+		case r.Method == http.MethodGet && r.URL.Path == "/":
+		case r.Method == http.MethodPost && r.URL.Path == "/api/pets":
 			if !has("pets_ler") {
 				http.Error(w, "", http.StatusForbidden)
 				return
@@ -257,12 +257,12 @@ func recordSystem(verifier *identity.Verifier) http.Handler {
 			owners[id] = c.Groups
 			w.WriteHeader(http.StatusCreated)
 			fmt.Fprintf(w, `{"id": %s}`, id)
-		case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/pets/api/pets/"):
+		case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/api/pets/"):
 			if !has("pets_excluir") {
 				http.Error(w, "", http.StatusForbidden)
 				return
 			}
-			id := strings.TrimPrefix(r.URL.Path, "/pets/api/pets/")
+			id := strings.TrimPrefix(r.URL.Path, "/api/pets/")
 			groups, ok := owners[id]
 			if !ok {
 				http.NotFound(w, r)
@@ -287,24 +287,24 @@ func TestSavedValuesAndPersonPerCheck(t *testing.T) {
 checks:
   - name: cadastrar
     method: POST
-    path: /pets/api/pets
+    path: /api/pets
     permission: pets_ler
     expect: 201
     save: {pet: id}
   - name: excluir de outro grupo
     method: DELETE
-    path: /pets/api/pets/{{pet}}
+    path: /api/pets/{{pet}}
     permission: pets_excluir
     person: davi
     expect: 403
   - name: excluir do próprio grupo
     method: DELETE
-    path: /pets/api/pets/{{pet}}
+    path: /api/pets/{{pet}}
     permission: pets_excluir
     expect: 204
   - name: sem valor salvo
     method: DELETE
-    path: /pets/api/pets/{{outro}}
+    path: /api/pets/{{outro}}
     expect: 204
 `), 0o644)
 	cfg, _ := LoadConfig(filepath.Join(dir, "conformance.yaml"))
@@ -333,7 +333,7 @@ checks:
 			paths = append(paths, r.Path)
 		}
 	}
-	if len(paths) == 0 || paths[0] != "/pets/api/pets/7" {
+	if len(paths) == 0 || paths[0] != "/api/pets/7" {
 		t.Fatalf("o id salvo deveria entrar no caminho: %v", paths)
 	}
 }

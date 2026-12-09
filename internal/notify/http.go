@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -30,6 +31,8 @@ var (
 type PersonAPI struct {
 	Store  Store
 	Viewer func(r *http.Request) (Viewer, error)
+	// URL gives the full address of a notification's link.
+	URL func(Notification) string
 }
 
 // Register adds the person's routes to mux.
@@ -64,7 +67,7 @@ func (a *PersonAPI) handleList(w http.ResponseWriter, r *http.Request) {
 		internal(w, "contar notificações", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"notifications": list, "unread": st.Unread})
+	writeJSON(w, http.StatusOK, map[string]any{"notifications": WithURL(list, a.URL), "unread": st.Unread})
 }
 
 func (a *PersonAPI) handleRead(w http.ResponseWriter, r *http.Request) {
@@ -102,7 +105,7 @@ func (a *PersonAPI) handleReadAll(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *PersonAPI) writeState(w http.ResponseWriter, r *http.Request, v Viewer) {
-	st, err := a.Store.State(r.Context(), v)
+	st, err := a.state(r.Context(), v)
 	if err != nil {
 		internal(w, "ler notificações", err)
 		return
@@ -110,19 +113,33 @@ func (a *PersonAPI) writeState(w http.ResponseWriter, r *http.Request, v Viewer)
 	writeJSON(w, http.StatusOK, st)
 }
 
+func (a *PersonAPI) state(ctx context.Context, v Viewer) (any, error) {
+	st, err := a.Store.State(ctx, v)
+	st.Recent, st.Urgent = WithURL(st.Recent, a.URL), WithURL(st.Urgent, a.URL)
+	return st, err
+}
+
 // handleStream keeps a Server-Sent Events stream with the person's state:
 // once on open, then after every change she can see.
 func (a *PersonAPI) handleStream(w http.ResponseWriter, r *http.Request) {
+	stream(w, r, a.Store, func() (Viewer, error) { return a.Viewer(r) }, a.state)
+}
+
+// stream sends state(viewer) as a Server-Sent Event once on open, then after
+// every change the viewer can see. viewer is asked again on each new
+// notification, so access changes count.
+func stream(w http.ResponseWriter, r *http.Request, store Store, viewer func() (Viewer, error), state func(context.Context, Viewer) (any, error)) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		internal(w, "abrir fluxo", errors.New("sem suporte a flush"))
 		return
 	}
-	v, ok := a.viewer(w, r)
-	if !ok {
+	v, err := viewer()
+	if err != nil {
+		internal(w, "identificar a pessoa", err)
 		return
 	}
-	events, stop := a.Store.Broker().Subscribe()
+	events, stop := store.Broker().Subscribe()
 	defer stop()
 
 	h := w.Header()
@@ -134,7 +151,7 @@ func (a *PersonAPI) handleStream(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 	send := func() bool {
-		st, err := a.Store.State(ctx, v)
+		st, err := state(ctx, v)
 		if err != nil {
 			slog.Error("notificações: ler estado", "erro", err)
 			return false
@@ -175,10 +192,10 @@ func (a *PersonAPI) handleStream(w http.ResponseWriter, r *http.Request) {
 			case EventRead:
 				refresh = e.Subject == v.Subject
 			case EventNew:
-				if nv, err := a.Viewer(r); err == nil {
+				if nv, err := viewer(); err == nil {
 					v = nv
 				}
-				refresh, _ = a.Store.Visible(ctx, v, e.ID)
+				refresh, _ = store.Visible(ctx, v, e.ID)
 			}
 			if refresh && !send() {
 				return

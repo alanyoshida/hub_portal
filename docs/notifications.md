@@ -22,7 +22,7 @@ As regras valem na hora da leitura: quem entra num grupo passa a ver o que foi e
 {
   "title": "Vacina do Rex registrada",
   "body": "A clínica Centro registrou a vacina anual do Rex.",
-  "link": "/cadastro-pets/",
+  "link": "/pets/1",
   "urgent": false,
   "audience": "people",
   "subjects": ["sub-carla"]
@@ -36,7 +36,7 @@ As regras valem na hora da leitura: quem entra num grupo passa a ver o que foi e
 
 - `title`: obrigatório, até 120 caracteres.
 - `body`: opcional, até 2000 caracteres, texto simples.
-- `link`: opcional, um endereço sob a rota do próprio sistema, começando por `/<rota>/`.
+- `link`: opcional, um caminho no endereço do próprio sistema, começando por `/` e fora de `/_hub/`, como `/pets/1`. O Hub leva a pessoa a esse caminho no endereço do sistema, como `https://cadastro-pets.sistemas.empresa/pets/1`.
 - `urgent`: aparece sozinha na tela da pessoa até ela confirmar. Use só para o que precisa de atenção imediata.
 - `audience`: `people` (com `subjects`, de 1 a 100 valores do `sub` do token das pessoas) ou `users` (todos os usuários do sistema).
 
@@ -54,11 +54,15 @@ Notificações enviadas pelos sistemas são dados do sistema e não entram na au
 
 ## O que a pessoa usa
 
-As telas do Hub e o menu usam estas rotas, sempre com a sessão da pessoa:
+As telas do Hub usam estas rotas, no endereço do Hub e com a sessão da pessoa:
 
 - `GET /api/notifications`: as notificações dela (até 50, das mais novas para as mais antigas) e a contagem de não lidas.
 - `POST /api/notifications/{id}/read` e `POST /api/notifications/read-all`: marcar como lida.
 - `GET /api/notifications/stream`: Server-Sent Events com o evento `state` (`unread`, `recent` com as 20 mais novas e `urgent` com as urgentes não lidas), enviado ao abrir e a cada mudança que a pessoa pode ver. O fluxo se encerra a cada 10 minutos e o navegador reconecta sozinho.
+
+Cada notificação traz `link`, como foi enviado, e `url`, o endereço completo: no endereço do sistema para as dos sistemas, no endereço do Hub para as dos admins.
+
+Dentro de um sistema, o menu do Hub usa as rotas de `/_hub/menu/` no endereço do próprio sistema (veja `docs/hub-menu.md`). Ali aparecem só as notificações dos admins e as daquele sistema; das outras o menu recebe apenas a contagem de não lidas. Uma urgente de admin aparece no Hub e em qualquer sistema; a de um sistema, no Hub e dentro dele.
 
 ## No desenvolvimento
 

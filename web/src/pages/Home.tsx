@@ -4,6 +4,15 @@ import { api, ApiError, imageURL, type LauncherCard } from "../api";
 import { ErrorNotice, Loading, PageHead, SystemImage } from "../components";
 import { useMe } from "../me";
 
+// hostOf shows a system's address the way people type it.
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
 export function Home() {
   const me = useMe();
   const [cards, setCards] = useState<LauncherCard[] | null>(null);
@@ -34,14 +43,14 @@ export function Home() {
         <ul className="slips" aria-label="Sistemas disponíveis" role="list">
           {cards.map((c) => (
             <li className="slip" key={c.id}>
-              <a className="slip-link" href={`/${c.route}`}>
+              <a className="slip-link" href={c.url}>
                 <div className="slip-image">
                   <SystemImage name={c.name} src={c.has_image ? imageURL(c) : null} />
                 </div>
                 <div className="slip-body">
                   <span className="slip-name">{c.name}</span>
                   <span className="slip-desc">{c.description || "Sem descrição."}</span>
-                  <span className="slip-route">/{c.route}</span>
+                  <span className="slip-route">{hostOf(c.url)}</span>
                 </div>
               </a>
               {c.owned && (

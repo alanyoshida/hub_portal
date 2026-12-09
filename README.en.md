@@ -23,11 +23,11 @@ Each system declares its permissions in its own repository, in `hub/authz/model.
 
 ```
 $ make conformance
-ok     responde sob /cadastro-pets/       GET /cadastro-pets/
-ok     permite o menu do Hub              GET /cadastro-pets/
-ok     recusa sem token                   GET /cadastro-pets/api/pets
-ok     recusa sem pets_ler                GET /cadastro-pets/api/pets
-ok     atende com pets_ler                GET /cadastro-pets/api/pets
+ok     responde na raiz                   GET /
+ok     permite o menu do Hub              GET /
+ok     recusa sem token                   GET /api/pets
+ok     recusa sem pets_ler                GET /api/pets
+ok     atende com pets_ler                GET /api/pets
 …
 Todas as 37 verificações passaram.
 ```
@@ -41,7 +41,7 @@ The contract lives in the template’s [`AGENTS.md`](templates/hub-system/AGENTS
 | 0001 | Registration | System pipeline | With a registration key, the pipeline registers the system and publishes its permission model |
 | 0002 | Approval | Hub admin | The admin approves and names the owning group, or refuses with a reason |
 | 0003 | Access | Owning group | The owner builds roles and grants them to AD groups |
-| 0004 | Entry | Person | People see only the systems where they hold a role; the gateway forwards `/<route>/` with the identity token |
+| 0004 | Entry | Person | People see only the systems where they hold a role; each system opens at its own address, entered through Hub, and the gateway forwards with the identity token |
 | 0005 | Inside the system | Gateway | The Hub menu joins every page, with notifications and the person’s other systems |
 
 | Home screen | Hub menu inside a system |
@@ -58,10 +58,10 @@ Screens from the real portal, with demonstration data. All of them are in [Telas
 
 | No. | Link | What goes through |
 |-----|------|-------------------|
-| 01 | Person → gateway | Hub screens, `/api/` and each system’s `/<route>/`, over HTTPS |
+| 01 | Person → gateway | Hub screens and `/api/` at Hub’s address, and each system at its own (`<route>.<systems domain>`), over HTTPS |
 | 02 | Gateway ↔ Keycloak | OIDC sign-in; Keycloak federates AD and returns the groups |
 | 03 | Gateway → admin | Hub screens and API, with the identity token |
-| 04 | Gateway → systems | `/<route>/` with a 60-second ES256 token and the injected Hub menu |
+| 04 | Gateway → systems | The requested path, at the system’s root, with a 60-second ES256 token and the injected Hub menu |
 | 05 | Systems → `hub-authz` | Record-level rules, notifications and public keys, with the runtime credential |
 | 06 | Pipeline → gateway | System registration and model publishing, with the registration key |
 | 07 | Gateway → OpenFGA | Entry decision and general permissions |

@@ -195,18 +195,15 @@ func (a *app) requireIdentity(next http.Handler) http.Handler {
 }
 
 func (a *app) handler() http.Handler {
-	p := "/" + a.route
+	// The Hub serves the system at the root of its own origin.
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET "+p+"/{$}", a.page)
-	mux.HandleFunc("POST "+p+"/pets", a.createFromForm)
-	mux.HandleFunc("POST "+p+"/pets/{id}/excluir", a.deleteFromForm)
-	mux.HandleFunc("GET "+p+"/api/pets", a.apiList)
-	mux.HandleFunc("POST "+p+"/api/pets", a.apiCreate)
-	mux.HandleFunc("PATCH "+p+"/api/pets/{id}", a.apiUpdate)
-	mux.HandleFunc("DELETE "+p+"/api/pets/{id}", a.apiDelete)
-	mux.HandleFunc("GET "+p, func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, p+"/", http.StatusFound)
-	})
+	mux.HandleFunc("GET /{$}", a.page)
+	mux.HandleFunc("POST /pets", a.createFromForm)
+	mux.HandleFunc("POST /pets/{id}/excluir", a.deleteFromForm)
+	mux.HandleFunc("GET /api/pets", a.apiList)
+	mux.HandleFunc("POST /api/pets", a.apiCreate)
+	mux.HandleFunc("PATCH /api/pets/{id}", a.apiUpdate)
+	mux.HandleFunc("DELETE /api/pets/{id}", a.apiDelete)
 
 	root := http.NewServeMux()
 	root.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -295,7 +292,7 @@ func (a *app) create(r *http.Request, in pet) (pet, int, error) {
 	}
 	// A receipt in the person's Hub notifications. The pet is saved either way.
 	title := fmt.Sprintf("%s cadastrado na %s", p.Nome, clinicName(p.Clinica))
-	if err := a.authz.notify(r.Context(), []string{person(r).Subject}, title, "O pet já aparece na lista do Cadastro de Pets.", "/"+a.route+"/"); err != nil {
+	if err := a.authz.notify(r.Context(), []string{person(r).Subject}, title, "O pet já aparece na lista do Cadastro de Pets.", "/"); err != nil {
 		slog.Warn("avisar o cadastro do pet", "pet", p.ID, "erro", err)
 	}
 	return p, http.StatusCreated, nil
@@ -404,7 +401,7 @@ func (a *app) createFromForm(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	http.Redirect(w, r, "/"+a.route+"/", http.StatusSeeOther)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (a *app) deleteFromForm(w http.ResponseWriter, r *http.Request) {
@@ -413,7 +410,7 @@ func (a *app) deleteFromForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.delete(w, r) {
-		http.Redirect(w, r, "/"+a.route+"/", http.StatusSeeOther)
+		http.Redirect(w, r, "/", http.StatusSeeOther)
 	}
 }
 
@@ -432,12 +429,12 @@ Permissões recebidas do Hub: {{range .Person.Permissions}}<code>{{.}}</code> {{
 Suas clínicas: {{range $i, $c := .MyClinics}}{{if $i}}, {{end}}{{clinica $c}}{{else}}nenhuma{{end}}</p>
 {{if .CanRead}}
 <table><thead><tr><th>Nome</th><th>Espécie</th><th>Clínica</th><th></th></tr></thead><tbody>
-{{range .Pets}}<tr><td>{{.Nome}}</td><td>{{.Especie}}</td><td>{{clinica .Clinica}}</td><td>{{if and $.CanDelete .Editavel}}<form method="post" action="{{$.Base}}/pets/{{.ID}}/excluir"><button>Excluir</button></form>{{else if $.CanDelete}}<span class="muted">de outra clínica</span>{{end}}</td></tr>{{end}}
+{{range .Pets}}<tr><td>{{.Nome}}</td><td>{{.Especie}}</td><td>{{clinica .Clinica}}</td><td>{{if and $.CanDelete .Editavel}}<form method="post" action="/pets/{{.ID}}/excluir"><button>Excluir</button></form>{{else if $.CanDelete}}<span class="muted">de outra clínica</span>{{end}}</td></tr>{{end}}
 </tbody></table>
 {{else}}<p>Você não tem a permissão <code>pets_ler</code> para ver os pets.</p>{{end}}
 {{if and .CanCreate .MyClinics}}
 <h2>Novo pet</h2>
-<form method="post" action="{{.Base}}/pets"><label>Nome <input name="nome" required></label> <label>Espécie <input name="especie"></label>
+<form method="post" action="/pets"><label>Nome <input name="nome" required></label> <label>Espécie <input name="especie"></label>
 <label>Clínica <select name="clinica">{{range .MyClinics}}<option value="{{.}}">{{clinica .}}</option>{{end}}</select></label> <button>Cadastrar</button></form>
 {{end}}
 </body></html>`))
@@ -461,7 +458,6 @@ func (a *app) page(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_ = pageTemplate.Execute(w, map[string]any{
 		"Person":    person(r).Claims,
-		"Base":      "/" + a.route,
 		"Pets":      pets,
 		"MyClinics": myClinics,
 		"CanRead":   can(r, "pets_ler"),

@@ -62,10 +62,11 @@ func serve() error {
 	defer pool.Close()
 
 	gw, err := gateway.New(ctx, cfg, pool, gateway.Options{
-		Forward: gateway.NewForwarder(adminURL, signer, admin.Audience),
-		JWKS:    signer.JWKSHandler(),
-		Signer:  signer,
-		FGA:     authz.New(cfg.OpenFGA, nil),
+		Forward:     gateway.NewForwarder(adminURL, signer, admin.Audience),
+		MenuForward: gateway.NewForwarder(adminURL, signer, admin.MenuAudience),
+		JWKS:        signer.JWKSHandler(),
+		Signer:      signer,
+		FGA:         authz.New(cfg.OpenFGA, nil),
 	})
 	if err != nil {
 		return err

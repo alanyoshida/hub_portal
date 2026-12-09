@@ -116,25 +116,20 @@ func grantAtendimento(t *testing.T, owner *browser, sysID string) string {
 	return roleID
 }
 
-// waitForRoute waits until the gateway's catalog serves cadastro-pets, which
-// takes up to a few seconds after approval. Until then the route still falls
-// through to the Hub, which answers with its own page.
-func waitForRoute(t *testing.T, b *browser) {
+// waitForRoute waits until the gateway's catalog serves route at its
+// origin, which takes up to a few seconds after approval. Until then the
+// origin answers 404; after, a request without a session gets 401.
+func waitForRoute(t *testing.T, route string) {
 	t.Helper()
+	anon := newBrowser(t)
 	deadline := time.Now().Add(10 * time.Second)
 	for {
-		req, _ := http.NewRequest(http.MethodGet, hubURL()+"/cadastro-pets/api/pets", nil)
-		req.Header.Set("Accept", "application/json")
-		resp, err := b.c.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		resp.Body.Close()
-		if strings.HasPrefix(resp.Header.Get("Content-Type"), "application/json") {
+		code, _ := anon.at(route, http.MethodGet, "/", nil, "Accept", "application/json")
+		if code == http.StatusUnauthorized {
 			return
 		}
 		if time.Now().After(deadline) {
-			t.Fatal("o gateway não passou a rotear /cadastro-pets em 10 segundos")
+			t.Fatalf("o gateway não passou a atender %s em 10 segundos (veio %d)", systemURL(route), code)
 		}
 		time.Sleep(300 * time.Millisecond)
 	}
@@ -162,13 +157,11 @@ func TestExampleSystemThroughTheHub(t *testing.T) {
 	if routes := launcherRoutes(t, user); !contains(routes, "cadastro-pets") {
 		t.Fatalf("carla deveria ver o card do cadastro-pets, viu %v", routes)
 	}
-	waitForRoute(t, user)
+	waitForRoute(t, "cadastro-pets")
 
-	req, _ := http.NewRequest(http.MethodGet, hubURL()+"/cadastro-pets/", nil)
-	req.Header.Set("Accept", "text/html")
-	resp, err := user.c.Do(req)
-	if err != nil {
-		t.Fatal(err)
+	resp := user.enter("cadastro-pets", "/")
+	if !strings.HasPrefix(resp.Request.URL.String(), systemURL("cadastro-pets")+"/") {
+		t.Fatalf("a entrada deveria terminar na origem do sistema, terminou em %s", resp.Request.URL)
 	}
 	page := readAll(resp)
 	if resp.StatusCode != http.StatusOK || !strings.Contains(page, "Carla Usuaria") || !strings.Contains(page, "<code>pets_criar</code>") || strings.Contains(page, "<code>pets_excluir</code>") {
@@ -177,19 +170,19 @@ func TestExampleSystemThroughTheHub(t *testing.T) {
 	if !strings.Contains(page, `<script src="/_hub/menu.js" defer data-hub-menu></script>`) {
 		t.Fatalf("a página do sistema deveria trazer o menu do Hub:\n%s", page)
 	}
-	menu, err := user.c.Get(hubURL() + "/_hub/menu.js")
+	menu, err := user.c.Get(systemURL("cadastro-pets") + "/_hub/menu.js")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if script := readAll(menu); menu.StatusCode != http.StatusOK || !strings.Contains(script, "attachShadow") {
 		t.Fatalf("o gateway deveria servir o script do menu: %d", menu.StatusCode)
 	}
-	if _, out := user.send(http.MethodGet, "/cadastro-pets/api/pets", nil); strings.Contains(string(out), "menu.js") {
+	if _, out := user.at("cadastro-pets", http.MethodGet, "/api/pets", nil); strings.Contains(string(out), "menu.js") {
 		t.Fatal("respostas de API não recebem o menu")
 	}
 
 	// carla is of veterinarios, which works at the Centro clinic.
-	code, out := user.send(http.MethodPost, "/cadastro-pets/api/pets", map[string]string{"nome": "Toby", "especie": "cão", "clinica": "centro"})
+	code, out := user.at("cadastro-pets", http.MethodPost, "/api/pets", map[string]string{"nome": "Toby", "especie": "cão", "clinica": "centro"})
 	if code != http.StatusCreated {
 		t.Fatalf("com pets_criar o sistema aceita o cadastro na clínica dela: %d %s", code, out)
 	}
@@ -197,17 +190,17 @@ func TestExampleSystemThroughTheHub(t *testing.T) {
 		ID int `json:"id"`
 	}
 	json.Unmarshal(out, &created)
-	if code, out := user.send(http.MethodPost, "/cadastro-pets/api/pets", map[string]string{"nome": "Nina", "especie": "gata", "clinica": "norte"}); code != http.StatusForbidden || !strings.Contains(string(out), "fora_da_clinica") {
+	if code, out := user.at("cadastro-pets", http.MethodPost, "/api/pets", map[string]string{"nome": "Nina", "especie": "gata", "clinica": "norte"}); code != http.StatusForbidden || !strings.Contains(string(out), "fora_da_clinica") {
 		t.Fatalf("cadastro em outra clínica deveria ser recusado: %d %s", code, out)
 	}
-	if code, out := user.send(http.MethodPatch, "/cadastro-pets/api/pets/"+itoa(created.ID), map[string]string{"nome": "Toby II"}); code != http.StatusOK {
+	if code, out := user.at("cadastro-pets", http.MethodPatch, "/api/pets/"+itoa(created.ID), map[string]string{"nome": "Toby II"}); code != http.StatusOK {
 		t.Fatalf("carla edita o pet da clínica dela: %d %s", code, out)
 	}
 	// Mia (id 2) is of the Norte clinic.
-	if code, out := user.send(http.MethodPatch, "/cadastro-pets/api/pets/2", map[string]string{"nome": "Mia II"}); code != http.StatusForbidden || !strings.Contains(string(out), "fora_da_clinica") {
+	if code, out := user.at("cadastro-pets", http.MethodPatch, "/api/pets/2", map[string]string{"nome": "Mia II"}); code != http.StatusForbidden || !strings.Contains(string(out), "fora_da_clinica") {
 		t.Fatalf("pet de outra clínica deveria ser recusado: %d %s", code, out)
 	}
-	code, out = user.send(http.MethodDelete, "/cadastro-pets/api/pets/"+itoa(created.ID), nil)
+	code, out = user.at("cadastro-pets", http.MethodDelete, "/api/pets/"+itoa(created.ID), nil)
 	if code != http.StatusForbidden || !strings.Contains(string(out), "pets_excluir") {
 		t.Fatalf("sem pets_excluir o próprio sistema recusa: %d %s", code, out)
 	}
@@ -239,22 +232,18 @@ func TestExampleRefusalsAndRevocation(t *testing.T) {
 		return n
 	}
 
-	waitForRoute(t, admin)
-	// Waiting already spent this session's first refusal, so the count runs
-	// on a session of its own.
+	waitForRoute(t, "cadastro-pets")
 	visitor := newBrowser(t)
 	visitor.login("/", "ana.admin").Body.Close()
 	before := refusals()
 	for range 3 {
-		req, _ := http.NewRequest(http.MethodGet, hubURL()+"/cadastro-pets/", nil)
-		req.Header.Set("Accept", "text/html")
-		resp, err := visitor.c.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
+		resp := visitor.enter("cadastro-pets", "/")
 		body := readAll(resp)
 		if resp.StatusCode != http.StatusForbidden || !strings.Contains(body, "Você não tem acesso a Cadastro de Pets") {
 			t.Fatalf("admin sem role deveria ver a página de recusa (403), veio %d", resp.StatusCode)
+		}
+		if !strings.HasPrefix(resp.Request.URL.String(), hubURL()+"/") {
+			t.Fatalf("a recusa é do Hub, na origem do Hub, mas veio de %s", resp.Request.URL)
 		}
 	}
 	if after := refusals(); after != before+1 {
@@ -263,7 +252,8 @@ func TestExampleRefusalsAndRevocation(t *testing.T) {
 
 	user := newBrowser(t)
 	user.login("/", "carla.usuaria").Body.Close()
-	if code, _ := user.send(http.MethodGet, "/cadastro-pets/api/pets", nil); code != http.StatusOK {
+	user.enter("cadastro-pets", "/").Body.Close()
+	if code, _ := user.at("cadastro-pets", http.MethodGet, "/api/pets", nil); code != http.StatusOK {
 		t.Fatalf("antes da retirada carla entra, veio %d", code)
 	}
 	code, out := owner.send(http.MethodDelete, "/api/systems/"+sys.ID+"/roles/"+roleID+"/grants?group=veterinarios", nil)
@@ -272,7 +262,7 @@ func TestExampleRefusalsAndRevocation(t *testing.T) {
 	}
 	start := time.Now()
 	for {
-		code, _ := user.send(http.MethodGet, "/cadastro-pets/api/pets", nil)
+		code, _ := user.at("cadastro-pets", http.MethodGet, "/api/pets", nil)
 		if code == http.StatusForbidden {
 			break
 		}

@@ -21,7 +21,7 @@ make up
 | Postgres | `localhost:55432`        | usuário `hub`, senha `hub`     |
 | Keycloak | `http://localhost:18180` | console: `admin` / `admin`     |
 | OpenFGA  | `http://localhost:18380` | API HTTP, sem autenticação     |
-| Gateway  | `http://localhost:18000` | ponto de entrada do Hub        |
+| Gateway  | `http://localhost:18000` | ponto de entrada do Hub; cada sistema em `http://<rota>.localhost:18000` |
 | Admin    | `http://localhost:18001` | só acessado através do gateway |
 
 O Keycloak importa o realm `hub` de `deploy/local/keycloak/hub-realm.json`. Os usuários de teste têm a senha `dev-senha-123`:
@@ -55,7 +55,8 @@ Os serviços são configurados por variáveis de ambiente e se recusam a iniciar
 | `HUB_DATABASE_URL`       | ambos   | sim | Conexão com o Postgres |
 | `HUB_GATEWAY_ADDR`       | gateway | não (`:18000`) | Endereço em que o gateway escuta |
 | `HUB_GATEWAY_INTERNAL_ADDR` | gateway | não (`:18002`) | Endereço da API de autorização para os sistemas, fora do acesso público (veja `docs/authz-api.md`) |
-| `HUB_PUBLIC_URL`         | gateway | sim | Endereço público do Hub, usado no retorno do login |
+| `HUB_PUBLIC_URL`         | ambos   | sim | Endereço público do Hub, usado no retorno do login e nos links do menu |
+| `HUB_SYSTEMS_URL`        | ambos   | sim | Endereço de cada sistema, com `{rota}` como primeiro nome do host e sem caminho, como `https://{rota}.sistemas.empresa`; nunca igual ao do Hub. Localmente, `http://{rota}.localhost:18000` |
 | `HUB_OIDC_ISSUER`        | gateway | sim | Issuer do realm no Keycloak |
 | `HUB_OIDC_DISCOVERY_URL` | gateway | não (igual ao issuer) | Endereço interno do Keycloak, quando difere do público |
 | `HUB_OIDC_CLIENT_ID`     | gateway | sim | Cliente do Hub no Keycloak |
@@ -119,7 +120,7 @@ Para subir tudo num cluster [kind](https://kind.sigs.k8s.io/) próprio, chamado 
 make kind-up
 ```
 
-O Hub fica em `http://localhost:18300` e o Keycloak em `http://localhost:18280`, por port-forward, até você encerrar com Ctrl+C (`./scripts/kind-up.sh --no-forward` só implanta, sem port-forward). O sistema de exemplo (`examples/cadastro-pets`) é implantado com `make kind-example`. Para conferir que o admin e o exemplo só são alcançáveis pelo gateway, que uma sessão criada numa réplica vale na outra e que o exemplo funciona de ponta a ponta pelo Hub, com o cluster no ar:
+O Hub fica em `http://localhost:18300`, cada sistema em `http://<rota>.localhost:18300` (navegadores levam `*.localhost` ao próprio computador) e o Keycloak em `http://localhost:18280`, por port-forward, até você encerrar com Ctrl+C (`./scripts/kind-up.sh --no-forward` só implanta, sem port-forward). O sistema de exemplo (`examples/cadastro-pets`) é implantado com `make kind-example`. Para conferir que o admin e o exemplo só são alcançáveis pelo gateway, que uma sessão criada numa réplica vale na outra, que o exemplo funciona de ponta a ponta pelo Hub, no endereço próprio dele, e que as origens dos sistemas ficam isoladas do Hub e entre si, com o cluster no ar:
 
 ```bash
 ./scripts/kind-check.sh
@@ -131,7 +132,7 @@ Em produção, o banco, o Keycloak, a chave de assinatura (`hub-signing-key`) e 
 
 ## Ferramentas do contrato
 
-Os sistemas atrás do Hub, de qualquer stack, cumprem um contrato: validar o token de identidade, usar as permissões gerais que vêm nele, aplicar regras por registro pela API de autorização do Hub e servir sob o prefixo da rota.
+Os sistemas atrás do Hub, de qualquer stack, cumprem um contrato: validar o token de identidade, usar as permissões gerais que vêm nele, aplicar regras por registro pela API de autorização do Hub e servir na raiz do próprio endereço, deixando `/_hub/` para o Hub.
 
 - `templates/hub-system/`: o repositório template, com o `AGENTS.md` (o contrato, para agentes de LLM e pessoas), os arquivos do contrato e o passo de pipeline. `./scripts/export-template.sh <destino>` exporta o template como um repositório git próprio.
 - `hub-dev-gateway`: o Hub local, que fica na frente do sistema em desenvolvimento.

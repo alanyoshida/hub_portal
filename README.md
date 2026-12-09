@@ -21,11 +21,11 @@ Cada sistema declara as permissões no próprio repositório, em `hub/authz/mode
 
 ```
 $ make conformance
-ok     responde sob /cadastro-pets/       GET /cadastro-pets/
-ok     permite o menu do Hub              GET /cadastro-pets/
-ok     recusa sem token                   GET /cadastro-pets/api/pets
-ok     recusa sem pets_ler                GET /cadastro-pets/api/pets
-ok     atende com pets_ler                GET /cadastro-pets/api/pets
+ok     responde na raiz                   GET /
+ok     permite o menu do Hub              GET /
+ok     recusa sem token                   GET /api/pets
+ok     recusa sem pets_ler                GET /api/pets
+ok     atende com pets_ler                GET /api/pets
 …
 Todas as 37 verificações passaram.
 ```
@@ -39,7 +39,7 @@ O contrato fica no [`AGENTS.md`](templates/hub-system/AGENTS.md) do template, es
 | 0001 | Registro | Pipeline do sistema | Com a chave de registro, o pipeline registra o sistema e publica o modelo de permissões |
 | 0002 | Aprovação | Admin do Hub | O admin aprova e indica o grupo dono, ou recusa com um motivo |
 | 0003 | Acesso | Grupo dono | O dono monta roles e as concede a grupos do AD |
-| 0004 | Entrada | Pessoa | A pessoa vê só os sistemas em que tem role; o gateway encaminha `/<rota>/` com o token de identidade |
+| 0004 | Entrada | Pessoa | A pessoa vê só os sistemas em que tem role; cada sistema abre no endereço próprio, entrando pelo Hub, e o gateway encaminha com o token de identidade |
 | 0005 | Dentro do sistema | Gateway | O menu do Hub entra em cada página, com notificações e os outros sistemas da pessoa |
 
 | Tela inicial | Menu do Hub dentro de um sistema |
@@ -56,10 +56,10 @@ As telas são do portal de verdade, com dados de demonstração. Todas estão em
 
 | Nº | Ligação | O que passa |
 |----|---------|-------------|
-| 01 | Pessoa → gateway | Telas do Hub, `/api/` e `/<rota>/` de cada sistema, por HTTPS |
+| 01 | Pessoa → gateway | Telas e `/api/` do Hub no endereço do Hub, e cada sistema no endereço próprio (`<rota>.<domínio dos sistemas>`), por HTTPS |
 | 02 | Gateway ↔ Keycloak | Login OIDC; o Keycloak federa o AD e devolve os grupos |
 | 03 | Gateway → admin | Telas e API do Hub, com o token de identidade |
-| 04 | Gateway → sistemas | `/<rota>/` com token ES256 de 60 segundos e o menu do Hub injetado |
+| 04 | Gateway → sistemas | O caminho pedido, na raiz do sistema, com token ES256 de 60 segundos e o menu do Hub injetado |
 | 05 | Sistemas → `hub-authz` | Regras por registro, notificações e chaves públicas, com a credencial de execução |
 | 06 | Pipeline → gateway | Registro do sistema e publicação do modelo, com a chave de registro |
 | 07 | Gateway → OpenFGA | Decisão de entrada e permissões gerais |

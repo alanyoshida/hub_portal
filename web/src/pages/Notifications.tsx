@@ -60,7 +60,7 @@ export function Notifications() {
               </div>
               <div className="note-actions">
                 {n.link && (
-                  <a className="btn ghost small" href={n.link} onClick={() => !n.read && markRead(n.id).catch(() => {})}>
+                  <a className="btn ghost small" href={n.url || n.link} onClick={() => !n.read && markRead(n.id).catch(() => {})}>
                     Abrir
                   </a>
                 )}
@@ -100,7 +100,7 @@ export function UrgentBanner() {
               Entendi
             </button>
             {n.link && (
-              <a className="btn ghost small" href={n.link} onClick={() => markRead(n.id).catch(() => {})}>
+              <a className="btn ghost small" href={n.url || n.link} onClick={() => markRead(n.id).catch(() => {})}>
                 Abrir
               </a>
             )}

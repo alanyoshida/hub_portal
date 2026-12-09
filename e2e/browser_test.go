@@ -3,8 +3,10 @@
 package e2e
 
 import (
+	"context"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -22,12 +24,27 @@ func hubURL() string {
 	return "http://localhost:18000"
 }
 
-// localJar treats http://localhost as a secure origin, as browsers do, so the
-// Hub's Secure cookies work against the local environment.
+// systemURL is the origin of a system, from HUB_E2E_SYSTEMS_URL, the same
+// pattern as the gateway's HUB_SYSTEMS_URL.
+func systemURL(route string) string {
+	pattern := os.Getenv("HUB_E2E_SYSTEMS_URL")
+	if pattern == "" {
+		pattern = "http://{rota}.localhost:18000"
+	}
+	return strings.Replace(pattern, "{rota}", route, 1)
+}
+
+func isLocal(host string) bool {
+	return host == "localhost" || host == "127.0.0.1" || strings.HasSuffix(host, ".localhost")
+}
+
+// localJar treats http://localhost and http://*.localhost as secure origins,
+// as browsers do, so the Hub's Secure cookies work against the local
+// environment.
 type localJar struct{ *cookiejar.Jar }
 
 func secureURL(u *url.URL) *url.URL {
-	if u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1") {
+	if u.Scheme == "http" && isLocal(u.Hostname()) {
 		c := *u
 		c.Scheme = "https"
 		return &c
@@ -46,7 +63,74 @@ type browser struct {
 func newBrowser(t *testing.T) *browser {
 	t.Helper()
 	jar, _ := cookiejar.New(nil)
-	return &browser{t: t, c: &http.Client{Jar: localJar{jar}}}
+	return &browser{t: t, c: &http.Client{Jar: localJar{jar}, Transport: localTransport}}
+}
+
+// localTransport sends *.localhost to the loopback address, as browsers do,
+// whatever the machine's resolver says.
+var localTransport = func() http.RoundTripper {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	var d net.Dialer
+	t.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		if host, port, err := net.SplitHostPort(addr); err == nil && strings.HasSuffix(host, ".localhost") {
+			addr = net.JoinHostPort("127.0.0.1", port)
+		}
+		return d.DialContext(ctx, network, addr)
+	}
+	return t
+}()
+
+// enter opens a page of a system the way a browser does: without a session
+// at the system's origin, the gateway sends it through the Hub and back.
+// It returns the last response, wherever it landed.
+func (b *browser) enter(route, path string) *http.Response {
+	b.t.Helper()
+	req, _ := http.NewRequest(http.MethodGet, systemURL(route)+path, nil)
+	req.Header.Set("Accept", "text/html")
+	resp, err := b.c.Do(req)
+	if err != nil {
+		b.t.Fatalf("abrir %s: %v", route, err)
+	}
+	return resp
+}
+
+// at sends a request to a system's origin, with JSON when body is not nil,
+// and extra headers.
+func (b *browser) at(route, method, path string, body any, headers ...string) (int, []byte) {
+	b.t.Helper()
+	var rd io.Reader
+	if body != nil {
+		buf, _ := json.Marshal(body)
+		rd = strings.NewReader(string(buf))
+	}
+	req, err := http.NewRequest(method, systemURL(route)+path, rd)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	for i := 0; i+1 < len(headers); i += 2 {
+		req.Header.Set(headers[i], headers[i+1])
+	}
+	resp, err := b.c.Do(req)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	out, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, out
+}
+
+// cookie returns the value of a cookie the browser keeps for origin.
+func (b *browser) cookie(origin, name string) string {
+	u, _ := url.Parse(origin)
+	for _, c := range b.c.Jar.Cookies(u) {
+		if c.Name == name {
+			return c.Value
+		}
+	}
+	return ""
 }
 
 // login opens path on the Hub, logs in on the Keycloak page and returns the

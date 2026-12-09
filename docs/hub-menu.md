@@ -1,6 +1,8 @@
 # Menu do Hub nos sistemas
 
-Toda página de um sistema aberta pelo Hub ganha o menu do Hub: um ícone pequeno que flutua sobre a página e, quando acionado, abre um painel com o nome da pessoa, o caminho de volta à tela inicial do Hub, os outros sistemas que ela pode usar e a saída. O sistema não escreve nada para isso: o gateway acrescenta o menu à página no caminho.
+Toda página de um sistema aberta pelo Hub ganha o menu do Hub: um ícone pequeno que flutua sobre a página e, quando acionado, abre um painel com o nome da pessoa, as notificações dela, o caminho de volta à tela inicial do Hub, os outros sistemas que ela pode usar e a saída. O sistema não escreve nada para isso: o gateway acrescenta o menu à página no caminho.
+
+Cada sistema tem a própria origem (`https://cadastro-pets.sistemas.empresa`), separada da origem do Hub. O menu roda na origem do sistema e só fala com o Hub pelo caminho reservado `/_hub/` dessa origem.
 
 ## Quando o menu aparece
 
@@ -25,10 +27,29 @@ Nas navegações, o gateway pede ao sistema `Accept-Encoding: gzip`. Páginas se
 
 ## O que o sistema precisa respeitar
 
-- **CSP**: se a página envia `Content-Security-Policy`, `script-src` e `connect-src` (ou `default-src`, na falta deles) precisam permitir `'self'`. O menu é um script da mesma origem e busca `/api/me` e `/api/launcher` do Hub. Sem isso, o navegador bloqueia o menu; a página continua funcionando, mas a suíte de conformidade falha.
+- **CSP**: se a página envia `Content-Security-Policy`, `script-src` e `connect-src` (ou `default-src`, na falta deles) precisam permitir `'self'`. O menu é um script da mesma origem e busca `/_hub/menu/...` na mesma origem. Sem isso, o navegador bloqueia o menu; a página continua funcionando, mas a suíte de conformidade falha.
+- **`/_hub/` é do Hub**: o sistema não serve nada sob `/_hub/`; o gateway atende esse caminho antes de chegar ao sistema.
 - **Não mexer no menu**: o menu vive num elemento próprio, com Shadow DOM fechado, anexado a `<html>`. Não remova, esconda nem estilize esse elemento. CSS global do sistema não o alcança.
-- **Espaço na tela**: nenhum. O ícone fica sobre a página e a pessoa pode arrastá-lo para onde não atrapalhe; a posição fica lembrada para ela em todos os sistemas.
+- **Espaço na tela**: nenhum. O ícone fica sobre a página e a pessoa pode arrastá-lo para onde não atrapalhe; a posição fica lembrada para ela naquele navegador e naquele sistema.
 - **Página única**: o menu é montado uma vez por carga de documento e continua funcionando durante a navegação interna de uma aplicação de página única.
+
+## O que o menu recebe do Hub
+
+Na origem de um sistema, o Hub atende só esta lista; qualquer outro caminho sob `/_hub/` responde 404:
+
+| Caminho | O que é |
+|---------|---------|
+| `GET /_hub/menu.js` | o script do menu |
+| `GET /_hub/sessao` | o fim da entrada no sistema: troca o código de uso único que veio do Hub pela sessão do sistema |
+| `GET /_hub/menu/estado` | a pessoa (nome e `sub`), os sistemas dela com o endereço de cada um, o sistema atual, os endereços da tela inicial e das notificações do Hub, e as notificações |
+| `GET /_hub/menu/fluxo` | Server-Sent Events com o evento `state` a cada mudança nas notificações |
+| `POST /_hub/menu/notificacoes/{id}/lida` | marca uma notificação como lida |
+| `POST /_hub/menu/notificacoes/lidas` | marca todas as que o menu mostra como lidas |
+| `POST /_hub/sair` | sai do Hub: encerra a sessão do Hub, a de todos os sistemas e a do Keycloak |
+
+As notificações do menu são só as dos admins e as do próprio sistema. As de outros sistemas não chegam à origem deste: o menu recebe só a contagem delas (`unread_other_systems`) e um link para as notificações no Hub. `unread` é o total de não lidas, o mesmo número do Hub.
+
+Tudo isso também fica ao alcance do código do sistema, que roda na mesma origem: é o mínimo que o menu precisa para existir dentro da página. As escritas (`POST`) só são aceitas vindas da própria origem do sistema; uma página de outro sistema não consegue marcar notificações nem tirar a pessoa do Hub.
 
 ## No desenvolvimento
 

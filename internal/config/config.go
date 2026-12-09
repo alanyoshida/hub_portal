@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/alanyoshida/hub_portal/internal/origins"
 )
 
 type Gateway struct {
@@ -20,6 +22,9 @@ type Gateway struct {
 	AdminURL         string
 	SigningKeyFile   string
 	OpenFGA          OpenFGA
+	// SystemsURL is the pattern of the systems' origins, with {rota}.
+	SystemsURL string
+	Origins    origins.Origins
 }
 
 // OpenFGA is how the Hub reaches the authorization service.
@@ -37,6 +42,10 @@ type Admin struct {
 	// Namespace is where the Hub runs; systems may not point into it.
 	Namespace string
 	OpenFGA   OpenFGA
+	// PublicURL and SystemsURL build the full addresses the admin returns.
+	PublicURL  string
+	SystemsURL string
+	Origins    origins.Origins
 }
 
 type LookupFunc func(string) (string, bool)
@@ -54,8 +63,10 @@ func LoadGateway(lookup LookupFunc) (Gateway, error) {
 		AdminURL:         r.required("HUB_ADMIN_URL"),
 		SigningKeyFile:   r.required("HUB_SIGNING_KEY_FILE"),
 		OpenFGA:          r.openFGA(),
+		SystemsURL:       r.required("HUB_SYSTEMS_URL"),
 	}
 	c.OIDCDiscoveryURL = r.optional("HUB_OIDC_DISCOVERY_URL", c.OIDCIssuer)
+	c.Origins = r.origins(c.PublicURL, c.SystemsURL)
 	return c, r.err()
 }
 
@@ -69,7 +80,10 @@ func LoadAdmin(lookup LookupFunc) (Admin, error) {
 		WebDir:         r.optional("HUB_WEB_DIR", ""),
 		Namespace:      r.optional("HUB_NAMESPACE", "hub"),
 		OpenFGA:        r.openFGA(),
+		PublicURL:      strings.TrimSuffix(r.required("HUB_PUBLIC_URL"), "/"),
+		SystemsURL:     r.required("HUB_SYSTEMS_URL"),
 	}
+	c.Origins = r.origins(c.PublicURL, c.SystemsURL)
 	return c, r.err()
 }
 
@@ -85,6 +99,19 @@ func (r *reader) openFGA() OpenFGA {
 type reader struct {
 	lookup  LookupFunc
 	missing []string
+	invalid []string
+}
+
+// origins parses the Hub's and the systems' addresses once both are present.
+func (r *reader) origins(public, systems string) origins.Origins {
+	if public == "" || systems == "" {
+		return origins.Origins{}
+	}
+	o, err := origins.Parse(public, systems)
+	if err != nil {
+		r.invalid = append(r.invalid, err.Error())
+	}
+	return o
 }
 
 func (r *reader) required(name string) string {
@@ -104,8 +131,11 @@ func (r *reader) optional(name, def string) string {
 }
 
 func (r *reader) err() error {
-	if len(r.missing) == 0 {
-		return nil
+	switch {
+	case len(r.missing) > 0:
+		return fmt.Errorf("configuração incompleta: defina %s", strings.Join(r.missing, ", "))
+	case len(r.invalid) > 0:
+		return fmt.Errorf("configuração inválida: %s", strings.Join(r.invalid, "; "))
 	}
-	return fmt.Errorf("configuração incompleta: defina %s", strings.Join(r.missing, ", "))
+	return nil
 }

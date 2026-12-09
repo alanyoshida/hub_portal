@@ -49,7 +49,7 @@ export const strings = {
 			{
 				who: 'Pessoa',
 				title: 'Entrada',
-				text: 'A pessoa vê só os sistemas em que tem role. O gateway encaminha /<rota>/ com o token de identidade; sem role, quem responde é o próprio Hub.',
+				text: 'A pessoa vê só os sistemas em que tem role. Cada sistema abre num endereço próprio, entrando pelo Hub, e recebe o token de identidade; sem role, quem responde é o próprio Hub.',
 				img: 'inicio',
 				alt: 'Tela inicial da Carla com Agenda Clínica, Cadastro de Pets e Prontuário Veterinário',
 			},
@@ -67,7 +67,7 @@ export const strings = {
 		archAlt: 'Diagrama da arquitetura do Hub',
 		archMore: 'Arquitetura em detalhes',
 		legend: [
-			'Pessoa → gateway: telas, API e /<rota>/ por HTTPS',
+			'Pessoa → gateway: Hub e cada sistema no próprio endereço, por HTTPS',
 			'Gateway ↔ Keycloak: login OIDC; o Keycloak federa o AD',
 			'Gateway → admin: telas e API do Hub, com token de identidade',
 			'Gateway → sistemas: token ES256 de 60 s e o menu do Hub',
@@ -155,7 +155,7 @@ export const strings = {
 			{
 				who: 'Person',
 				title: 'Entry',
-				text: 'People see only the systems where they hold a role. The gateway forwards /<route>/ with the identity token; without a role, Hub itself answers.',
+				text: 'People see only the systems where they hold a role. Each system opens at an address of its own, entered through Hub, and receives the identity token; without a role, Hub itself answers.',
 				img: 'inicio',
 				alt: 'Carla’s home screen with Agenda Clínica, Cadastro de Pets and Prontuário Veterinário',
 			},
@@ -173,7 +173,7 @@ export const strings = {
 		archAlt: 'Hub architecture diagram',
 		archMore: 'Architecture in detail (Portuguese)',
 		legend: [
-			'Person → gateway: screens, API and /<route>/ over HTTPS',
+			'Person → gateway: Hub and each system at its own address, over HTTPS',
 			'Gateway ↔ Keycloak: OIDC login; Keycloak federates AD',
 			'Gateway → admin: Hub screens and API, with identity token',
 			'Gateway → systems: 60 s ES256 token and the Hub menu',

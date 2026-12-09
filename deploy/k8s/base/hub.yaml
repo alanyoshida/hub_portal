@@ -113,6 +113,19 @@ spec:
                 name: hub-gateway
                 port:
                   name: http
+    # Each system has its own origin, <rota>.<systems domain>
+    # (HUB_SYSTEMS_URL). Prefer a domain that is not under the Hub's own, and
+    # give it a wildcard DNS record and certificate.
+    - host: "*.sistemas.example.internal"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hub-gateway
+                port:
+                  name: http
 ---
 # Admin: cadastros, APIs and the web app. Only the gateway talks to it.
 apiVersion: apps/v1

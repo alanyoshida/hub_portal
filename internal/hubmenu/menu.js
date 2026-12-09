@@ -2,7 +2,9 @@
 // cada página; ele monta, uma vez, um ícone flutuante que abre um painel com
 // a pessoa, o caminho de volta ao Hub, os sistemas dela e a saída. Tudo vive
 // num Shadow DOM fechado: o CSS do sistema não alcança o menu e o menu não
-// alcança o sistema. Sem dependências. Veja docs/hub-menu.md.
+// alcança o sistema. Cada sistema tem a própria origem, então o menu só fala
+// com /_hub/menu/ e /_hub/sair nessa origem, e todo endereço do Hub ou de
+// outro sistema vem pronto no estado. Sem dependências. Veja docs/hub-menu.md.
 (() => {
   "use strict";
   if (window.__hubMenu) return;
@@ -17,6 +19,7 @@
     tl: "superior esquerdo",
     tr: "superior direito",
   };
+  // localStorage é de cada origem: a posição fica lembrada por sistema.
   const LAST_KEY = "hub-menu:last";
   const posKey = (subject) => "hub-menu:pos:" + subject;
 
@@ -258,7 +261,7 @@ form { margin: 0; }
 .note-meta { display: block; margin-top: 2px; font-size: 13px; color: #62666f; }
 .note-new { font-weight: 700; color: #1d1f24; }
 .note-urgent { font-weight: 700; color: #b3261e; }
-.see-all { display: inline-block; margin-top: 4px; font-size: 13px; }
+.see-all, .others { display: inline-block; margin-top: 4px; margin-right: 12px; font-size: 13px; }
 
 .urgent {
   position: fixed;
@@ -381,6 +384,11 @@ form { margin: 0; }
   const notesList = el("ul");
   const notesNote = el("p", { class: "note", text: "Carregando suas notificações…" });
   const markAll = el("button", { type: "button", class: "mark-all", text: "Marcar todas como lidas", hidden: true });
+  // Addresses at the Hub's origin come in the state; until then they point
+  // at nothing.
+  const seeAll = el("a", { class: "link see-all", text: "Ver todas no Hub" });
+  const othersLink = el("a", { class: "link others", hidden: true });
+  const homeLink = el("a", { class: "link", text: "Tela inicial do Hub" });
   const urgentTitle = el("p", { class: "urgent-title" });
   const urgentBody = el("p", { class: "urgent-body" });
   const urgentMeta = el("span", { class: "urgent-meta" });
@@ -409,18 +417,19 @@ form { margin: 0; }
       el("div", { class: "notes-head" }, el("span", { class: "col-head", text: "Notificações" }), markAll),
       notesList,
       notesNote,
-      el("a", { class: "link see-all", href: "/notificacoes", text: "Ver todas no Hub" }),
+      othersLink,
+      seeAll,
     ),
     el("nav", { class: "section", "aria-label": "Seus sistemas" }, el("span", { class: "col-head", text: "Seus sistemas" }), systemsList, systemsNote),
     el(
       "div",
       { class: "section actions" },
-      el("a", { class: "link", href: "/", text: "Tela inicial do Hub" }),
+      homeLink,
       el(
         "div",
         { class: "row" },
         corner,
-        el("form", { method: "post", action: "/_hub/auth/logout" }, el("button", { type: "submit", class: "quiet", text: "Sair do Hub" })),
+        el("form", { method: "post", action: "/_hub/sair" }, el("button", { type: "submit", class: "quiet", text: "Sair do Hub" })),
       ),
     ),
     live,
@@ -501,64 +510,75 @@ form { margin: 0; }
   };
   const anchorPanel = () => anchor(panel);
 
-  // Data: the person on mount (her icon position), her systems on first open.
+  // Data: the whole menu state on mount (the person, her systems, the Hub's
+  // addresses and the notifications that belong here), then the stream.
   let systemsLoaded = false;
+  let current = "";
   const getJSON = (url) =>
     fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } }).then((r) => {
       if (!r.ok) throw new Error(url + ": " + r.status);
       return r.json();
     });
-  getJSON("/api/me")
-    .then((me) => {
-      who.textContent = me.name || "";
-      if (me.subject) {
-        subject = me.subject;
-        const mine = read(posKey(subject));
-        if (mine) pos = mine;
-        try {
-          localStorage.setItem(LAST_KEY, subject);
-        } catch (_) {}
-        render();
-      }
-    })
-    .catch(() => {});
-
-  const currentRoute = () => location.pathname.split("/")[1] || "";
+  const hostOf = (url) => {
+    try {
+      return new URL(url).host;
+    } catch (_) {
+      return "";
+    }
+  };
   const markCurrent = () => {
-    const route = currentRoute();
     for (const a of systemsList.querySelectorAll("a")) {
-      const here = a.dataset.route === route;
+      const here = a.dataset.route === current;
       if (here) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
       a.querySelector(".here").hidden = !here;
     }
   };
+  const showSystems = (systems) => {
+    systemsList.replaceChildren(
+      ...systems.map((s) =>
+        el(
+          "li",
+          {},
+          el(
+            "a",
+            { class: "system", href: s.url, "data-route": s.route },
+            el("span", { class: "name", text: s.name }),
+            el("span", { class: "meta" }, el("span", { class: "route", text: hostOf(s.url) }), el("span", { class: "here", hidden: true, text: " · você está aqui" })),
+          ),
+        ),
+      ),
+    );
+    systemsNote.textContent = systems.length ? "" : "Nenhum outro sistema liberado para você.";
+    systemsNote.hidden = systems.length > 0;
+    markCurrent();
+    // The list arrived after the panel opened: the first item is now a
+    // system, so move there unless the person already moved on.
+    if (!panel.hidden && autoFocus && shadow.activeElement === autoFocus) focusFirst();
+  };
   const loadSystems = () => {
     if (systemsLoaded) return;
     systemsLoaded = true;
-    getJSON("/api/launcher")
-      .then((data) => {
-        const systems = (data && data.systems) || [];
-        systemsList.replaceChildren(
-          ...systems.map((s) =>
-            el(
-              "li",
-              {},
-              el(
-                "a",
-                { class: "system", href: "/" + s.route + "/", "data-route": s.route },
-                el("span", { class: "name", text: s.name }),
-                el("span", { class: "meta" }, el("span", { class: "route", text: "/" + s.route }), el("span", { class: "here", hidden: true, text: " · você está aqui" })),
-              ),
-            ),
-          ),
-        );
-        systemsNote.textContent = systems.length ? "" : "Nenhum outro sistema liberado para você.";
-        systemsNote.hidden = systems.length > 0;
-        markCurrent();
-        // The list arrived after the panel opened: the first item is now a
-        // system, so move there unless the person already moved on.
-        if (!panel.hidden && autoFocus && shadow.activeElement === autoFocus) focusFirst();
+    getJSON("/_hub/menu/estado")
+      .then((st) => {
+        who.textContent = (st.person && st.person.name) || "";
+        current = st.current || "";
+        if (st.hub_home) homeLink.setAttribute("href", st.hub_home);
+        if (st.hub_notifications) {
+          seeAll.setAttribute("href", st.hub_notifications);
+          othersLink.setAttribute("href", st.hub_notifications);
+        }
+        if (st.person && st.person.subject) {
+          subject = st.person.subject;
+          const mine = read(posKey(subject));
+          if (mine) pos = mine;
+          try {
+            localStorage.setItem(LAST_KEY, subject);
+          } catch (_) {}
+          render();
+        }
+        showSystems(st.systems || []);
+        applyState(st);
       })
       .catch(() => {
         systemsLoaded = false;
@@ -663,14 +683,11 @@ form { margin: 0; }
       if (!panel.hidden) anchorPanel();
     }).observe(panel);
   }
-  // Fetch the systems as soon as the person shows intent, not on every page.
-  icon.addEventListener("pointerenter", loadSystems, { once: true });
-  icon.addEventListener("focus", loadSystems, { once: true });
 
 
   // Notifications: one stream with the person's whole state, kept open; the
   // browser reconnects it by itself.
-  let state = { unread: 0, recent: [], urgent: [] };
+  let state = { unread: 0, others: 0, recent: [], urgent: [] };
   const timeFmt = typeof Intl.RelativeTimeFormat === "function" ? new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" }) : null;
   const ago = (iso) => {
     const secs = (new Date(iso).getTime() - Date.now()) / 1000;
@@ -688,7 +705,7 @@ form { margin: 0; }
       .then((r) => (r.ok ? r.json() : null))
       .then((st) => st && applyState(st))
       .catch(() => {});
-  const markRead = (n) => post("/api/notifications/" + n.id + "/read");
+  const markRead = (n) => post("/_hub/menu/notificacoes/" + n.id + "/lida");
 
   const renderNotes = () => {
     const items = state.recent.slice(0, 6).map((n) => {
@@ -702,7 +719,7 @@ form { margin: 0; }
       ];
       const cls = "note-item" + (n.read ? "" : " unread");
       const item = n.link
-        ? el("a", { class: cls, href: n.link }, ...content)
+        ? el("a", { class: cls, href: n.url || n.link }, ...content)
         : el("button", { type: "button", class: cls }, ...content);
       item.addEventListener("click", () => {
         if (!n.read) markRead(n);
@@ -712,7 +729,10 @@ form { margin: 0; }
     notesList.replaceChildren(...items);
     notesNote.hidden = items.length > 0;
     notesNote.textContent = "Nenhuma notificação nos últimos 90 dias.";
-    markAll.hidden = state.unread === 0;
+    markAll.hidden = state.unread - state.others <= 0;
+    othersLink.hidden = state.others === 0;
+    othersLink.textContent =
+      state.others === 1 ? "1 não lida em outros sistemas" : state.others + " não lidas em outros sistemas";
   };
   const renderBadge = () => {
     const n = state.unread;
@@ -737,7 +757,7 @@ form { margin: 0; }
     urgentBody.textContent = n.body || "";
     urgentBody.hidden = !n.body;
     urgentMeta.textContent = n.sender_name + " · " + ago(n.created_at);
-    if (n.link) urgentLink.setAttribute("href", n.link);
+    if (n.link) urgentLink.setAttribute("href", n.url || n.link);
     urgentLink.hidden = !n.link;
     urgent.hidden = false;
     urgent.classList.remove("arriving");
@@ -758,15 +778,15 @@ form { margin: 0; }
     const n = state.urgent.find((u) => u.id === shownUrgent);
     if (n) markRead(n);
   });
-  markAll.addEventListener("click", () => post("/api/notifications/read-all"));
+  markAll.addEventListener("click", () => post("/_hub/menu/notificacoes/lidas"));
   const applyState = (st) => {
-    state = { unread: st.unread || 0, recent: st.recent || [], urgent: st.urgent || [] };
+    state = { unread: st.unread || 0, others: st.unread_other_systems || 0, recent: st.recent || [], urgent: st.urgent || [] };
     renderBadge();
     renderNotes();
     showUrgent();
   };
   if (typeof EventSource === "function") {
-    const stream = new EventSource("/api/notifications/stream");
+    const stream = new EventSource("/_hub/menu/fluxo");
     stream.addEventListener("state", (e) => {
       try {
         applyState(JSON.parse(e.data));
@@ -781,4 +801,5 @@ form { margin: 0; }
   new MutationObserver(mount).observe(document.documentElement, { childList: true });
   mount();
   render();
+  loadSystems();
 })();

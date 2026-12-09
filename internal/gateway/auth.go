@@ -33,46 +33,46 @@ func (g *Gateway) startLogin(w http.ResponseWriter, r *http.Request, returnTo st
 	}
 	// The state is also kept in a cookie: the callback must come back to the
 	// same browser that started the login.
-	setCookie(w, loginStateCookie, ls.State, "/_hub/auth", int(loginStateTTL.Seconds()))
+	setCookie(w, loginStateCookie, ls.State, int(loginStateTTL.Seconds()))
 	http.Redirect(w, r, g.oidc.oauth.AuthCodeURL(ls.State, oidc.Nonce(ls.Nonce), oauth2.S256ChallengeOption(ls.CodeVerifier)), http.StatusFound)
 }
 
 func (g *Gateway) handleCallback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	clearCookie(w, loginStateCookie, "/_hub/auth")
+	clearCookie(w, loginStateCookie)
 
 	if q.Get("error") != "" {
-		loginError(w, http.StatusBadRequest, "O login foi cancelado ou recusado pelo provedor de identidade.")
+		g.loginError(w, http.StatusBadRequest, "O login foi cancelado ou recusado pelo provedor de identidade.")
 		return
 	}
 	state := q.Get("state")
 	c, err := r.Cookie(loginStateCookie)
 	if state == "" || err != nil || subtle.ConstantTimeCompare([]byte(c.Value), []byte(state)) != 1 {
-		loginError(w, http.StatusBadRequest, "O retorno do login não corresponde a um login iniciado neste navegador.")
+		g.loginError(w, http.StatusBadRequest, "O retorno do login não corresponde a um login iniciado neste navegador.")
 		return
 	}
 	ls, err := g.sessions.takeLoginState(r.Context(), state)
 	if errors.Is(err, errNoSession) {
-		loginError(w, http.StatusBadRequest, "Este retorno de login já foi usado ou expirou.")
+		g.loginError(w, http.StatusBadRequest, "Este retorno de login já foi usado ou expirou.")
 		return
 	}
 	if err != nil {
 		slog.Error("ler estado do login", "erro", err)
-		loginError(w, http.StatusServiceUnavailable, "Não foi possível concluir o login.")
+		g.loginError(w, http.StatusServiceUnavailable, "Não foi possível concluir o login.")
 		return
 	}
 
 	tok, err := g.oidc.oauth.Exchange(g.oidc.ctx(r.Context()), q.Get("code"), oauth2.VerifierOption(ls.CodeVerifier))
 	if err != nil {
 		slog.Warn("trocar código por tokens", "erro", err)
-		loginError(w, http.StatusBadGateway, "O provedor de identidade não confirmou o login.")
+		g.loginError(w, http.StatusBadGateway, "O provedor de identidade não confirmou o login.")
 		return
 	}
 	raw, _ := tok.Extra("id_token").(string)
 	claims, err := g.oidc.verify(r.Context(), raw)
 	if err != nil || subtle.ConstantTimeCompare([]byte(claims.Nonce), []byte(ls.Nonce)) != 1 {
 		slog.Warn("id_token inválido no login", "erro", err)
-		loginError(w, http.StatusBadGateway, "O provedor de identidade devolveu uma identidade inválida.")
+		g.loginError(w, http.StatusBadGateway, "O provedor de identidade devolveu uma identidade inválida.")
 		return
 	}
 
@@ -87,10 +87,10 @@ func (g *Gateway) handleCallback(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		slog.Error("criar sessão", "erro", err)
-		loginError(w, http.StatusServiceUnavailable, "Não foi possível concluir o login.")
+		g.loginError(w, http.StatusServiceUnavailable, "Não foi possível concluir o login.")
 		return
 	}
-	setCookie(w, sessionCookie, cookie, "/", 0)
+	setCookie(w, sessionCookie, cookie, 0)
 	http.Redirect(w, r, ls.ReturnTo, http.StatusFound)
 }
 
@@ -103,17 +103,24 @@ func (g *Gateway) handleLogout(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "Não foi possível sair.", http.StatusServiceUnavailable)
 				return
 			}
-			if g.oidc.endSession != "" {
-				target = g.oidc.endSession + "?" + url.Values{
-					"id_token_hint":            {sess.IDToken},
-					"post_logout_redirect_uri": {g.cfg.PublicURL + "/"},
-					"client_id":                {g.cfg.OIDCClientID},
-				}.Encode()
-			}
+			target = g.endSessionURL(sess)
 		}
 	}
-	clearCookie(w, sessionCookie, "/")
+	clearCookie(w, sessionCookie)
 	http.Redirect(w, r, target, http.StatusSeeOther)
+}
+
+// endSessionURL ends the session at the identity provider too, coming back to
+// the Hub's home.
+func (g *Gateway) endSessionURL(sess *Session) string {
+	if g.oidc.endSession == "" {
+		return g.cfg.PublicURL + "/"
+	}
+	return g.oidc.endSession + "?" + url.Values{
+		"id_token_hint":            {sess.IDToken},
+		"post_logout_redirect_uri": {g.cfg.PublicURL + "/"},
+		"client_id":                {g.cfg.OIDCClientID},
+	}.Encode()
 }
 
 // safeReturnTo only accepts paths on the Hub itself, so the login cannot be
@@ -142,13 +149,13 @@ var loginErrorPage = template.Must(template.New("erro").Parse(`<!doctype html>
 <style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5;color:#1f2328}a{color:#0b5cad}</style>
 </head><body>
 <h1>Não foi possível entrar</h1>
-<p>{{.}}</p>
-<p><a href="/_hub/auth/login">Tentar de novo</a></p>
+<p>{{.Message}}</p>
+<p><a href="{{.Hub}}/_hub/auth/login">Tentar de novo</a></p>
 </body></html>`))
 
-func loginError(w http.ResponseWriter, status int, msg string) {
+func (g *Gateway) loginError(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
-	_ = loginErrorPage.Execute(w, msg)
+	_ = loginErrorPage.Execute(w, map[string]string{"Hub": g.cfg.Origins.Hub(), "Message": msg})
 }

@@ -137,7 +137,7 @@ func TestRouteValidation(t *testing.T) {
 			t.Errorf("rota %q: esperava 400, veio %d", route, r.Code)
 		}
 	}
-	for _, route := range []string{"api", "admin", "assets", "editar"} {
+	for _, route := range []string{"api", "admin", "assets", "editar", "notificacoes", "meus-sistemas", "sistemas"} {
 		body := petsRegistration()
 		body["route"] = route
 		r := h.register(k.Value, body)

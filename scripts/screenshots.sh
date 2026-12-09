@@ -28,11 +28,11 @@ done
 
 if [[ "${SKIP_SEED:-}" != 1 ]]; then
   echo "== dados de demonstração"
-  HUB_E2E_URL=http://localhost:18300 HUB_E2E_KEYCLOAK_URL=http://localhost:18280 HUB_E2E_AUTHZ_URL=http://localhost:18302 \
+  HUB_E2E_URL=http://localhost:18300 HUB_E2E_SYSTEMS_URL='http://{rota}.localhost:18300' HUB_E2E_KEYCLOAK_URL=http://localhost:18280 HUB_E2E_AUTHZ_URL=http://localhost:18302 \
     HUB_E2E_KUBE_CONTEXT="$ctx" HUB_E2E_EXAMPLE=1 \
     go test -tags 'e2e demo' -count=1 -run TestDemoSeed ./e2e/...
 fi
 
 echo "== telas"
 (cd site && npm ci --silent && npx playwright install chromium >/dev/null &&
-  HUB_URL=http://localhost:18300 node scripts/screenshots.mjs ../docs/assets/screens)
+  HUB_URL=http://localhost:18300 SYSTEMS_URL='http://{rota}.localhost:18300' node scripts/screenshots.mjs ../docs/assets/screens)

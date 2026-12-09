@@ -107,7 +107,7 @@ func (h *harness) forgetDecisions() {
 
 func (h *harness) send(method, target, body string, header http.Header, cookies ...*http.Cookie) *http.Response {
 	h.t.Helper()
-	req := httptest.NewRequest(method, publicURL+target, strings.NewReader(body))
+	req := httptest.NewRequest(method, absolute(target), strings.NewReader(body))
 	for k, v := range header {
 		req.Header[k] = v
 	}
@@ -139,18 +139,25 @@ func TestForwardPreservesTheRequest(t *testing.T) {
 	backend, _ := echoBackend(t)
 	h.liveSystem("cadastro-pets", backend.URL, map[string][]string{"veterinarios": {"pets_ler"}})
 	sess := h.login("carla", "/")
+	sys := h.enter("cadastro-pets", sess)
 
 	hdr := http.Header{"Accept": {"application/json"}, identity.Header: {"forjado"}}
-	e := decodeEcho(t, h.send(http.MethodPost, "/cadastro-pets/pets?pagina=2", `{"nome":"Rex"}`, hdr, sess,
+	e := decodeEcho(t, h.send(http.MethodPost, petsURL+"/pets?pagina=2", `{"nome":"Rex"}`, hdr, sess, sys,
 		&http.Cookie{Name: "preferencia", Value: "escuro"}))
-	if e.Method != http.MethodPost || e.URI != "/cadastro-pets/pets?pagina=2" || e.Body != `{"nome":"Rex"}` || e.Host != "hub.test" {
-		t.Fatalf("o sistema deveria receber a requisição intacta: %+v", e)
+	if e.Method != http.MethodPost || e.URI != "/pets?pagina=2" || e.Body != `{"nome":"Rex"}` || e.Host != "cadastro-pets.sistemas.test" {
+		t.Fatalf("o sistema deveria receber a requisição intacta, sem prefixo: %+v", e)
 	}
 	if e.Cookie != "preferencia=escuro" {
-		t.Errorf("cookies do Hub não podem chegar ao sistema: %q", e.Cookie)
+		t.Errorf("cookies do Hub e da sessão do sistema não podem chegar ao sistema: %q", e.Cookie)
 	}
 	if e.Identity == "forjado" || e.Identity == "" {
 		t.Errorf("o cabeçalho de identidade deve ser o do gateway: %q", e.Identity)
+	}
+
+	// The Hub's own API, asked at the system's origin, is the system's.
+	e = decodeEcho(t, h.send(http.MethodGet, petsURL+"/api/admin/systems", "", apiCall, sys))
+	if e.URI != "/api/admin/systems" {
+		t.Errorf("/api no endereço do sistema deveria chegar ao sistema: %+v", e)
 	}
 }
 
@@ -160,7 +167,7 @@ func TestSystemReceivesItsTokenWithPermissions(t *testing.T) {
 	h.liveSystem("cadastro-pets", backend.URL, map[string][]string{"veterinarios": {"pets_ler", "pets_criar"}})
 	sess := h.login("carla", "/")
 
-	e := decodeEcho(t, h.send(http.MethodGet, "/cadastro-pets/", "", apiCall, sess))
+	e := decodeEcho(t, h.send(http.MethodGet, petsURL+"/", "", apiCall, h.enter("cadastro-pets", sess)))
 	jwks := httptest.NewServer(h.signer.JWKSHandler())
 	defer jwks.Close()
 	v := identity.NewVerifier(jwks.URL, jwks.Client())
@@ -181,7 +188,7 @@ func TestRoleWithoutPermissionsStillEnters(t *testing.T) {
 	backend, _ := echoBackend(t)
 	h.liveSystem("cadastro-pets", backend.URL, map[string][]string{"veterinarios": nil})
 	sess := h.login("carla", "/")
-	e := decodeEcho(t, h.send(http.MethodGet, "/cadastro-pets/", "", apiCall, sess))
+	e := decodeEcho(t, h.send(http.MethodGet, petsURL+"/", "", apiCall, h.enter("cadastro-pets", sess)))
 
 	jwks := httptest.NewServer(h.signer.JWKSHandler())
 	defer jwks.Close()
@@ -191,27 +198,142 @@ func TestRoleWithoutPermissionsStillEnters(t *testing.T) {
 	}
 }
 
-func TestSystemRoutesWithoutSession(t *testing.T) {
+func TestEntryThroughTheHub(t *testing.T) {
 	h := newHarness(t)
 	backend, calls := echoBackend(t)
 	h.liveSystem("cadastro-pets", backend.URL, map[string][]string{"veterinarios": {"pets_ler"}})
 
-	resp := h.send(http.MethodGet, "/cadastro-pets/pets/7", "", navigation)
-	if resp.StatusCode != http.StatusFound || !strings.HasPrefix(resp.Header.Get("Location"), h.idp.Issuer()) {
-		t.Fatalf("navegação sem sessão deveria ir ao login, veio %d", resp.StatusCode)
+	// A direct link, without any session: to the Hub, to the login, back.
+	resp := h.send(http.MethodGet, petsURL+"/pets/7?aba=vacinas", "", navigation)
+	state := cookieNamed(resp, entryStateCookie)
+	loc := resp.Header.Get("Location")
+	if resp.StatusCode != http.StatusSeeOther || state == nil || !strings.HasPrefix(loc, publicURL+"/_hub/entrar/cadastro-pets?") {
+		t.Fatalf("navegação sem sessão deveria ir à entrada no Hub, veio %d %q", resp.StatusCode, loc)
 	}
-	var returnTo string
-	h.pool.QueryRow(context.Background(), `SELECT return_to FROM login_states`).Scan(&returnTo)
-	if returnTo != "/cadastro-pets/pets/7" {
-		t.Errorf("depois do login deveria voltar ao link direto, guardou %q", returnTo)
+	if !state.HttpOnly || !state.Secure || state.Path != "/" || state.Domain != "" {
+		t.Errorf("cookie de estado deveria ser __Host-: %+v", state)
+	}
+	authURL, loginState := func() (string, *http.Cookie) {
+		r := h.send(http.MethodGet, loc, "", navigation)
+		if r.StatusCode != http.StatusFound || !strings.HasPrefix(r.Header.Get("Location"), h.idp.Issuer()) {
+			t.Fatalf("entrada sem sessão no Hub deveria ir ao login, veio %d", r.StatusCode)
+		}
+		return r.Header.Get("Location"), cookieNamed(r, loginStateCookie)
+	}()
+	resp = h.send(http.MethodGet, callbackPath(t, h.idp.Authorize(authURL, "carla")), "", navigation, loginState)
+	hub := cookieNamed(resp, sessionCookie)
+	if resp.StatusCode != http.StatusFound || hub == nil || resp.Header.Get("Location") != strings.TrimPrefix(loc, publicURL) {
+		t.Fatalf("o login deveria voltar à entrada, veio %d %q", resp.StatusCode, resp.Header.Get("Location"))
+	}
+	resp = h.send(http.MethodGet, loc, "", navigation, hub)
+	next := resp.Header.Get("Location")
+	if resp.StatusCode != http.StatusSeeOther || !strings.HasPrefix(next, petsURL+"/_hub/sessao?codigo=") {
+		t.Fatalf("a entrada deveria levar ao sistema com o código, veio %d %q", resp.StatusCode, next)
+	}
+	if resp.Header.Get("Referrer-Policy") != "no-referrer" || cookieNamed(resp, sessionCookie) != nil {
+		t.Errorf("a passagem não pode vazar o código nem a sessão do Hub: %v", resp.Header)
+	}
+	resp = h.send(http.MethodGet, next, "", navigation, state)
+	sys := cookieNamed(resp, systemSessionCookie)
+	if resp.StatusCode != http.StatusSeeOther || sys == nil || resp.Header.Get("Location") != "/pets/7?aba=vacinas" {
+		t.Fatalf("o código deveria virar sessão e voltar ao link, veio %d %q", resp.StatusCode, resp.Header.Get("Location"))
+	}
+	if !sys.HttpOnly || !sys.Secure || sys.Path != "/" || sys.Domain != "" || sys.Value == hub.Value {
+		t.Errorf("cookie da sessão do sistema = %+v", sys)
+	}
+	e := decodeEcho(t, h.send(http.MethodGet, petsURL+"/pets/7?aba=vacinas", "", navigation, sys))
+	if e.URI != "/pets/7?aba=vacinas" {
+		t.Errorf("sistema recebeu %q", e.URI)
 	}
 
-	resp = h.send(http.MethodGet, "/cadastro-pets/api/pets", "", apiCall)
-	if resp.StatusCode != http.StatusUnauthorized || resp.Header.Get("Location") != "" {
-		t.Fatalf("chamada sem sessão deveria receber 401 sem redirecionar, veio %d", resp.StatusCode)
+	// The same code again creates nothing and starts over.
+	resp = h.send(http.MethodGet, next, "", navigation, state)
+	if resp.StatusCode != http.StatusSeeOther || cookieNamed(resp, systemSessionCookie) != nil ||
+		!strings.HasPrefix(resp.Header.Get("Location"), publicURL+"/_hub/entrar/cadastro-pets?") {
+		t.Fatalf("código reaproveitado deveria recomeçar a entrada, veio %d %q", resp.StatusCode, resp.Header.Get("Location"))
+	}
+
+	// Calls without a system session get a 401, the Hub's session included.
+	*calls = 0
+	for _, c := range [][]*http.Cookie{nil, {hub}} {
+		resp = h.send(http.MethodGet, petsURL+"/api/pets", "", apiCall, c...)
+		if resp.StatusCode != http.StatusUnauthorized || resp.Header.Get("Location") != "" {
+			t.Fatalf("chamada sem sessão do sistema deveria receber 401 sem redirecionar, veio %d", resp.StatusCode)
+		}
 	}
 	if *calls != 0 {
-		t.Fatal("nada pode chegar ao sistema sem sessão")
+		t.Fatal("nada pode chegar ao sistema sem sessão do sistema")
+	}
+}
+
+func TestEntryCodeIsBoundToBrowserSystemAndTime(t *testing.T) {
+	h := newHarness(t)
+	backend, _ := echoBackend(t)
+	h.liveSystem("cadastro-pets", backend.URL, map[string][]string{"veterinarios": {"pets_ler"}})
+	h.liveSystem("agenda", backend.URL, map[string][]string{"veterinarios": {"pets_ler"}})
+	hub := h.login("carla", "/")
+	ctx := context.Background()
+
+	code := func(route string) (string, *http.Cookie) {
+		resp := h.send(http.MethodGet, h.gw.cfg.Origins.System(route)+"/", "", navigation)
+		state := cookieNamed(resp, entryStateCookie)
+		resp = h.send(http.MethodGet, resp.Header.Get("Location"), "", navigation, hub)
+		return resp.Header.Get("Location"), state
+	}
+	restarts := func(name string, resp *http.Response) {
+		t.Helper()
+		if resp.StatusCode != http.StatusSeeOther || cookieNamed(resp, systemSessionCookie) != nil ||
+			!strings.Contains(resp.Header.Get("Location"), "/_hub/entrar/") {
+			t.Errorf("%s: esperava recomeçar a entrada sem sessão, veio %d %q", name, resp.StatusCode, resp.Header.Get("Location"))
+		}
+	}
+
+	next, _ := code("cadastro-pets")
+	restarts("estado de outro navegador", h.send(http.MethodGet, next, "", navigation, &http.Cookie{Name: entryStateCookie, Value: "outro"}))
+
+	next, state := code("cadastro-pets")
+	resp := h.send(http.MethodGet, next, "", navigation)
+	if resp.StatusCode != http.StatusBadRequest || cookieNamed(resp, systemSessionCookie) != nil {
+		t.Errorf("sem cookie de estado: esperava 400, veio %d", resp.StatusCode)
+	}
+
+	next, state = code("agenda")
+	restarts("código de outro sistema", h.send(http.MethodGet, strings.Replace(next, "agenda.", "cadastro-pets.", 1), "", navigation, state))
+
+	next, state = code("cadastro-pets")
+	h.pool.Exec(ctx, `UPDATE system_entry_codes SET created_at = now() - interval '61 seconds'`)
+	restarts("código vencido", h.send(http.MethodGet, next, "", navigation, state))
+
+	var n int
+	h.pool.QueryRow(ctx, `SELECT count(*) FROM system_sessions`).Scan(&n)
+	if n != 0 {
+		t.Fatalf("nenhuma sessão de sistema deveria existir, há %d", n)
+	}
+	if entryCodeTTL > 60*time.Second {
+		t.Fatal("o código não pode valer mais que 60 segundos")
+	}
+}
+
+func TestSystemSessionIsBoundToItsOriginAndToTheHub(t *testing.T) {
+	h := newHarness(t)
+	backend, _ := echoBackend(t)
+	h.liveSystem("cadastro-pets", backend.URL, map[string][]string{"veterinarios": {"pets_ler"}})
+	h.liveSystem("agenda", backend.URL, map[string][]string{"veterinarios": {"pets_ler"}})
+	hub := h.login("carla", "/")
+	pets := h.enter("cadastro-pets", hub)
+
+	if resp := h.send(http.MethodGet, "http://agenda.sistemas.test/api/x", "", apiCall, pets); resp.StatusCode != http.StatusUnauthorized {
+		t.Errorf("a sessão do cadastro-pets não vale na agenda, veio %d", resp.StatusCode)
+	}
+	hubAs := &http.Cookie{Name: sessionCookie, Value: pets.Value}
+	if resp := h.send(http.MethodGet, "/api/me", "", apiCall, hubAs); resp.StatusCode != http.StatusUnauthorized {
+		t.Errorf("a sessão do sistema não vale no Hub, veio %d", resp.StatusCode)
+	}
+	decodeEcho(t, h.send(http.MethodGet, petsURL+"/", "", apiCall, pets))
+
+	h.send(http.MethodPost, "/_hub/auth/logout", "", nil, hub)
+	if resp := h.send(http.MethodGet, petsURL+"/", "", apiCall, pets); resp.StatusCode != http.StatusUnauthorized {
+		t.Errorf("depois da saída do Hub a sessão do sistema acaba, veio %d", resp.StatusCode)
 	}
 }
 
@@ -221,17 +343,19 @@ func TestEntryBarrier(t *testing.T) {
 	sys := h.liveSystem("cadastro-pets", backend.URL, map[string][]string{"outro-grupo": {"pets_ler"}})
 	sess := h.login("carla", "/")
 
-	resp := h.send(http.MethodGet, "/cadastro-pets/", "", navigation, sess)
+	resp := h.send(http.MethodGet, petsURL+"/", "", navigation)
+	resp = h.send(http.MethodGet, resp.Header.Get("Location"), "", navigation, sess)
 	body := bodyString(resp)
 	if resp.StatusCode != http.StatusForbidden || !strings.Contains(body, "Você não tem acesso a Cadastro de Pets") || !strings.Contains(resp.Header.Get("Content-Type"), "text/html") {
 		t.Fatalf("pessoa sem role deveria ver a página de recusa (403), veio %d: %s", resp.StatusCode, body)
 	}
-	resp = h.send(http.MethodGet, "/cadastro-pets/api/pets", "", apiCall, sess)
-	if resp.StatusCode != http.StatusForbidden || !strings.Contains(resp.Header.Get("Content-Type"), "application/json") {
-		t.Fatalf("chamada recusada deveria receber 403 em JSON, veio %d", resp.StatusCode)
+	if !strings.Contains(body, `href="`+publicURL+`/"`) {
+		t.Errorf("a página de recusa deveria levar ao Hub: %s", body)
 	}
-	if *calls != 0 {
-		t.Fatal("a requisição recusada não pode chegar ao sistema")
+	var codes int
+	h.pool.QueryRow(context.Background(), `SELECT count(*) FROM system_entry_codes`).Scan(&codes)
+	if codes != 0 || *calls != 0 {
+		t.Fatalf("recusa não cria código nem chega ao sistema (%d códigos, %d chamadas)", codes, *calls)
 	}
 
 	// Granting access to carla's group, then taking it away again.
@@ -241,18 +365,60 @@ func TestEntryBarrier(t *testing.T) {
 	grant := []authz.Tuple{authz.RoleAccess(role, sys.Route), authz.RoleGrant("veterinarios", role)}
 	h.fga.Write(context.Background(), sys.Store, grant, nil)
 	h.forgetDecisions()
-	decodeEcho(t, h.send(http.MethodGet, "/cadastro-pets/", "", apiCall, sess))
+	pets := h.enter("cadastro-pets", sess)
+	decodeEcho(t, h.send(http.MethodGet, petsURL+"/", "", apiCall, pets))
 
 	h.fga.Write(context.Background(), sys.Store, nil, grant)
-	if resp := h.send(http.MethodGet, "/cadastro-pets/", "", apiCall, sess); resp.StatusCode != http.StatusOK {
+	if resp := h.send(http.MethodGet, petsURL+"/", "", apiCall, pets); resp.StatusCode != http.StatusOK {
 		t.Fatalf("dentro da janela de cache a decisão anterior ainda vale, veio %d", resp.StatusCode)
 	}
 	h.forgetDecisions()
-	if resp := h.send(http.MethodGet, "/cadastro-pets/", "", apiCall, sess); resp.StatusCode != http.StatusForbidden {
-		t.Fatalf("depois da janela a retirada deveria valer, veio %d", resp.StatusCode)
+	if resp := h.send(http.MethodGet, petsURL+"/api/pets", "", apiCall, pets); resp.StatusCode != http.StatusForbidden || !strings.Contains(resp.Header.Get("Content-Type"), "application/json") {
+		t.Fatalf("depois da janela a retirada deveria valer com 403 em JSON, veio %d", resp.StatusCode)
+	}
+	resp = h.send(http.MethodGet, petsURL+"/", "", navigation, pets)
+	if body := bodyString(resp); resp.StatusCode != http.StatusForbidden || !strings.Contains(body, `href="`+publicURL+`/"`) {
+		t.Fatalf("a página de recusa no sistema deveria levar ao Hub, veio %d: %s", resp.StatusCode, body)
 	}
 	if decisionTTL > 10*time.Second {
 		t.Fatal("a janela de cache não pode passar de 10 segundos")
+	}
+}
+
+func TestOldAddressesLeadToTheSystem(t *testing.T) {
+	h := newHarness(t)
+	backend, calls := echoBackend(t)
+	h.liveSystem("cadastro-pets", backend.URL, map[string][]string{"veterinarios": {"pets_ler"}})
+	sess := h.login("carla", "/")
+
+	for target, want := range map[string]string{
+		"/cadastro-pets/pets/7?aba=vacinas": petsURL + "/pets/7?aba=vacinas",
+		"/cadastro-pets":                    petsURL + "/",
+		"/cadastro-pets/":                   petsURL + "/",
+	} {
+		resp := h.send(http.MethodGet, target, "", navigation, sess)
+		if resp.StatusCode != http.StatusFound || resp.Header.Get("Location") != want {
+			t.Errorf("%s: esperava ir a %s, veio %d %q", target, want, resp.StatusCode, resp.Header.Get("Location"))
+		}
+	}
+	resp := h.send(http.MethodPost, "/cadastro-pets/api/pets", "{}", apiCall, sess)
+	if resp.StatusCode != http.StatusNotFound || *calls != 0 {
+		t.Fatalf("chamada antiga deveria receber 404 sem chegar ao sistema, veio %d (%d chamadas)", resp.StatusCode, *calls)
+	}
+}
+
+func TestUnknownHosts(t *testing.T) {
+	h := newHarness(t)
+	resp := h.send(http.MethodGet, "http://nada.sistemas.test/", "", navigation)
+	if body := bodyString(resp); resp.StatusCode != http.StatusNotFound || !strings.Contains(body, "Endereço não encontrado") {
+		t.Fatalf("host de sistema inexistente: esperava a página 404, veio %d: %s", resp.StatusCode, body)
+	}
+	resp = h.send(http.MethodGet, "http://hub-gateway.hub.svc/_hub/healthz", "", nil)
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("a checagem de saúde responde em qualquer host, veio %d", resp.StatusCode)
+	}
+	if resp := h.send(http.MethodGet, "http://hub-gateway.hub.svc/api/me", "", apiCall); resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("fora dos hosts do Hub e dos sistemas só há saúde e chaves, veio %d", resp.StatusCode)
 	}
 }
 
@@ -261,6 +427,9 @@ func TestOnlyApprovedSystemsAreRouted(t *testing.T) {
 	backend, calls := echoBackend(t)
 	sys := h.liveSystem("cadastro-pets", backend.URL, map[string][]string{"veterinarios": {"pets_ler"}})
 	ctx := context.Background()
+	sess := h.login("carla", "/")
+	pets := h.enter("cadastro-pets", sess)
+	*calls = 0
 
 	e, ok, err := h.gw.systems.catalog.lookup(ctx, "cadastro-pets")
 	if err != nil || !ok || e.Target.Host != strings.TrimPrefix(backend.URL, "http://") || len(e.Permissions) != 3 {
@@ -277,10 +446,13 @@ func TestOnlyApprovedSystemsAreRouted(t *testing.T) {
 		t.Fatal("depois da janela o sistema desativado sai do catálogo")
 	}
 
-	sess := h.login("carla", "/")
-	resp := h.send(http.MethodGet, "/cadastro-pets/", "", apiCall, sess)
+	resp := h.send(http.MethodGet, petsURL+"/", "", navigation, pets)
+	if resp.StatusCode != http.StatusNotFound || *calls != 0 {
+		t.Fatalf("endereço de sistema desativado mostra que não existe (%d, %d chamadas)", resp.StatusCode, *calls)
+	}
+	resp = h.send(http.MethodGet, "/cadastro-pets/", "", apiCall, sess)
 	if resp.StatusCode != http.StatusOK || *calls != 0 {
-		t.Fatalf("rota de sistema desativado vai para o Hub, não para o sistema (%d, %d chamadas)", resp.StatusCode, *calls)
+		t.Fatalf("caminho antigo de sistema desativado vai para o Hub, não para o sistema (%d, %d chamadas)", resp.StatusCode, *calls)
 	}
 }
 
@@ -291,10 +463,10 @@ func TestUnavailableSystemPage(t *testing.T) {
 	h.liveSystem("cadastro-pets", dead.URL, map[string][]string{"veterinarios": {"pets_ler"}})
 	sess := h.login("carla", "/")
 
-	resp := h.send(http.MethodGet, "/cadastro-pets/", "", navigation, sess)
+	resp := h.send(http.MethodGet, petsURL+"/", "", navigation, h.enter("cadastro-pets", sess))
 	body := bodyString(resp)
-	if resp.StatusCode != http.StatusBadGateway || !strings.Contains(body, "Cadastro de Pets está indisponível") {
-		t.Fatalf("esperava a página de indisponível (502), veio %d: %s", resp.StatusCode, body)
+	if resp.StatusCode != http.StatusBadGateway || !strings.Contains(body, "Cadastro de Pets está indisponível") || !strings.Contains(body, `href="`+publicURL+`/"`) {
+		t.Fatalf("esperava a página de indisponível (502) com link ao Hub, veio %d: %s", resp.StatusCode, body)
 	}
 }
 
@@ -322,12 +494,13 @@ func TestStreamingAndWebSocket(t *testing.T) {
 	}))
 	defer backend.Close()
 	h.liveSystem("cadastro-pets", backend.URL, map[string][]string{"veterinarios": {"pets_ler"}})
-	sess := h.login("carla", "/")
+	sys := h.enter("cadastro-pets", h.login("carla", "/"))
 	front := httptest.NewServer(h.h)
 	defer front.Close()
 
-	req, _ := http.NewRequest(http.MethodGet, front.URL+"/cadastro-pets/eventos", nil)
-	req.AddCookie(&http.Cookie{Name: sessionCookie, Value: sess.Value})
+	req, _ := http.NewRequest(http.MethodGet, front.URL+"/eventos", nil)
+	req.Host = "cadastro-pets.sistemas.test"
+	req.AddCookie(&http.Cookie{Name: systemSessionCookie, Value: sys.Value})
 	resp, err := front.Client().Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -349,7 +522,7 @@ func TestStreamingAndWebSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	fmt.Fprintf(conn, "GET /cadastro-pets/ws HTTP/1.1\r\nHost: hub.test\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nCookie: %s=%s\r\n\r\n", sessionCookie, sess.Value)
+	fmt.Fprintf(conn, "GET /ws HTTP/1.1\r\nHost: cadastro-pets.sistemas.test\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nCookie: %s=%s\r\n\r\n", systemSessionCookie, sys.Value)
 	br := bufio.NewReader(conn)
 	status, _ := br.ReadString('\n')
 	if !strings.Contains(status, "101") {
@@ -380,17 +553,20 @@ func TestEntriesAndRefusalsAreAuditedOncePerSession(t *testing.T) {
 	}
 
 	carla := h.login("carla", "/")
+	pets := h.enter("cadastro-pets", carla)
 	for range 3 {
-		decodeEcho(t, h.send(http.MethodGet, "/cadastro-pets/", "", apiCall, carla))
+		decodeEcho(t, h.send(http.MethodGet, petsURL+"/", "", apiCall, pets))
 		h.forgetDecisions()
 	}
+	h.enter("cadastro-pets", carla)
 	if n := count("entrar"); n != 1 {
 		t.Fatalf("esperava uma entrada registrada, há %d", n)
 	}
 
 	ana := h.login("ana", "/")
 	for range 3 {
-		h.send(http.MethodGet, "/cadastro-pets/", "", apiCall, ana)
+		resp := h.send(http.MethodGet, petsURL+"/", "", navigation)
+		h.send(http.MethodGet, resp.Header.Get("Location"), "", navigation, ana)
 		h.forgetDecisions()
 	}
 	if n := count("acesso_recusado"); n != 1 {
@@ -399,8 +575,35 @@ func TestEntriesAndRefusalsAreAuditedOncePerSession(t *testing.T) {
 
 	h.send(http.MethodPost, "/_hub/auth/logout", "", nil, carla)
 	carla = h.login("carla", "/")
-	decodeEcho(t, h.send(http.MethodGet, "/cadastro-pets/", "", apiCall, carla))
+	decodeEcho(t, h.send(http.MethodGet, petsURL+"/", "", apiCall, h.enter("cadastro-pets", carla)))
 	if n := count("entrar"); n != 2 {
 		t.Fatalf("uma nova sessão deveria registrar nova entrada, há %d", n)
+	}
+}
+
+func TestSystemSessionRefreshesTheHubTokens(t *testing.T) {
+	h := newHarness(t)
+	backend, _ := echoBackend(t)
+	h.liveSystem("cadastro-pets", backend.URL, map[string][]string{"veterinarios": {"pets_ler"}})
+	pets := h.enter("cadastro-pets", h.login("carla", "/"))
+
+	h.idp.SetTokenTTL(5 * time.Second)
+	h.pool.Exec(context.Background(), `UPDATE sessions SET token_expires_at = now()`)
+	before := h.idp.RefreshCount
+	decodeEcho(t, h.send(http.MethodGet, petsURL+"/", "", apiCall, pets))
+	if h.idp.RefreshCount != before+1 {
+		t.Fatalf("a sessão do sistema deveria renovar o token da sessão do Hub (%d renovações)", h.idp.RefreshCount-before)
+	}
+
+	h.idp.RejectRefresh(true)
+	h.pool.Exec(context.Background(), `UPDATE sessions SET token_expires_at = now()`)
+	resp := h.send(http.MethodGet, petsURL+"/", "", apiCall, pets)
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("renovação recusada encerra a sessão do sistema, veio %d", resp.StatusCode)
+	}
+	var n int
+	h.pool.QueryRow(context.Background(), `SELECT count(*) FROM system_sessions`).Scan(&n)
+	if n != 0 {
+		t.Fatal("as sessões dos sistemas acabam com a do Hub")
 	}
 }

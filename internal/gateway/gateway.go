@@ -14,13 +14,18 @@ import (
 
 	"github.com/alanyoshida/hub_portal/internal/authz"
 	"github.com/alanyoshida/hub_portal/internal/config"
-	"github.com/alanyoshida/hub_portal/internal/hubmenu"
 	"github.com/alanyoshida/hub_portal/internal/identity"
 )
 
 const (
-	sessionCookie    = "hub_session"
-	loginStateCookie = "hub_login_state"
+	// The __Host- prefix makes browsers keep each cookie to the exact origin
+	// that set it: secure, for every path, never shared with other hosts.
+	sessionCookie    = "__Host-hub_session"
+	loginStateCookie = "__Host-hub_login_state"
+	// systemSessionCookie is a person's session at one system's origin.
+	systemSessionCookie = "__Host-hub_sistema"
+	// entryStateCookie ties an entry code to the browser that asked for it.
+	entryStateCookie = "__Host-hub_entrada"
 	// Tokens this close to expiring are refreshed before forwarding, so they
 	// never expire while a request is in flight.
 	refreshSkew = 15 * time.Second
@@ -48,6 +53,10 @@ type Options struct {
 	Forward http.Handler
 	// JWKS publishes the keys that verify the identity tokens.
 	JWKS http.Handler
+	// MenuForward receives the menu's calls made at a system's origin, with
+	// the path already turned into /api/menu/<route>/... and PrincipalFrom
+	// returning the person behind it.
+	MenuForward http.Handler
 	// Signer and FGA enable the routes of registered systems. Without them
 	// the gateway serves only the Hub itself.
 	Signer *identity.Signer
@@ -59,8 +68,10 @@ type Gateway struct {
 	sessions *sessionStore
 	oidc     *oidcClient
 	forward  http.Handler
+	menu     http.Handler
 	jwks     http.Handler
 	systems  *systemRouter
+	sysHub   http.Handler
 }
 
 func New(ctx context.Context, cfg config.Gateway, pool *pgxpool.Pool, opts Options) (*Gateway, error) {
@@ -72,33 +83,64 @@ func New(ctx context.Context, cfg config.Gateway, pool *pgxpool.Pool, opts Optio
 	if fwd == nil {
 		fwd = http.NotFoundHandler()
 	}
-	g := &Gateway{cfg: cfg, sessions: &sessionStore{pool: pool}, oidc: oc, forward: fwd, jwks: opts.JWKS}
-	if opts.Signer != nil && opts.FGA != nil {
-		g.systems = newSystemRouter(pool, opts.FGA, opts.Signer)
+	menu := opts.MenuForward
+	if menu == nil {
+		menu = http.NotFoundHandler()
 	}
+	g := &Gateway{cfg: cfg, sessions: &sessionStore{pool: pool}, oidc: oc, forward: fwd, menu: menu, jwks: opts.JWKS}
+	if opts.Signer != nil && opts.FGA != nil {
+		g.systems = newSystemRouter(pool, opts.FGA, opts.Signer, cfg.Origins.Hub())
+	}
+	g.sysHub = g.systemHub()
 	return g, nil
 }
 
+// Handler serves the Hub at its own host and each approved system at the
+// host made from its route. Other hosts get only the health check and the
+// keys, which the cluster reaches by the Service name.
 func (g *Gateway) Handler() http.Handler {
-	mux := http.NewServeMux()
+	hub := http.NewServeMux()
+	g.infra(hub)
+	hub.HandleFunc("GET /_hub/auth/login", g.handleLogin)
+	hub.HandleFunc("GET /_hub/auth/callback", g.handleCallback)
+	hub.HandleFunc("POST /_hub/auth/logout", g.handleLogout)
+	hub.HandleFunc("GET /_hub/entrar/{rota}", g.handleEntry)
+	// Pipelines authenticate with a registration key, checked by the admin.
+	hub.Handle("/api/registration/", g.forward)
+	hub.HandleFunc("/", g.dispatch)
+	hubOnly := g.sameOrigin(g.cfg.Origins.HubScheme(), hub)
+
+	other := http.NewServeMux()
+	g.infra(other)
+	other.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		g.page(w, r, http.StatusNotFound, "Endereço não encontrado", "Nenhum sistema do Hub responde neste endereço.")
+	})
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if g.cfg.Origins.IsHub(r.Host) {
+			hubOnly.ServeHTTP(w, r)
+			return
+		}
+		if route, ok := g.cfg.Origins.RouteForHost(r.Host); ok {
+			g.serveSystemOrigin(w, r, route)
+			return
+		}
+		other.ServeHTTP(w, r)
+	})
+}
+
+func (g *Gateway) infra(mux *http.ServeMux) {
 	mux.HandleFunc("GET /_hub/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
-	mux.HandleFunc("GET /_hub/auth/login", g.handleLogin)
-	mux.HandleFunc("GET /_hub/auth/callback", g.handleCallback)
-	mux.HandleFunc("POST /_hub/auth/logout", g.handleLogout)
 	if g.jwks != nil {
 		mux.Handle("GET /_hub/.well-known/jwks.json", g.jwks)
 	}
-	mux.Handle("GET "+hubmenu.Path, hubmenu.Handler())
-	// Pipelines authenticate with a registration key, checked by the admin.
-	mux.Handle("/api/registration/", g.forward)
-	mux.HandleFunc("/", g.dispatch)
-	return mux
 }
 
-// dispatch sends the routes of approved systems to the system router and
-// everything else to the Hub's admin.
+// dispatch sends everything at the Hub's host to the Hub's admin, except the
+// old addresses of systems, /<route>/..., which now live at the system's own
+// origin: a page load is sent there, anything else gets a 404.
 func (g *Gateway) dispatch(w http.ResponseWriter, r *http.Request) {
 	if g.systems != nil {
 		e, ok, err := g.systems.catalog.lookup(r.Context(), firstSegment(r.URL.Path))
@@ -108,11 +150,28 @@ func (g *Gateway) dispatch(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if ok {
-			g.serveSystem(w, r, e)
+			g.redirectOldAddress(w, r, e)
 			return
 		}
 	}
 	g.requireSession(w, r)
+}
+
+func (g *Gateway) redirectOldAddress(w http.ResponseWriter, r *http.Request, e catalogEntry) {
+	if !wantsHTML(r) {
+		g.page(w, r, http.StatusNotFound, "Endereço não encontrado",
+			e.Name+" agora tem endereço próprio: "+g.cfg.Origins.System(e.Route)+"/")
+		return
+	}
+	rest := strings.TrimPrefix(r.URL.EscapedPath(), "/"+e.Route)
+	if rest == "" {
+		rest = "/"
+	}
+	target := g.cfg.Origins.System(e.Route) + rest
+	if r.URL.RawQuery != "" {
+		target += "?" + r.URL.RawQuery
+	}
+	http.Redirect(w, r, target, http.StatusFound)
 }
 
 func (g *Gateway) requireSession(w http.ResponseWriter, r *http.Request) {
@@ -129,15 +188,22 @@ func (g *Gateway) requireSession(w http.ResponseWriter, r *http.Request) {
 // needed. Without one it answers the request itself: a navigation goes to the
 // login, anything else gets a 401.
 func (g *Gateway) session(w http.ResponseWriter, r *http.Request, navigation bool) (*Session, bool) {
+	deny := func() { g.unauthenticated(w, r, navigation) }
 	c, err := r.Cookie(sessionCookie)
 	if err != nil {
-		g.unauthenticated(w, r, navigation)
+		deny()
 		return nil, false
 	}
 	sess, err := g.sessions.get(r.Context(), c.Value)
+	return g.usable(r.Context(), w, sess, err, sessionCookie, deny)
+}
+
+// usable checks a session just read for a request, refreshing the provider
+// tokens when needed. Without a valid one it clears cookie and calls deny.
+func (g *Gateway) usable(ctx context.Context, w http.ResponseWriter, sess *Session, err error, cookie string, deny func()) (*Session, bool) {
 	if errors.Is(err, errNoSession) {
-		clearCookie(w, sessionCookie, "/")
-		g.unauthenticated(w, r, navigation)
+		clearCookie(w, cookie)
+		deny()
 		return nil, false
 	}
 	if err != nil {
@@ -147,15 +213,15 @@ func (g *Gateway) session(w http.ResponseWriter, r *http.Request, navigation boo
 	}
 
 	if time.Until(sess.TokenExpiresAt) < refreshSkew {
-		sess, err = g.refresh(r.Context(), sess)
+		sess, err = g.refresh(ctx, sess)
 		if err != nil {
 			slog.Error("renovar token", "erro", err)
 			http.Error(w, "Não foi possível validar a sessão.", http.StatusServiceUnavailable)
 			return nil, false
 		}
 		if sess == nil {
-			clearCookie(w, sessionCookie, "/")
-			g.unauthenticated(w, r, navigation)
+			clearCookie(w, cookie)
+			deny()
 			return nil, false
 		}
 	}
@@ -214,13 +280,15 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func setCookie(w http.ResponseWriter, name, value, path string, maxAge int) {
+// setCookie sets one of the gateway's own cookies, all __Host- cookies: kept
+// by the browser for this origin only, for every path, on secure connections.
+func setCookie(w http.ResponseWriter, name, value string, maxAge int) {
 	http.SetCookie(w, &http.Cookie{
-		Name: name, Value: value, Path: path, MaxAge: maxAge,
+		Name: name, Value: value, Path: "/", MaxAge: maxAge,
 		HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode,
 	})
 }
 
-func clearCookie(w http.ResponseWriter, name, path string) {
-	setCookie(w, name, "", path, -1)
+func clearCookie(w http.ResponseWriter, name string) {
+	setCookie(w, name, "", -1)
 }

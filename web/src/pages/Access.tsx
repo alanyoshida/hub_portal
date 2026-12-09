@@ -77,7 +77,7 @@ export function Access() {
         </dd>
         <dt>Rota</dt>
         <dd>
-          <code>/{sys.route}</code>
+          <code>{sys.route}</code>
         </dd>
         <dt>Modelo</dt>
         <dd>

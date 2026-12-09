@@ -22,15 +22,15 @@ As clínicas e quem trabalha em cada uma:
 
 Ao iniciar, o sistema grava no Hub os membros das clínicas e a clínica de cada pet guardado, e só fica pronto (`/healthz` 204) depois disso. Ao cadastrar, grava a clínica do pet novo; ao excluir, apaga a relação.
 
-Rotas, todas sob o prefixo `/cadastro-pets`, que o gateway repassa inteiro:
+Rotas, na raiz do endereço próprio do sistema (`https://cadastro-pets.sistemas.empresa/`), que o gateway repassa como foram pedidas:
 
 | Rota | Permissão | Regra por registro |
 |------|-----------|--------------------|
-| `GET /cadastro-pets/` | página HTML | mostra as clínicas da pessoa |
-| `GET /cadastro-pets/api/pets` | `pets_ler` | `editavel` em cada pet |
-| `POST /cadastro-pets/api/pets` | `pets_criar` | `member` da clínica escolhida |
-| `PATCH /cadastro-pets/api/pets/{id}` | `pets_editar` | `editor` do pet |
-| `DELETE /cadastro-pets/api/pets/{id}` | `pets_excluir` | `editor` do pet, sem atraso |
+| `GET /` | página HTML | mostra as clínicas da pessoa |
+| `GET /api/pets` | `pets_ler` | `editavel` em cada pet |
+| `POST /api/pets` | `pets_criar` | `member` da clínica escolhida |
+| `PATCH /api/pets/{id}` | `pets_editar` | `editor` do pet |
+| `DELETE /api/pets/{id}` | `pets_excluir` | `editor` do pet, sem atraso |
 | `GET /healthz` | nenhuma, sem token | |
 
 `hubauthz.go` é o cliente da API interna do Hub (autorização e notificações): poucas chamadas JSON, que qualquer linguagem repete.
@@ -58,7 +58,7 @@ make tools
 HUB_ROUTE=cadastro-pets HUB_JWKS_URL=http://localhost:18402/_hub/.well-known/jwks.json HUB_AUTHZ_URL=http://localhost:18402 HUB_RUNTIME_CREDENTIAL=hubrt_local go run ./examples/cadastro-pets
 ```
 
-Abra `http://localhost:18400/cadastro-pets/` e troque de pessoa em `http://localhost:18400/_hub/dev`. As pessoas estão em `hub/hub-dev.yaml`.
+Abra `http://localhost:18400/` e troque de pessoa em `http://localhost:18400/_hub/dev`. As pessoas estão em `hub/hub-dev.yaml`.
 
 ## Conformidade
 

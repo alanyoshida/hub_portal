@@ -22,6 +22,7 @@ func fullGatewayEnv() map[string]string {
 		"HUB_ADMIN_URL":          "http://admin:18001",
 		"HUB_SIGNING_KEY_FILE":   "/k.pem",
 		"HUB_OPENFGA_URL":        "http://openfga:8080/",
+		"HUB_SYSTEMS_URL":        "http://{rota}.localhost:18000",
 	}
 }
 
@@ -68,6 +69,8 @@ func TestLoadAdminDefaultsAndMissing(t *testing.T) {
 		"HUB_GATEWAY_JWKS_URL": "http://gw/_hub/.well-known/jwks.json",
 		"HUB_OPENFGA_URL":      "http://openfga:8080",
 		"HUB_OPENFGA_TOKEN":    "segredo",
+		"HUB_PUBLIC_URL":       "https://hub.empresa/",
+		"HUB_SYSTEMS_URL":      "https://{rota}.sistemas.empresa",
 	}))
 	if err != nil {
 		t.Fatalf("erro inesperado: %v", err)
@@ -81,12 +84,17 @@ func TestLoadAdminDefaultsAndMissing(t *testing.T) {
 	if c.OpenFGA.URL != "http://openfga:8080" || c.OpenFGA.Token != "segredo" {
 		t.Errorf("OpenFGA = %+v", c.OpenFGA)
 	}
+	if c.PublicURL != "https://hub.empresa" || c.Origins.System("agenda") != "https://agenda.sistemas.empresa" {
+		t.Errorf("endereços do admin = %q, %q", c.PublicURL, c.Origins.System("agenda"))
+	}
 
 	c, _ = LoadAdmin(lookupFrom(map[string]string{
 		"HUB_DATABASE_URL":     "postgres://x",
 		"HUB_GATEWAY_JWKS_URL": "http://gw",
 		"HUB_OPENFGA_URL":      "http://openfga:8080",
 		"HUB_ADMIN_GROUP":      "/ti/admins-portal",
+		"HUB_PUBLIC_URL":       "https://hub.empresa",
+		"HUB_SYSTEMS_URL":      "https://{rota}.sistemas.empresa",
 	}))
 	if c.AdminGroup != "ti/admins-portal" {
 		t.Errorf("grupo configurado deveria ser normalizado: %q", c.AdminGroup)
@@ -95,5 +103,26 @@ func TestLoadAdminDefaultsAndMissing(t *testing.T) {
 	_, err = LoadAdmin(lookupFrom(map[string]string{}))
 	if err == nil || !strings.Contains(err.Error(), "HUB_DATABASE_URL") || !strings.Contains(err.Error(), "HUB_GATEWAY_JWKS_URL") || !strings.Contains(err.Error(), "HUB_OPENFGA_URL") {
 		t.Fatalf("esperava erro citando as duas variáveis, veio: %v", err)
+	}
+}
+
+func TestSystemsURL(t *testing.T) {
+	c, err := LoadGateway(lookupFrom(fullGatewayEnv()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.Origins.System("cadastro-pets"); got != "http://cadastro-pets.localhost:18000" {
+		t.Errorf("endereço do sistema = %q", got)
+	}
+
+	env := fullGatewayEnv()
+	delete(env, "HUB_SYSTEMS_URL")
+	if _, err := LoadGateway(lookupFrom(env)); err == nil || !strings.Contains(err.Error(), "HUB_SYSTEMS_URL") {
+		t.Errorf("esperava erro citando HUB_SYSTEMS_URL, veio %v", err)
+	}
+
+	env["HUB_SYSTEMS_URL"] = "http://sistemas.localhost:18000/app"
+	if _, err := LoadGateway(lookupFrom(env)); err == nil || !strings.Contains(err.Error(), "inválida") {
+		t.Errorf("esperava configuração inválida, veio %v", err)
 	}
 }

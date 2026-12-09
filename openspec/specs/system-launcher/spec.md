@@ -14,11 +14,11 @@ O Hub MUST exibir como tela inicial, após o login, um card para cada sistema qu
 - **THEN** a tela inicial exibe dois cards, um para cada sistema
 
 ### Requirement: Conteúdo do card
-Cada card MUST exibir o nome, a descrição e a imagem do sistema, e MUST levar à rota do sistema quando acionado.
+Cada card MUST exibir o nome, a descrição e a imagem do sistema, e MUST levar ao endereço do sistema quando acionado.
 
 #### Scenario: Card completo
 - **WHEN** um sistema tem nome, descrição e imagem
-- **THEN** o card exibe os três e aponta para a rota do sistema
+- **THEN** o card exibe os três e aponta para o endereço do sistema, como `https://cadastro-pets.sistemas.empresa/`
 
 #### Scenario: Sistema sem imagem
 - **WHEN** um sistema não tem imagem cadastrada

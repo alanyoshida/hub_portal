@@ -7,19 +7,20 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"gopkg.in/yaml.v3"
 
 	"github.com/alanyoshida/hub_portal/internal/authzapi"
+	"github.com/alanyoshida/hub_portal/internal/origins"
 )
 
 // Config is hub-dev.yaml: how the local stand-in for the Hub reaches the
 // system and who the simulated people are.
 type Config struct {
-	// Route is the system's route in the Hub; the system is served under
-	// /<route>/ and tokens carry it as audience.
+	// Route is the system's route in the Hub: the first name of its address
+	// and the audience of its tokens. The emulator serves the system at the
+	// root, as the Hub does at the system's own origin.
 	Route string `yaml:"route"`
 	// Name is the system's name in the Hub menu; defaults to the route.
 	Name string `yaml:"name"`
@@ -49,8 +50,6 @@ type Person struct {
 	Permissions []string `yaml:"permissions"`
 }
 
-var routePattern = regexp.MustCompile(`^[a-z][a-z0-9-]{1,38}[a-z0-9]$`)
-
 // LoadConfig reads and checks a hub-dev.yaml file.
 func LoadConfig(path string) (Config, error) {
 	data, err := os.ReadFile(path)
@@ -78,8 +77,8 @@ func LoadConfig(path string) (Config, error) {
 
 func (c Config) check(path string) error {
 	var problems []string
-	if !routePattern.MatchString(c.Route) {
-		problems = append(problems, "route: use de 3 a 40 letras minúsculas, números e hífen")
+	if !origins.ValidRoute(c.Route) {
+		problems = append(problems, "route: use um nome de até 63 letras minúsculas, números e hífens, sem hífen no começo nem no fim, como cadastro-pets")
 	}
 	if u, err := url.Parse(c.Upstream); err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 		problems = append(problems, "upstream: informe o endereço do sistema, como http://localhost:8080")

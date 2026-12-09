@@ -33,7 +33,8 @@ const visible = `n.created_at > now() - interval '90 days' AND (
 
 const columns = `n.id, n.created_at, n.sender_kind, n.sender_name, coalesce(n.system_id::text, ''), n.title, n.body,
 	n.link, n.urgent, n.audience, n.groups,
-	EXISTS (SELECT 1 FROM notification_reads r WHERE r.notification_id = n.id AND r.subject = $1)`
+	EXISTS (SELECT 1 FROM notification_reads r WHERE r.notification_id = n.id AND r.subject = $1),
+	coalesce((SELECT s.route FROM systems s WHERE s.id = n.system_id), '')`
 
 func args(v Viewer, more ...any) []any {
 	groups, systems := v.Groups, v.Systems
@@ -51,7 +52,7 @@ func scan(rows pgx.Rows) ([]Notification, error) {
 	for rows.Next() {
 		var n Notification
 		if err := rows.Scan(&n.ID, &n.CreatedAt, &n.SenderKind, &n.SenderName, &n.SystemID, &n.Title, &n.Body,
-			&n.Link, &n.Urgent, &n.Audience, &n.Groups, &n.Read); err != nil {
+			&n.Link, &n.Urgent, &n.Audience, &n.Groups, &n.Read, &n.SystemRoute); err != nil {
 			return nil, err
 		}
 		if len(n.Groups) == 0 {
@@ -83,7 +84,7 @@ func (s *PG) InsertTx(ctx context.Context, tx pgx.Tx, from Sender, d Draft) (Not
 		subjects = []string{}
 	}
 	n := Notification{SenderKind: from.Kind, SenderName: from.Name, SystemID: from.SystemID, Title: d.Title, Body: d.Body,
-		Link: d.Link, Urgent: d.Urgent, Audience: d.Audience, Groups: d.Groups}
+		Link: d.Link, Urgent: d.Urgent, Audience: d.Audience, Groups: d.Groups, SystemRoute: from.Route}
 	err := tx.QueryRow(ctx, `
 		INSERT INTO notifications (sender_kind, sender_id, sender_name, system_id, title, body, link, urgent, audience, groups, subjects)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id, created_at`,

@@ -7,31 +7,31 @@ ready: /healthz
 checks:
   - name: listar pets
     method: GET
-    path: /cadastro-pets/api/pets
+    path: /api/pets
     permission: pets_ler
     expect: 200
   - name: cadastrar pet
     method: POST
-    path: /cadastro-pets/api/pets
+    path: /api/pets
     body: '{"nome": "Conformidade", "especie": "cão", "clinica": "centro"}'
     permission: pets_criar
     expect: 201
     save: {pet: id}
   - name: editar pet de outra clínica
     method: PATCH
-    path: /cadastro-pets/api/pets/{{pet}}
+    path: /api/pets/{{pet}}
     body: '{"nome": "Outro"}'
     permission: pets_editar
     person: bruno
     expect: 403
   - name: editar pet da própria clínica
     method: PATCH
-    path: /cadastro-pets/api/pets/{{pet}}
+    path: /api/pets/{{pet}}
     body: '{"nome": "Conformidade 2"}'
     permission: pets_editar
     expect: 200
   - name: excluir pet da própria clínica
     method: DELETE
-    path: /cadastro-pets/api/pets/{{pet}}
+    path: /api/pets/{{pet}}
     permission: pets_excluir
     expect: 204

@@ -88,7 +88,7 @@ export function Keys() {
                 <td className="sys">
                   <strong>{k.name}</strong>
                 </td>
-                <td data-label="Sistema">{k.system ? <>{k.system.name} <code>/{k.system.route}</code></> : <span className="muted">Ainda sem sistema</span>}</td>
+                <td data-label="Sistema">{k.system ? <>{k.system.name} <code>{k.system.route}</code></> : <span className="muted">Ainda sem sistema</span>}</td>
                 <td data-label="Emitida">
                   <span className="num">{formatDateTime(k.created_at)}</span>
                   <br />
@@ -175,7 +175,7 @@ function IssueForm({ onIssued }: { onIssued: (k: Issued) => void }) {
           <option value="">Novo sistema, ligado no primeiro registro</option>
           {systems.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name} (/{s.route})
+              {s.name} ({s.route})
             </option>
           ))}
         </select>

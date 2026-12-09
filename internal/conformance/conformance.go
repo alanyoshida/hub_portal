@@ -1,7 +1,8 @@
 // Package conformance tests a running system from the outside, over HTTP,
 // against the contract with the Hub: it refuses requests without a valid
 // token for its route, refuses actions without the permission its own
-// conformance.yaml says they need, and answers under its route's prefix.
+// conformance.yaml says they need, and answers at the root of its own
+// origin, leaving /_hub/ to the Hub.
 package conformance
 
 import (
@@ -35,8 +36,8 @@ type Config struct {
 	// Person is the id, in hub-dev.yaml, of whom the requests are made as.
 	// Her groups count; her permissions are set by each verification.
 	Person string `yaml:"person"`
-	// Home is a page under the route that answers a person with every
-	// permission; defaults to /<route>/.
+	// Home is a page of the system that answers a person with every
+	// permission; defaults to /.
 	Home string `yaml:"home"`
 	// Ready, when set, is a path the suite waits to answer 2xx before
 	// starting, such as /healthz; otherwise any answer at Home will do.
@@ -110,7 +111,7 @@ func (c Config) DevConfigPath() string {
 // Names of the verifications, as the suite prints them. <permissao> and
 // <rota> stand for the permission of a check and the system's route.
 const (
-	VerifyPrefix         = "responde sob /<rota>/"
+	VerifyRoot           = "responde na raiz"
 	VerifyNoToken        = "recusa sem token"
 	VerifyOtherAudience  = "recusa token de outro sistema"
 	VerifyAdminToken     = "recusa token do admin do Hub"
@@ -123,7 +124,7 @@ const (
 
 // Verifications lists every kind of verification the suite runs.
 var Verifications = []string{
-	VerifyPrefix, VerifyNoToken, VerifyOtherAudience, VerifyAdminToken,
+	VerifyRoot, VerifyNoToken, VerifyOtherAudience, VerifyAdminToken,
 	VerifyExpired, VerifyOtherKey, VerifyNoPermission, VerifyWithPermission,
 	VerifyMenuCSP,
 }
@@ -135,7 +136,7 @@ func named(v, value string) string {
 
 // Result is one verification.
 type Result struct {
-	Check  string // the declared check, or "rota" for the prefix
+	Check  string // the declared check, or "raiz" for the home page
 	Name   string // what was verified
 	Method string
 	Path   string
@@ -183,7 +184,6 @@ func (s *Suite) knows(id string) bool {
 // Validate reports configuration problems before any request.
 func (s *Suite) Validate() error {
 	var problems []string
-	prefix := "/" + s.route() + "/"
 	if s.Config.Person != "" && !s.knows(s.Config.Person) {
 		problems = append(problems, fmt.Sprintf("person: %q não está em people do hub-dev.yaml", s.Config.Person))
 	}
@@ -191,8 +191,8 @@ func (s *Suite) Validate() error {
 		problems = append(problems, "checks: declare ao menos uma rota do sistema")
 	}
 	for i, c := range s.Config.Checks {
-		if !strings.HasPrefix(c.Path, prefix) {
-			problems = append(problems, fmt.Sprintf("checks[%d] (%s): o caminho deve começar por %s", i, c.Name, prefix))
+		if problem := pathProblem(c.Path); problem != "" {
+			problems = append(problems, fmt.Sprintf("checks[%d] (%s): %s", i, c.Name, problem))
 		}
 		if c.Person != "" && !s.knows(c.Person) {
 			problems = append(problems, fmt.Sprintf("checks[%d] (%s): person %q não está em people do hub-dev.yaml", i, c.Name, c.Person))
@@ -238,7 +238,19 @@ func (s *Suite) home() string {
 	if s.Config.Home != "" {
 		return s.Config.Home
 	}
-	return "/" + s.route() + "/"
+	return "/"
+}
+
+// pathProblem says what is wrong with a declared path: the system lives at
+// the root of its own origin, and /_hub/ there belongs to the Hub.
+func pathProblem(p string) string {
+	switch {
+	case !strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//"):
+		return "o caminho deve começar por /, na raiz do sistema, como /api/pets"
+	case p == "/_hub" || strings.HasPrefix(p, "/_hub/") || strings.HasPrefix(p, "/_hub?"):
+		return "o caminho /_hub/ é reservado ao Hub e nunca chega ao sistema"
+	}
+	return ""
 }
 
 // Run performs every verification and returns all results, passing or not.
@@ -246,22 +258,22 @@ func (s *Suite) Run(ctx context.Context) []Result {
 	var out []Result
 	all := s.Hub.Permissions
 
-	// The system answers under its route's prefix.
-	home := Check{Name: "rota", Method: http.MethodGet, Path: s.home()}
+	// The system answers at the root of its origin.
+	home := Check{Name: "raiz", Method: http.MethodGet, Path: s.home()}
 	status, header, _, err := s.sendFull(ctx, home, s.token(s.person(), all, s.route(), time.Now(), nil))
-	r := Result{Check: "rota", Name: named(VerifyPrefix, s.route()), Method: http.MethodGet, Path: home.Path}
+	r := Result{Check: "raiz", Name: VerifyRoot, Method: http.MethodGet, Path: home.Path}
 	switch {
 	case err != nil:
 		r.Detail = err.Error()
 	case status >= 400:
-		r.Detail = fmt.Sprintf("com token válido e todas as permissões veio %d: o sistema precisa servir a página inicial sob o prefixo da rota, com sucesso", status)
+		r.Detail = fmt.Sprintf("com token válido e todas as permissões veio %d: o sistema precisa servir a página inicial na raiz da própria origem, com sucesso", status)
 	default:
 		r.OK = true
 	}
 	out = append(out, r)
 
 	// The page lets the Hub menu load: same-origin script and calls.
-	menu := Result{Check: "rota", Name: VerifyMenuCSP, Method: http.MethodGet, Path: home.Path}
+	menu := Result{Check: "raiz", Name: VerifyMenuCSP, Method: http.MethodGet, Path: home.Path}
 	if err != nil {
 		menu.Detail = err.Error()
 	} else if status >= 400 {

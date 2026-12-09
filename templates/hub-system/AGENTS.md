@@ -1,6 +1,6 @@
 # AGENTS.md: como este sistema funciona atrás do Hub
 
-Este repositório é um sistema que roda atrás do **Hub**, o portal de identidade e acesso da empresa. As pessoas entram no Hub, que faz o login, decide quem pode entrar no sistema e encaminha as requisições para ele. Este arquivo é o contrato que o sistema precisa cumprir, escrito para agentes de LLM e para pessoas. Vale para qualquer linguagem e framework.
+Este repositório é um sistema que roda atrás do **Hub**, o portal de identidade e acesso da empresa. As pessoas entram no Hub, que faz o login, decide quem pode entrar no sistema e encaminha as requisições para ele. Cada sistema tem um endereço próprio, formado pela rota, como `https://meu-sistema.sistemas.empresa/`. Este arquivo é o contrato que o sistema precisa cumprir, escrito para agentes de LLM e para pessoas. Vale para qualquer linguagem e framework.
 
 Antes de entregar qualquer mudança, rode o sistema atrás do Hub local e passe na suíte de conformidade (seção [Antes de entregar](#antes-de-entregar)).
 
@@ -24,7 +24,7 @@ Troque `meu-sistema` pela rota do sistema em todos eles.
 
 | Variável | Conteúdo |
 |----------|----------|
-| `HUB_ROUTE` | A rota do sistema, igual à de `hub/registration.json` |
+| `HUB_ROUTE` | A rota do sistema, igual à de `hub/registration.json`: a audiência do token e o primeiro nome do endereço do sistema. Não é prefixo de caminho |
 | `HUB_JWKS_URL` | Endereço das chaves públicas que validam o token |
 | `HUB_AUTHZ_URL` | Endereço da API de autorização do Hub |
 | `HUB_RUNTIME_CREDENTIAL` | Credencial de execução, para gravar relações e enviar notificações. Só se o sistema usa um dos dois. É segredo: venha de um Secret, nunca do código |
@@ -33,7 +33,7 @@ Troque `meu-sistema` pela rota do sistema em todos eles.
 
 O Hub envia cada requisição com o cabeçalho `X-Hub-Identity`, um JWT. O sistema confia **só** nesse token, nunca em cabeçalhos soltos, cookies ou parâmetros com nome, e-mail ou grupos.
 
-Valide o token em toda requisição sob a rota do sistema, com uma biblioteca JWT da sua linguagem:
+Valide o token em toda requisição ao sistema, com uma biblioteca JWT da sua linguagem:
 
 1. Algoritmo `ES256`, e só ele.
 2. Assinatura conferida com a chave de `HUB_JWKS_URL` indicada pelo `kid` do cabeçalho do JWT. Guarde as chaves em cache por até 5 minutos e, quando aparecer um `kid` desconhecido, busque de novo, no máximo uma vez a cada 10 segundos.
@@ -103,40 +103,40 @@ Para avisar alguém (um pedido aprovado, um prazo, uma falha que precisa de aç�
 ```json
 POST $HUB_AUTHZ_URL/_hub/notifications
 Authorization: Bearer $HUB_RUNTIME_CREDENTIAL
-{"title": "Item 7 aprovado", "body": "Texto opcional.", "link": "/meu-sistema/itens/7", "urgent": false, "audience": "people", "subjects": ["<sub da pessoa>"]}
+{"title": "Item 7 aprovado", "body": "Texto opcional.", "link": "/itens/7", "urgent": false, "audience": "people", "subjects": ["<sub da pessoa>"]}
 → 201 {"id": 1}
 ```
 
 - `audience`: `people` (com `subjects`, de 1 a 100 valores do `sub` do token) ou `users` (todos os usuários do sistema). Só vê quem tem acesso ao sistema.
-- `title` até 120 caracteres; `body` até 2000, texto simples; `link` sempre sob `/<rota>/`.
+- `title` até 120 caracteres; `body` até 2000, texto simples; `link` é um caminho do próprio sistema, como `/itens/7`, nunca sob `/_hub/`; o Hub leva a pessoa a ele no endereço do sistema.
 - `urgent: true` faz a notificação aparecer sozinha na tela da pessoa até ela confirmar. Use só para o que precisa de atenção imediata.
 - Um aviso que falha não deve desfazer a ação que o motivou: registre no log e siga.
 
 Detalhes em [docs/notifications.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/notifications.md). O Hub local aceita e mostra as notificações do sistema em desenvolvimento.
 
-## Regra 4: tudo sob o prefixo da rota
+## Regra 4: o sistema serve na raiz da própria origem
 
-O Hub serve o sistema em `/<rota>/` e repassa o caminho **inteiro**, com o prefixo. O sistema precisa:
+O Hub serve o sistema num endereço só dele, como `https://meu-sistema.sistemas.empresa/`, e repassa o caminho como a pessoa pediu, sem prefixo. O sistema precisa:
 
-- responder às suas páginas e APIs sob `/<rota>/` (por exemplo `/meu-sistema/api/itens`);
-- gerar links, redirecionamentos, formulários e chamadas do frontend com o prefixo (configure o base path do framework com `HUB_ROUTE`);
-- não depender de nada na raiz do domínio, que é do Hub.
+- responder às suas páginas e APIs na raiz (por exemplo `/` e `/api/itens`), sem base path;
+- deixar `/_hub/` para o Hub: o Hub atende esse caminho em todos os endereços, e nada sob ele chega ao sistema;
+- não guardar endereços absolutos do Hub nem de outros sistemas: o menu do Hub já leva a eles.
 
 A suíte verifica:
 
-- **responde sob /<rota>/**: a página inicial do sistema responde com um token válido
+- **responde na raiz**: a página inicial do sistema (`/`) responde com um token válido
 
-Um endpoint de saúde fora do prefixo e sem token, como `/healthz`, é bem-vindo para o Kubernetes e para a suíte saber quando o sistema está pronto (`ready` em `hub/conformance.yaml`). Ele não deve expor dados.
+Um endpoint de saúde sem token, como `/healthz`, é bem-vindo para o Kubernetes e para a suíte saber quando o sistema está pronto (`ready` em `hub/conformance.yaml`). Ele não deve expor dados.
 
 ## Regra 5: deixe o menu do Hub aparecer
 
 O Hub acrescenta a cada página do sistema uma linha que carrega o menu do Hub: um ícone pequeno que flutua sobre a página e abre um painel com a volta ao Hub, os outros sistemas e a saída. O sistema não escreve nada para isso, mas a página precisa deixar o menu funcionar:
 
-- Se enviar `Content-Security-Policy`, permita `'self'` em `script-src` e `connect-src` (ou em `default-src`, se não declarar os dois). O menu é um script da mesma origem e busca `/api/me` e `/api/launcher` do Hub.
+- Se enviar `Content-Security-Policy`, permita `'self'` em `script-src` e `connect-src` (ou em `default-src`, se não declarar os dois). O menu é um script da mesma origem e busca `/_hub/menu/...` na mesma origem.
 - Não remova, esconda nem estilize o elemento `<hub-menu>`, e não use esse nome de elemento.
 - Não reserve espaço para o menu: ele fica por cima, e a pessoa o arrasta para onde não atrapalhe.
-- Não use as rotas da raiz do domínio que são do Hub (`/api/`, `/_hub/`).
-- **Mesma origem**: os sistemas e o Hub estão no mesmo domínio. Nas ações que mudam dados, recuse requisições de outros sites (por exemplo, `Sec-Fetch-Site` diferente de `same-origin` e `none`), e não sirva scripts de terceiros: eles rodariam com a sessão da pessoa no Hub.
+- Não sirva nada sob `/_hub/`: é do Hub.
+- **Origem própria**: o sistema não compartilha a origem com o Hub nem com outros sistemas, mas o menu do Hub roda na página dele, com o nome da pessoa, os sistemas dela e as notificações que cabem ali. Não sirva scripts de terceiros, e nas ações que mudam dados recuse requisições de outros sites (por exemplo, `Sec-Fetch-Site` diferente de `same-origin` e `none`).
 
 A suíte verifica, na página inicial:
 
@@ -158,7 +158,7 @@ As ferramentas do Hub (`hub-dev-gateway` e `hub-conformance`) são usadas do `PA
    HUB_RUNTIME_CREDENTIAL=hubrt_local
    ```
 
-3. Desenvolvimento: `make dev` sobe o Hub local; abra `http://localhost:18400/meu-sistema/` e troque de pessoa em `http://localhost:18400/_hub/dev`. O Hub local também mostra o menu do Hub na página, como ele aparecerá de verdade: confira que nada do sistema fica escondido sem saída. Scripts escolhem a pessoa com o cabeçalho `X-Hub-Dev-Pessoa: <id>`.
+3. Desenvolvimento: `make dev` sobe o Hub local; abra `http://localhost:18400/` e troque de pessoa em `http://localhost:18400/_hub/dev`. O Hub local serve o sistema na raiz, como o Hub faz no endereço do sistema, e reserva `/_hub/` para si. O Hub local também mostra o menu do Hub na página, como ele aparecerá de verdade: confira que nada do sistema fica escondido sem saída. Scripts escolhem a pessoa com o cabeçalho `X-Hub-Dev-Pessoa: <id>`.
 4. Conformidade: pare o `make dev` (as duas usam a porta 18402) e rode `make conformance` com o sistema no ar. Todas as verificações precisam passar. Ao criar uma rota nova, declare-a em `hub/conformance.yaml` antes. O roteiro pode guardar um valor de uma resposta para as verificações seguintes (`save`, por exemplo o id de um registro criado) e rodar uma verificação como outra pessoa (`person`), o que permite testar uma regra por registro esperando 403. O formato dos dois arquivos está em [docs/contract-files.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/contract-files.md).
 
 O Hub local e a suíte assinam com a mesma chave de desenvolvimento em toda execução, então o sistema não precisa reiniciar entre elas; o espaço de autorização, porém, começa só com as relações de `hub/hub-dev.yaml`.

@@ -55,33 +55,23 @@ type systemRouter struct {
 	swept     time.Time
 }
 
-func newSystemRouter(pool *pgxpool.Pool, fga *authz.Client, signer *identity.Signer) *systemRouter {
+func newSystemRouter(pool *pgxpool.Pool, fga *authz.Client, signer *identity.Signer, hub string) *systemRouter {
 	return &systemRouter{
 		pool:      pool,
 		fga:       fga,
 		catalog:   &catalog{pool: pool},
-		proxy:     newSystemProxy(signer),
+		proxy:     newSystemProxy(signer, hub),
 		verifier:  signer.Verifier(),
 		decisions: map[decisionKey]decision{},
 	}
 }
 
-func (g *Gateway) serveSystem(w http.ResponseWriter, r *http.Request, e catalogEntry) {
-	sess, ok := g.session(w, r, wantsHTML(r))
-	if !ok {
-		return
-	}
+// forwardToSystem sends a request made at the system's origin to the system,
+// if the person behind the session still has access to it.
+func (g *Gateway) forwardToSystem(w http.ResponseWriter, r *http.Request, e catalogEntry, sess *Session) {
 	sr := g.systems
-	d, err := sr.decide(r.Context(), sess, e)
-	if err != nil {
-		slog.Error("autorizar acesso a sistema", "sistema", e.Route, "erro", err)
-		hubPage(w, r, http.StatusServiceUnavailable, "Não foi possível verificar seu acesso",
-			"O Hub não conseguiu confirmar o seu acesso a "+e.Name+" agora. Tente de novo em instantes.")
-		return
-	}
-	if !d.access {
-		hubPage(w, r, http.StatusForbidden, "Você não tem acesso a "+e.Name,
-			"Seu usuário não recebeu nenhuma role neste sistema. Peça acesso a quem administra "+e.Name+" na sua área.")
+	d, ok := g.allowed(w, r, sess, e)
+	if !ok {
 		return
 	}
 	info := forwardInfo{
@@ -91,6 +81,24 @@ func (g *Gateway) serveSystem(w http.ResponseWriter, r *http.Request, e catalogE
 		name:   e.Name,
 	}
 	sr.proxy.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), forwardKey{}, info)))
+}
+
+// allowed returns the person's decision for the system, or answers the
+// request itself with a Hub page when they may not enter.
+func (g *Gateway) allowed(w http.ResponseWriter, r *http.Request, sess *Session, e catalogEntry) (decision, bool) {
+	d, err := g.systems.decide(r.Context(), sess, e)
+	if err != nil {
+		slog.Error("autorizar acesso a sistema", "sistema", e.Route, "erro", err)
+		g.page(w, r, http.StatusServiceUnavailable, "Não foi possível verificar seu acesso",
+			"O Hub não conseguiu confirmar o seu acesso a "+e.Name+" agora. Tente de novo em instantes.")
+		return d, false
+	}
+	if !d.access {
+		g.page(w, r, http.StatusForbidden, "Você não tem acesso a "+e.Name,
+			"Seu usuário não recebeu nenhuma role neste sistema. Peça acesso a quem administra "+e.Name+" na sua área.")
+		return d, false
+	}
+	return d, true
 }
 
 // decide returns whether the person may enter the system and which general
@@ -218,7 +226,7 @@ type forwardInfo struct {
 // newSystemProxy forwards to whichever system the request context names, with
 // an identity token whose audience is that system's route, and puts the Hub
 // menu on the pages the system answers.
-func newSystemProxy(signer *identity.Signer) http.Handler {
+func newSystemProxy(signer *identity.Signer, hub string) http.Handler {
 	var warned sync.Map // routes already warned about pages without the menu
 	return &httputil.ReverseProxy{
 		FlushInterval: -1,
@@ -250,7 +258,7 @@ func newSystemProxy(signer *identity.Signer) http.Handler {
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			info := r.Context().Value(forwardKey{}).(forwardInfo)
 			slog.Error("encaminhar ao sistema", "sistema", info.route, "erro", err)
-			hubPage(w, r, http.StatusBadGateway, info.name+" está indisponível",
+			hubPage(w, r, hub, http.StatusBadGateway, info.name+" está indisponível",
 				"O sistema não respondeu. Tente de novo em alguns minutos; se continuar, avise o time responsável por "+info.name+".")
 		},
 	}

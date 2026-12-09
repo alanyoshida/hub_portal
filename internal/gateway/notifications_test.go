@@ -66,7 +66,7 @@ func TestSystemSendsNotifications(t *testing.T) {
 	id, cred := h.recordSystem("cadastro-pets", "approved", clinicModule)
 	_, pending := h.recordSystem("pendente", "pending", clinicModule)
 
-	rec := h.sendNotification(cred, map[string]any{"title": "Vacina do Rex registrada", "audience": "people", "subjects": []string{"sub-carla"}, "link": "/cadastro-pets/pets/1"})
+	rec := h.sendNotification(cred, map[string]any{"title": "Vacina do Rex registrada", "audience": "people", "subjects": []string{"sub-carla"}, "link": "/pets/1"})
 	mustStatus(t, rec, http.StatusCreated)
 	var sender, system string
 	var subjects []string
@@ -77,7 +77,7 @@ func TestSystemSendsNotifications(t *testing.T) {
 
 	mustStatus(t, h.sendNotification("hubrt_inventada", map[string]any{"title": "x", "audience": "users"}), http.StatusUnauthorized)
 	mustStatus(t, h.sendNotification(pending, map[string]any{"title": "x", "audience": "users"}), http.StatusConflict)
-	rec = h.sendNotification(cred, map[string]any{"title": "x", "audience": "users", "link": "/agenda/"})
+	rec = h.sendNotification(cred, map[string]any{"title": "x", "audience": "users", "link": "https://agenda.sistemas.test/"})
 	mustStatus(t, rec, http.StatusBadRequest)
 	if !strings.Contains(rec.Body.String(), `"link"`) {
 		t.Fatalf("erro deveria apontar o link: %s", rec.Body)

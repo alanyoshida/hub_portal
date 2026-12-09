@@ -162,7 +162,7 @@ func upstream(t *testing.T) (*httptest.Server, *[]seen) {
 	return srv, &got
 }
 
-func TestProxyKeepsThePrefixAndSwitchesPeople(t *testing.T) {
+func TestProxyServesAtTheRootAndSwitchesPeople(t *testing.T) {
 	up, got := upstream(t)
 	h := newHub(t, up.URL)
 	pub := httptest.NewServer(h.PublicHandler())
@@ -177,19 +177,19 @@ func TestProxyKeepsThePrefixAndSwitchesPeople(t *testing.T) {
 		return c.Subject
 	}
 
-	req, _ := http.NewRequest(http.MethodGet, pub.URL+"/cadastro-pets/pets/7?x=1", nil)
+	req, _ := http.NewRequest(http.MethodGet, pub.URL+"/pets/7?x=1", nil)
 	req.Header.Set(identity.Header, "forjado")
 	req.AddCookie(&http.Cookie{Name: "tema", Value: "claro"})
 	if resp, err := client.Do(req); err != nil || resp.StatusCode != 200 {
 		t.Fatalf("proxy: %v %v", resp, err)
 	}
 	last := (*got)[len(*got)-1]
-	if last.Path != "/cadastro-pets/pets/7?x=1" || subjectOf(last.Identity) != "carla" || last.Cookie != "tema=claro" {
+	if last.Path != "/pets/7?x=1" || subjectOf(last.Identity) != "carla" || last.Cookie != "tema=claro" {
 		t.Fatalf("requisição recebida pelo sistema = %+v", last)
 	}
 
 	// Header switch, for scripts.
-	req, _ = http.NewRequest(http.MethodGet, pub.URL+"/cadastro-pets/", nil)
+	req, _ = http.NewRequest(http.MethodGet, pub.URL+"/", nil)
 	req.Header.Set(PersonHeader, "davi")
 	client.Do(req)
 	if subjectOf((*got)[len(*got)-1].Identity) != "davi" {
@@ -198,7 +198,7 @@ func TestProxyKeepsThePrefixAndSwitchesPeople(t *testing.T) {
 
 	// Cookie switch from the page, without restarting anything.
 	resp, err := client.PostForm(pub.URL+DevPage, url.Values{"pessoa": {"davi"}})
-	if err != nil || resp.StatusCode != http.StatusSeeOther {
+	if err != nil || resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/" {
 		t.Fatalf("troca de pessoa: %v %v", resp, err)
 	}
 	var cookie *http.Cookie
@@ -207,7 +207,7 @@ func TestProxyKeepsThePrefixAndSwitchesPeople(t *testing.T) {
 			cookie = c
 		}
 	}
-	req, _ = http.NewRequest(http.MethodGet, pub.URL+"/cadastro-pets/", nil)
+	req, _ = http.NewRequest(http.MethodGet, pub.URL+"/", nil)
 	req.AddCookie(cookie)
 	client.Do(req)
 	last = (*got)[len(*got)-1]
@@ -215,8 +215,14 @@ func TestProxyKeepsThePrefixAndSwitchesPeople(t *testing.T) {
 		t.Fatalf("depois da troca = %+v", last)
 	}
 
-	if resp, _ := client.Get(pub.URL + "/outra-rota/"); resp.StatusCode != http.StatusNotFound {
-		t.Fatalf("fora da rota = %d", resp.StatusCode)
+	before := len(*got)
+	for _, p := range []string{"/_hub/outra-coisa", "/_hub", "/_hub/auth/logout"} {
+		if resp, _ := client.Get(pub.URL + p); resp.StatusCode != http.StatusNotFound {
+			t.Fatalf("%s é do Hub e não existe: %d", p, resp.StatusCode)
+		}
+	}
+	if len(*got) != before {
+		t.Fatal("nada sob /_hub/ chega ao sistema")
 	}
 	if resp, _ := client.Get(pub.URL + DevPage); resp.StatusCode != 200 {
 		t.Fatalf("página de pessoas = %d", resp.StatusCode)
@@ -266,23 +272,24 @@ func TestEmulatorShowsTheHubMenu(t *testing.T) {
 		return resp, string(body)
 	}
 
-	if _, body := get("/cadastro-pets/", "Sec-Fetch-Dest", "document"); !strings.Contains(body, "<head>"+hubmenu.Tag) {
+	if _, body := get("/", "Sec-Fetch-Dest", "document"); !strings.Contains(body, "<head>"+hubmenu.Tag) {
 		t.Fatalf("a página deveria trazer o menu: %s", body)
 	}
-	if _, body := get("/cadastro-pets/api/pets", "Sec-Fetch-Dest", "empty"); body != "[]" {
+	if _, body := get("/api/pets", "Sec-Fetch-Dest", "empty"); body != "[]" {
 		t.Fatalf("a API não muda: %s", body)
 	}
 	if resp, _ := get(hubmenu.Path); resp.StatusCode != 200 {
 		t.Fatalf("script do menu: %d", resp.StatusCode)
 	}
-	_, me := get("/api/me", PersonHeader, "davi")
-	_, launcher := get("/api/launcher")
-	if !strings.Contains(me, `"subject":"davi"`) || !strings.Contains(launcher, `"name":"Cadastro de Pets"`) || !strings.Contains(launcher, `"route":"cadastro-pets"`) {
-		t.Fatalf("dados do menu: %s %s", me, launcher)
+	_, state := get("/_hub/menu/estado", PersonHeader, "davi")
+	for _, want := range []string{`"subject":"davi"`, `"name":"Cadastro de Pets"`, `"route":"cadastro-pets"`, `"current":"cadastro-pets"`, `"url":"` + pub.URL + `/"`, `"hub_home":"` + pub.URL + DevPage + `"`} {
+		if !strings.Contains(state, want) {
+			t.Fatalf("estado do menu sem %s: %s", want, state)
+		}
 	}
 	client := pub.Client()
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	resp, err := client.Post(pub.URL+"/_hub/auth/logout", "", nil)
+	resp, err := client.Post(pub.URL+"/_hub/sair", "", nil)
 	if err != nil || resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != DevPage {
 		t.Fatalf("saída no emulador: %v %v", resp, err)
 	}
@@ -307,14 +314,14 @@ func TestEmulatorTakesNotifications(t *testing.T) {
 	if code := send("errada", `{"title":"x","audience":"users"}`); code != http.StatusUnauthorized {
 		t.Fatalf("credencial errada: %d", code)
 	}
-	if code := send(h.Config.Credential, `{"title":"x","audience":"users","link":"/outro/"}`); code != http.StatusBadRequest {
-		t.Fatalf("link fora da rota: %d", code)
+	if code := send(h.Config.Credential, `{"title":"x","audience":"users","link":"/_hub/sair"}`); code != http.StatusBadRequest {
+		t.Fatalf("link sob /_hub/: %d", code)
 	}
 	if code := send(h.Config.Credential, `{"title":"Só para carla","audience":"people","subjects":["carla"],"urgent":true}`); code != http.StatusCreated {
 		t.Fatalf("envio: %d", code)
 	}
 	list := func(person string) string {
-		req, _ := http.NewRequest(http.MethodGet, pub.URL+notify.ListPath, nil)
+		req, _ := http.NewRequest(http.MethodGet, pub.URL+"/_hub/menu/estado", nil)
 		req.Header.Set(PersonHeader, person)
 		resp, err := pub.Client().Do(req)
 		if err != nil {

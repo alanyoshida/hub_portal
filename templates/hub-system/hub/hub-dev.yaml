@@ -1,5 +1,5 @@
 # Hub local: `make dev`. O sistema roda em upstream; abra
-# http://localhost:18400/<route>/ e troque de pessoa em /_hub/dev.
+# http://localhost:18400/ e troque de pessoa em /_hub/dev.
 route: meu-sistema
 name: Meu Sistema
 upstream: http://localhost:8080

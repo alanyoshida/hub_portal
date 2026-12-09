@@ -55,6 +55,11 @@ type Notification struct {
 	Audience   string    `json:"audience"`
 	Groups     []string  `json:"groups,omitempty"`
 	Read       bool      `json:"read"`
+	// URL is the link's full address: at the system's origin for a system's
+	// notification, at the Hub's for an admin's.
+	URL string `json:"url,omitempty"`
+	// SystemRoute is the sending system's route, to build URL.
+	SystemRoute string `json:"-"`
 }
 
 // Draft is what a sender asks to send.
@@ -191,21 +196,37 @@ func cleanList(in []string, fix func(string) string) []string {
 	return out
 }
 
-// checkLink keeps links inside the Hub, and a system's links inside its route.
+// checkLink keeps an admin's links inside the Hub and a system's links inside
+// the system's own origin: a path starting with /, never under /_hub/, which
+// is the Hub's at every origin.
 func checkLink(link string, s Sender) string {
+	msg := "O link deve ser um caminho no endereço do Hub começando por /, como /notificacoes."
+	if s.Kind == FromSystem {
+		msg = "O link deve ser um caminho no endereço do próprio sistema começando por /, como /pets/7."
+	}
 	if len(link) > MaxLink || !strings.HasPrefix(link, "/") || strings.HasPrefix(link, "//") ||
 		strings.HasPrefix(link, `/\`) || strings.ContainsAny(link, "\r\n\t ") {
-		return "O link deve ser um endereço do Hub começando por /, como /cadastro-pets/pets/7."
+		return msg
 	}
 	u, err := url.Parse(link)
 	if err != nil || u.Scheme != "" || u.Host != "" {
-		return "O link deve ser um endereço do Hub começando por /."
+		return msg
 	}
-	if s.Kind == FromSystem {
-		prefix := "/" + s.Route
-		if u.Path != prefix && !strings.HasPrefix(u.Path, prefix+"/") {
-			return "O link de um sistema fica sob a rota dele, começando por " + prefix + "/."
-		}
+	if s.Kind == FromSystem && (u.Path == "/_hub" || strings.HasPrefix(u.Path, "/_hub/")) {
+		return "O link não pode ficar sob /_hub/, que é do Hub em todos os endereços."
 	}
 	return ""
+}
+
+// WithURL fills the full address of each notification's link.
+func WithURL(list []Notification, url func(Notification) string) []Notification {
+	if url == nil {
+		return list
+	}
+	for i := range list {
+		if list[i].Link != "" {
+			list[i].URL = url(list[i])
+		}
+	}
+	return list
 }

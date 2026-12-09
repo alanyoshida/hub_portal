@@ -2,7 +2,7 @@
 
 Sistema atrás do Hub, criado a partir do repositório template `hub-system`.
 
-O contrato com o Hub está em [AGENTS.md](AGENTS.md): validação do token, permissões gerais, regras por registro e o prefixo da rota. Vale para pessoas e para agentes de LLM.
+O contrato com o Hub está em [AGENTS.md](AGENTS.md): validação do token, permissões gerais, regras por registro, notificações e o endereço próprio do sistema. Vale para pessoas e para agentes de LLM.
 
 ## Primeiros passos
 

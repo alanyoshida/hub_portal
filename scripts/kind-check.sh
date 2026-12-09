@@ -4,8 +4,10 @@
 #     not the gateway;
 #  2. a session created on one gateway replica is accepted by the other;
 #  3. the authorization API (hub-authz) is reachable from any namespace;
-#  4. the example system works end to end through the Hub, with its clinic
-#     rule, and a revoked runtime credential stops working at once.
+#  4. the example system works end to end through the Hub, at its own
+#     origin, with its clinic rule, and a revoked runtime credential stops
+#     working at once;
+#  5. the systems' origins are isolated from the Hub and from each other.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ctx=kind-hub-portal
@@ -56,7 +58,7 @@ for _ in $(seq 1 50); do
   sleep 0.2
 done
 
-HUB_E2E_URL=http://localhost:18300 HUB_E2E_SECOND_URL=http://localhost:18301 HUB_E2E_KEYCLOAK_URL=http://localhost:18280 \
-  HUB_E2E_AUTHZ_URL=http://localhost:18302 HUB_E2E_KUBE_CONTEXT="$ctx" HUB_E2E_EXAMPLE=1 \
-  go test -tags e2e -count=1 -run 'TestSessionWorksOnEveryReplica|TestRealmUsersGetTheirProfiles|TestExample|TestRuntimeCredentialRevocation|TestNotificationsEndToEnd' -v ./e2e/... |
+HUB_E2E_URL=http://localhost:18300 HUB_E2E_SYSTEMS_URL='http://{rota}.localhost:18300' HUB_E2E_SECOND_URL=http://localhost:18301 \
+  HUB_E2E_KEYCLOAK_URL=http://localhost:18280 HUB_E2E_AUTHZ_URL=http://localhost:18302 HUB_E2E_KUBE_CONTEXT="$ctx" HUB_E2E_EXAMPLE=1 \
+  go test -tags e2e -count=1 -run 'TestSessionWorksOnEveryReplica|TestRealmUsersGetTheirProfiles|TestExample|TestRuntimeCredentialRevocation|TestNotificationsEndToEnd|TestSystemOriginsAreIsolated|TestMenuShowsOnlyThisSystem' -v ./e2e/... |
   grep -E '^(=== RUN|--- |ok|FAIL|PASS|panic|\s+\w+_test\.go:)'

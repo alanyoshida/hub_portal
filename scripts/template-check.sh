@@ -62,11 +62,11 @@ dev=$!
 pids+=("$dev")
 start_system
 wait_for http://localhost:8080/healthz 204
-body="$(curl -sf -H 'X-Hub-Dev-Pessoa: carla' http://localhost:18400/cadastro-pets/api/pets)"
+body="$(curl -sf -H 'X-Hub-Dev-Pessoa: carla' http://localhost:18400/api/pets)"
 [[ "$body" == *'"editavel":true'* ]] || { echo "carla deveria editar pets da clínica dela: $body" >&2; exit 1; }
-code="$(curl -s -o /dev/null -w '%{http_code}' -X PATCH -H 'X-Hub-Dev-Pessoa: carla' --data '{"nome":"Mia"}' http://localhost:18400/cadastro-pets/api/pets/2)"
+code="$(curl -s -o /dev/null -w '%{http_code}' -X PATCH -H 'X-Hub-Dev-Pessoa: carla' --data '{"nome":"Mia"}' http://localhost:18400/api/pets/2)"
 [[ "$code" == 403 ]] || { echo "carla não edita pet de outra clínica, veio $code" >&2; exit 1; }
-code="$(curl -s -o /dev/null -w '%{http_code}' -X PATCH -H 'X-Hub-Dev-Pessoa: davi' --data '{"nome":"Rex"}' http://localhost:18400/cadastro-pets/api/pets/1)"
+code="$(curl -s -o /dev/null -w '%{http_code}' -X PATCH -H 'X-Hub-Dev-Pessoa: davi' --data '{"nome":"Rex"}' http://localhost:18400/api/pets/1)"
 [[ "$code" == 403 ]] || { echo "davi não tem pets_editar, veio $code" >&2; exit 1; }
 echo "ok: o sistema roda atrás do Hub local com os arquivos do template"
 kill "$system" "$dev"

@@ -95,6 +95,8 @@ export interface LauncherCard {
   name: string;
   description: string;
   route: string;
+  /** The system's own address, such as https://cadastro-pets.sistemas.empresa/. */
+  url: string;
   has_image: boolean;
   image_version?: number;
   owned: boolean;
@@ -159,6 +161,8 @@ export interface HubNotification {
   title: string;
   body: string;
   link: string;
+  /** The link's full address: at the system's origin, or at the Hub's. */
+  url?: string;
   urgent: boolean;
   audience: "all" | "groups" | "people" | "users";
   groups?: string[];

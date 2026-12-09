@@ -20,24 +20,32 @@ a{color:#1f3fa6;text-underline-offset:.2em}
 .stamp{display:inline-block;margin-bottom:24px;padding:3px 10px 2px;border:3px double #b3261e;border-radius:3px;color:#b3261e;font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-4deg)}
 @media (max-width:900px){header,main{padding-left:16px;padding-right:16px}}
 </style></head><body>
-<header><a href="/">Hub</a></header>
+<header><a href="{{.Hub}}/">Hub</a></header>
 <main>
 <span class="stamp">{{.Code}}</span>
 <h1>{{.Title}}</h1>
 <p>{{.Message}}</p>
-<p><a href="/">Voltar ao início</a></p>
+<p><a href="{{.Hub}}/">Voltar ao início do Hub</a></p>
 </main>
 </body></html>`))
 
 var stampWord = map[int]string{
+	http.StatusBadRequest:         "Recusado",
+	http.StatusNotFound:           "Não existe",
 	http.StatusForbidden:          "Sem acesso",
 	http.StatusBadGateway:         "Indisponível",
 	http.StatusServiceUnavailable: "Indisponível",
 }
 
+// page answers with a Hub page whose links lead to the Hub's own origin, also
+// when it is shown at a system's origin.
+func (g *Gateway) page(w http.ResponseWriter, r *http.Request, status int, title, message string) {
+	hubPage(w, r, g.cfg.Origins.Hub(), status, title, message)
+}
+
 // hubPage answers a browser navigation with a Hub page and anything else with
 // JSON, both with the same status.
-func hubPage(w http.ResponseWriter, r *http.Request, status int, title, message string) {
+func hubPage(w http.ResponseWriter, r *http.Request, hub string, status int, title, message string) {
 	w.Header().Set("Cache-Control", "no-store")
 	if !wantsHTML(r) {
 		writeJSON(w, status, map[string]string{"error": http.StatusText(status), "mensagem": message})
@@ -45,5 +53,5 @@ func hubPage(w http.ResponseWriter, r *http.Request, status int, title, message 
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	_ = hubPageTemplate.Execute(w, map[string]string{"Code": stampWord[status], "Title": title, "Message": message})
+	_ = hubPageTemplate.Execute(w, map[string]string{"Hub": hub, "Code": stampWord[status], "Title": title, "Message": message})
 }

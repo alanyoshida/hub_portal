@@ -27,7 +27,7 @@ rota do conformance.yaml:
   - recusa sem token, com token de outro sistema, do admin do Hub, expirado
     ou assinado por outra chave (401 ou 403);
   - recusa sem a permissão exigida (403) e atende com ela;
-  - e que o sistema responde sob /<rota>/.
+  - e que o sistema responde na raiz (/), deixando /_hub/ para o Hub.
 
 O sistema deve estar rodando com:
   HUB_ROUTE=<rota>

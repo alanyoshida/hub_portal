@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -141,4 +142,72 @@ func (s *sessionStore) takeLoginState(ctx context.Context, state string) (*login
 		return nil, errNoSession
 	}
 	return &ls, err
+}
+
+// entryCodeTTL bounds how long the code that carries a person from the Hub to
+// a system's origin stays valid.
+const entryCodeTTL = 60 * time.Second
+
+// entryCode is what the Hub hands a system's origin when someone enters it.
+type entryCode struct {
+	SessionHash []byte
+	SystemID    string
+	StateHash   []byte
+	ReturnTo    string
+}
+
+// createEntryCode stores a single-use code for entering a system and returns
+// the code to put in the address.
+func (s *sessionStore) createEntryCode(ctx context.Context, c entryCode) (string, error) {
+	raw, hash := newSessionID()
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO system_entry_codes (code_hash, session_id_hash, system_id, state_hash, return_to)
+		VALUES ($1, $2, $3, $4, $5)`, hash, c.SessionHash, c.SystemID, c.StateHash, c.ReturnTo)
+	if err != nil {
+		return "", err
+	}
+	_, err = s.pool.Exec(ctx, `DELETE FROM system_entry_codes WHERE created_at < now() - $1::interval`, entryCodeTTL.String())
+	return raw, err
+}
+
+// takeEntryCode returns the code for the system and deletes it, so each code
+// is accepted once.
+func (s *sessionStore) takeEntryCode(ctx context.Context, raw, systemID string) (*entryCode, error) {
+	c := entryCode{SystemID: systemID}
+	err := s.pool.QueryRow(ctx, `
+		DELETE FROM system_entry_codes
+		WHERE code_hash = $1 AND system_id = $2 AND created_at >= now() - $3::interval
+		RETURNING session_id_hash, state_hash, return_to`, hashID(raw), systemID, entryCodeTTL.String()).
+		Scan(&c.SessionHash, &c.StateHash, &c.ReturnTo)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, errNoSession
+	}
+	return &c, err
+}
+
+// createSystemSession opens a session at a system's origin, tied to the Hub
+// session it came from: it ends when that one ends.
+func (s *sessionStore) createSystemSession(ctx context.Context, sessionHash []byte, systemID string) (string, error) {
+	raw, hash := newSessionID()
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO system_sessions (id_hash, session_id_hash, system_id) VALUES ($1, $2, $3)`,
+		hash, sessionHash, systemID)
+	return raw, err
+}
+
+// getSystemSession returns the Hub session behind a system session, only for
+// the system it was opened for.
+func (s *sessionStore) getSystemSession(ctx context.Context, raw, systemID string) (*Session, error) {
+	return scanSession(s.pool.QueryRow(ctx, `
+		SELECT `+prefixed("s.", sessionColumns)+` FROM system_sessions ss
+		JOIN sessions s ON s.id_hash = ss.session_id_hash
+		WHERE ss.id_hash = $1 AND ss.system_id = $2`, hashID(raw), systemID))
+}
+
+func prefixed(prefix, columns string) string {
+	parts := strings.Split(columns, ", ")
+	for i, p := range parts {
+		parts[i] = prefix + p
+	}
+	return strings.Join(parts, ", ")
 }

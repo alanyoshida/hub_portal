@@ -22,8 +22,9 @@ Uso:
 
 Lê o hub-dev.yaml (rota, endereço do sistema, pessoas, modelo de permissões e
 relações iniciais) e serve:
-  - em listen (padrão :18400): o sistema sob /<rota>/, com o token da pessoa
-    escolhida; /_hub/dev para trocar de pessoa; as chaves públicas.
+  - em listen (padrão :18400): o sistema na raiz, com o token da pessoa
+    escolhida e o menu do Hub; sob /_hub/, o que é do Hub: /_hub/dev para
+    trocar de pessoa, o menu e as chaves públicas.
   - em authz_listen (padrão :18402): a API de autorização e as chaves
     públicas, como o endereço interno do Hub.
 
@@ -65,7 +66,7 @@ func run(path string) error {
 
 	authzURL := "http://localhost" + portOf(cfg.AuthzListen)
 	fmt.Printf(`Hub local para %s
-  sistema:        http://localhost%s/%s/  (encaminha para %s)
+  sistema:        http://localhost%s/  (encaminha para %s; /_hub/ é do Hub)
   trocar pessoa:  http://localhost%s/_hub/dev
   variáveis do sistema:
     HUB_ROUTE=%s
@@ -73,7 +74,7 @@ func run(path string) error {
     HUB_AUTHZ_URL=%s
     HUB_RUNTIME_CREDENTIAL=%s
   permissões do modelo: %s
-`, cfg.Route, portOf(cfg.Listen), cfg.Route, cfg.Upstream, portOf(cfg.Listen),
+`, cfg.Route, portOf(cfg.Listen), cfg.Upstream, portOf(cfg.Listen),
 		cfg.Route, authzURL, authzURL, cfg.Credential, strings.Join(h.Permissions, ", "))
 
 	return server.RunAll(

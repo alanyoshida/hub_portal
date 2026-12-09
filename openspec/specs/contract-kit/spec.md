@@ -17,12 +17,16 @@ O emulador local do gateway MUST encaminhar as requisições ao sistema em desen
 - **WHEN** quem desenvolve escolhe outra pessoa da configuração
 - **THEN** as requisições seguintes chegam com a identidade dessa pessoa, sem reiniciar o emulador
 
-### Requirement: Emulador mantém o prefixo
-O emulador MUST servir o sistema sob `/<rota>/` e repassar o caminho inteiro, como o gateway faz.
+### Requirement: Emulador serve o sistema na raiz
+O emulador MUST servir o sistema na raiz de uma origem só dele e repassar o caminho como foi pedido, sem prefixo, como o gateway faz. Na mesma origem, o emulador MUST reservar para si apenas o caminho `/_hub/`.
 
 #### Scenario: Link interno
-- **WHEN** a página do sistema aponta para `/cadastro-pets/pets/7`
+- **WHEN** a página do sistema aponta para `/pets/7`
 - **THEN** o emulador entrega essa requisição ao sistema com o mesmo caminho
+
+#### Scenario: Caminho reservado
+- **WHEN** quem desenvolve abre `/_hub/dev` no endereço do emulador
+- **THEN** quem responde é o emulador, com a escolha da pessoa simulada, e o sistema não recebe a requisição
 
 ### Requirement: Emulador imita a API de autorização
 O emulador MUST oferecer a mesma API de autorização do Hub, aplicada ao modelo de permissões do repositório do sistema e a relações iniciais declaradas na configuração.
@@ -32,22 +36,26 @@ O emulador MUST oferecer a mesma API de autorização do Hub, aplicada ao modelo
 - **THEN** os resultados seguem o modelo do repositório, como seguiriam no Hub
 
 ### Requirement: Suíte de conformidade
-A suíte de conformidade MUST testar um sistema em execução, só por HTTP, e falhar quando o sistema: atende sem token; atende com token de outra audiência, expirado ou assinado por outra chave; atende uma ação sem a permissão que o roteiro do sistema exige; não responde sob o prefixo da rota.
+A suíte de conformidade MUST testar um sistema em execução, só por HTTP, e falhar quando o sistema: atende sem token; atende com token de outra audiência, expirado ou assinado por outra chave; atende uma ação sem a permissão que o roteiro do sistema exige; não responde na raiz.
 
 #### Scenario: Sistema que esqueceu de validar o token
 - **WHEN** a suíte roda contra um sistema que responde 200 sem token
-- **THEN** a suíte falha e aponta a verificação e a rota
+- **THEN** a suíte falha e aponta a verificação e o caminho
 
 #### Scenario: Sistema conforme
 - **WHEN** a suíte roda contra o sistema de exemplo
 - **THEN** todas as verificações passam
 
 ### Requirement: Roteiro de conformidade declarado pelo sistema
-Cada sistema MUST declarar, num arquivo do seu repositório, as rotas que a suíte deve exercitar e a permissão que cada uma exige. A suíte MUST usar esse arquivo para escolher as verificações de permissão.
+Cada sistema MUST declarar, num arquivo do seu repositório, os caminhos que a suíte deve exercitar e a permissão que cada um exige. A suíte MUST usar esse arquivo para escolher as verificações de permissão e MUST recusar um roteiro com caminho que não começa por `/` ou que começa por `/_hub/`.
 
 #### Scenario: Rota protegida
-- **WHEN** o roteiro diz que `DELETE /cadastro-pets/api/pets/1` exige `pets_excluir`
+- **WHEN** o roteiro diz que `DELETE /api/pets/1` exige `pets_excluir`
 - **THEN** a suíte espera recusa sem essa permissão e aceitação com ela
+
+#### Scenario: Roteiro com o prefixo antigo ou caminho reservado
+- **WHEN** o roteiro declara `/_hub/menu.js` como caminho a verificar
+- **THEN** a suíte recusa o roteiro antes de rodar, apontando o caminho
 
 ### Requirement: Repositório template
 O Hub MUST oferecer um repositório template, independente de stack, com o `AGENTS.md`, os arquivos do contrato (dados de registro, modelo de permissões com testes, roteiro de conformidade), o ambiente local com o emulador e o passo de pipeline que testa o modelo, roda a conformidade, registra o sistema e publica o modelo. O template MUST estar publicado como repositório template próprio, sincronizado com a versão do Hub, e MUST funcionar sem o código do Hub: com as ferramentas instaladas ou com as imagens publicadas.
@@ -61,7 +69,7 @@ O Hub MUST oferecer um repositório template, independente de stack, com o `AGEN
 - **THEN** `make dev` e `make conformance` usam as imagens publicadas e funcionam igual
 
 ### Requirement: Instruções para agentes
-O `AGENTS.md` do template MUST descrever, de forma independente de linguagem, como validar o token, como usar as permissões gerais, como aplicar regras por registro pela API do Hub, como enviar notificações pela API do Hub, a exigência do prefixo da rota, o que o menu injetado exige da página e como rodar o emulador e a conformidade antes de entregar.
+O `AGENTS.md` do template MUST descrever, de forma independente de linguagem, como validar o token, como usar as permissões gerais, como aplicar regras por registro pela API do Hub, como enviar notificações pela API do Hub, que o sistema serve na raiz da própria origem e deixa `/_hub/` para o Hub, o que o menu injetado exige da página e como rodar o emulador e a conformidade antes de entregar.
 
 #### Scenario: Agente segue as instruções
 - **WHEN** um agente implementa um sistema seguindo o `AGENTS.md`
@@ -107,7 +115,7 @@ O emulador local e a suíte de conformidade MUST assinar os tokens com a mesma c
 - **THEN** os tokens da segunda execução são aceitos pelas chaves que o sistema guardou na primeira
 
 ### Requirement: Roteiro com valores e pessoas
-O roteiro de conformidade MUST permitir guardar campos de uma resposta para usá-los no caminho, no corpo e nos cabeçalhos das verificações seguintes, e rodar uma verificação como outra pessoa do Hub local, de modo que uma regra por registro possa ser verificada esperando 403. A suíte MUST falhar a verificação da rota quando a página inicial não responde com sucesso a um token válido.
+O roteiro de conformidade MUST permitir guardar campos de uma resposta para usá-los no caminho, no corpo e nos cabeçalhos das verificações seguintes, e rodar uma verificação como outra pessoa do Hub local, de modo que uma regra por registro possa ser verificada esperando 403. A suíte MUST falhar a verificação da raiz quando a página inicial não responde com sucesso a um token válido.
 
 #### Scenario: Registro criado e depois recusado a outra clínica
 - **WHEN** o roteiro cria um pet guardando o `id` e depois tenta editá-lo como alguém de outra clínica esperando 403
@@ -115,4 +123,4 @@ O roteiro de conformidade MUST permitir guardar campos de uma resposta para usá
 
 #### Scenario: Página inicial que recusa
 - **WHEN** a página inicial responde 401 a um token válido
-- **THEN** as verificações "responde sob /<rota>/" e "permite o menu do Hub" falham
+- **THEN** as verificações "responde na raiz" e "permite o menu do Hub" falham

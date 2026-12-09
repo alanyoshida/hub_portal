@@ -89,7 +89,7 @@ export function Audit() {
             <option value="">Todos</option>
             {systems.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name} (/{s.route})
+                {s.name} ({s.route})
               </option>
             ))}
           </select>
@@ -230,7 +230,7 @@ function target(e: AuditEntry, names: Map<string, System>) {
       {route && (
         <>
           {" "}
-          <code>/{route}</code>
+          <code>{route}</code>
         </>
       )}
     </>

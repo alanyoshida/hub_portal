@@ -129,7 +129,7 @@ func TestNotificationsEndToEnd(t *testing.T) {
 	// The example system notifies carla through the internal API.
 	c := issueCredential(t, owner, sys.ID, "notificacoes-e2e")
 	systemTitle := "Rex precisa da vacina anual " + stamp
-	body, _ := json.Marshal(map[string]any{"title": systemTitle, "audience": "people", "subjects": []string{me.Subject}, "link": "/cadastro-pets/"})
+	body, _ := json.Marshal(map[string]any{"title": systemTitle, "audience": "people", "subjects": []string{me.Subject}, "link": "/"})
 	req, _ := http.NewRequest(http.MethodPost, authzURL+"/_hub/notifications", bytes.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+c.Value)
 	req.Header.Set("Content-Type", "application/json")

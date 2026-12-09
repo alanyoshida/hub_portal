@@ -3,18 +3,18 @@
 # testa tokens inválidos, a falta da permissão e a requisição com ela.
 dev_config: hub-dev.yaml
 person: ana
-# Caminho fora do prefixo, sem token, que responde 2xx quando o sistema
-# está pronto. Apague para esperar qualquer resposta em /<route>/.
+# Caminho sem token que responde 2xx quando o sistema está pronto. Apague
+# para esperar qualquer resposta na página inicial (/).
 ready: /healthz
 checks:
   - name: listar itens
     method: GET
-    path: /meu-sistema/api/itens
+    path: /api/itens
     permission: itens_ler
     expect: 200
   - name: editar item
     method: PATCH
-    path: /meu-sistema/api/itens/1
+    path: /api/itens/1
     body: '{"nome": "novo nome"}'
     permission: itens_editar
     expect: 200

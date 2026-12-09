@@ -14,6 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/alanyoshida/hub_portal/internal/origins"
 )
 
 const (
@@ -114,11 +116,13 @@ func isUniqueViolation(err error) bool {
 }
 
 var (
-	routePattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
-	// Routes the Hub serves itself, or may serve, under the same host.
+	// Paths the Hub serves itself, or may serve. A route is a system's host
+	// name, and on the Hub's own host /<route>/ leads to the system, so no
+	// route may hide one of the Hub's screens.
 	reservedRoutes = map[string]bool{
 		"api": true, "admin": true, "assets": true, "editar": true, "healthz": true,
 		"static": true, "login": true, "logout": true, "hub": true,
+		"notificacoes": true, "meus-sistemas": true, "sistemas": true,
 	}
 	dnsLabel = `[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?`
 	// <service>.<namespace>.svc, optionally followed by the cluster domain.
@@ -129,7 +133,7 @@ func validateRoute(route string) string {
 	switch {
 	case route == "":
 		return "Informe a rota."
-	case !routePattern.MatchString(route):
+	case !origins.ValidRoute(route):
 		return "Use um único segmento com letras minúsculas, números e hífens, por exemplo cadastro-pets."
 	case reservedRoutes[route]:
 		return "Esta rota é reservada ao Hub."

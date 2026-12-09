@@ -48,7 +48,7 @@ export function MySystems() {
                   <small>Dono: {s.owner_group}</small>
                 </td>
                 <td data-label="Rota">
-                  <code>/{s.route}</code>
+                  <code>{s.route}</code>
                 </td>
                 <td data-label="Estado">
                   <Stamp status={s.status} />

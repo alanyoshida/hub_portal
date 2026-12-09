@@ -4,6 +4,7 @@ package e2e
 
 import (
 	"net/http"
+	"net/url"
 	"os"
 	"testing"
 )
@@ -19,7 +20,12 @@ func TestSessionWorksOnEveryReplica(t *testing.T) {
 	b := newBrowser(t)
 	b.login("/", "ana.admin").Body.Close()
 
-	resp, err := b.c.Get(second + "/api/me")
+	// The gateway answers by host, so the second replica is asked for the
+	// Hub's host, as the Ingress would send it.
+	req, _ := http.NewRequest(http.MethodGet, second+"/api/me", nil)
+	hub, _ := url.Parse(hubURL())
+	req.Host = hub.Host
+	resp, err := b.c.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}

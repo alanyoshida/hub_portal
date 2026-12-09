@@ -13,6 +13,7 @@ configMapGenerator:
     namespace: hub
     literals:
       - HUB_PUBLIC_URL=http://localhost:18300
+      - HUB_SYSTEMS_URL=http://{rota}.localhost:18300
       - HUB_OIDC_ISSUER=http://localhost:18280/realms/hub
       - HUB_OIDC_DISCOVERY_URL=http://keycloak.hub-deps.svc:8080/realms/hub
       - HUB_OIDC_CLIENT_ID=hub-gateway
@@ -22,6 +23,8 @@ configMapGenerator:
     namespace: hub
     literals:
       - HUB_GATEWAY_JWKS_URL=http://hub-gateway.hub.svc/_hub/.well-known/jwks.json
+      - HUB_PUBLIC_URL=http://localhost:18300
+      - HUB_SYSTEMS_URL=http://{rota}.localhost:18300
       - HUB_ADMIN_GROUP=hub-admins
       - HUB_NAMESPACE=hub
       - HUB_OPENFGA_URL=http://openfga.hub-deps.svc:8080

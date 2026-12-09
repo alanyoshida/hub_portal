@@ -95,20 +95,20 @@ func (f *fixture) want(rec *httptest.ResponseRecorder, status int, contains ...s
 
 func TestOnlyRequestsFromTheHubAreServed(t *testing.T) {
 	f := newFixture(t)
-	f.want(f.do(http.MethodGet, "/cadastro-pets/api/pets", "", ""), http.StatusUnauthorized)
+	f.want(f.do(http.MethodGet, "/api/pets", "", ""), http.StatusUnauthorized)
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	other, _ := identity.NewSigner(key)
 	forged, _ := other.Issue(identity.Claims{Subject: "carla", Permissions: []string{"pets_ler"}}, "cadastro-pets")
-	f.want(f.do(http.MethodGet, "/cadastro-pets/api/pets", forged, ""), http.StatusUnauthorized)
+	f.want(f.do(http.MethodGet, "/api/pets", forged, ""), http.StatusUnauthorized)
 	f.want(f.do(http.MethodGet, "/healthz", "", ""), http.StatusNoContent)
 }
 
 func TestGeneralPermissionsGateEachAction(t *testing.T) {
 	f := newFixture(t)
-	f.want(f.do(http.MethodGet, "/cadastro-pets/api/pets", f.token("carla", []string{}...), ""), http.StatusForbidden, "pets_ler")
-	f.want(f.do(http.MethodPost, "/cadastro-pets/api/pets", f.token("carla", "pets_ler"), `{"nome":"Bob","especie":"cão","clinica":"centro"}`), http.StatusForbidden, "pets_criar")
-	f.want(f.do(http.MethodPatch, "/cadastro-pets/api/pets/1", f.token("carla", "pets_ler"), `{"nome":"Rex"}`), http.StatusForbidden, "pets_editar")
-	f.want(f.do(http.MethodDelete, "/cadastro-pets/api/pets/1", f.token("carla", "pets_ler"), ""), http.StatusForbidden, "pets_excluir")
+	f.want(f.do(http.MethodGet, "/api/pets", f.token("carla", []string{}...), ""), http.StatusForbidden, "pets_ler")
+	f.want(f.do(http.MethodPost, "/api/pets", f.token("carla", "pets_ler"), `{"nome":"Bob","especie":"cão","clinica":"centro"}`), http.StatusForbidden, "pets_criar")
+	f.want(f.do(http.MethodPatch, "/api/pets/1", f.token("carla", "pets_ler"), `{"nome":"Rex"}`), http.StatusForbidden, "pets_editar")
+	f.want(f.do(http.MethodDelete, "/api/pets/1", f.token("carla", "pets_ler"), ""), http.StatusForbidden, "pets_excluir")
 }
 
 // TestClinicRule: with every general permission, people still only change
@@ -117,7 +117,7 @@ func TestClinicRule(t *testing.T) {
 	f := newFixture(t)
 	carla, bruno := f.token("carla"), f.token("bruno")
 
-	rec := f.do(http.MethodGet, "/cadastro-pets/api/pets", carla, "")
+	rec := f.do(http.MethodGet, "/api/pets", carla, "")
 	f.want(rec, http.StatusOK)
 	var pets []listedPet
 	json.Unmarshal(rec.Body.Bytes(), &pets)
@@ -125,14 +125,14 @@ func TestClinicRule(t *testing.T) {
 		t.Fatalf("carla vê todos e edita só os do Centro: %+v", pets)
 	}
 
-	rec = f.do(http.MethodPost, "/cadastro-pets/api/pets", carla, `{"nome":"Toby","especie":"cão","clinica":"centro"}`)
+	rec = f.do(http.MethodPost, "/api/pets", carla, `{"nome":"Toby","especie":"cão","clinica":"centro"}`)
 	f.want(rec, http.StatusCreated)
 	var toby pet
 	json.Unmarshal(rec.Body.Bytes(), &toby)
-	f.want(f.do(http.MethodPost, "/cadastro-pets/api/pets", carla, `{"nome":"Nina","especie":"gata","clinica":"norte"}`), http.StatusForbidden, "fora_da_clinica")
+	f.want(f.do(http.MethodPost, "/api/pets", carla, `{"nome":"Nina","especie":"gata","clinica":"norte"}`), http.StatusForbidden, "fora_da_clinica")
 	// Carla got a receipt in her Hub notifications; bruno did not.
 	notes, _ := f.hub.Notes.List(context.Background(), notify.Viewer{Subject: "carla", Systems: []string{"local"}}, 10)
-	if len(notes) != 1 || notes[0].Title != "Toby cadastrado na Clínica Centro" || notes[0].Link != "/cadastro-pets/" {
+	if len(notes) != 1 || notes[0].Title != "Toby cadastrado na Clínica Centro" || notes[0].Link != "/" {
 		t.Fatalf("notificações de carla = %+v", notes)
 	}
 	if others, _ := f.hub.Notes.List(context.Background(), notify.Viewer{Subject: "bruno", Systems: []string{"local"}}, 10); len(others) != 0 {
@@ -142,14 +142,14 @@ func TestClinicRule(t *testing.T) {
 		t.Fatal("o cadastro recusado não pode ficar guardado")
 	}
 
-	f.want(f.do(http.MethodPatch, "/cadastro-pets/api/pets/3", carla, `{"nome":"Toby II"}`), http.StatusOK, "Toby II")
-	f.want(f.do(http.MethodPatch, "/cadastro-pets/api/pets/2", carla, `{"nome":"Mia II"}`), http.StatusForbidden, "fora_da_clinica")
-	f.want(f.do(http.MethodPatch, "/cadastro-pets/api/pets/2", bruno, `{"nome":"Mia II"}`), http.StatusOK, "Mia II")
-	f.want(f.do(http.MethodPatch, "/cadastro-pets/api/pets/3", bruno, `{"nome":"Toby III"}`), http.StatusForbidden)
+	f.want(f.do(http.MethodPatch, "/api/pets/3", carla, `{"nome":"Toby II"}`), http.StatusOK, "Toby II")
+	f.want(f.do(http.MethodPatch, "/api/pets/2", carla, `{"nome":"Mia II"}`), http.StatusForbidden, "fora_da_clinica")
+	f.want(f.do(http.MethodPatch, "/api/pets/2", bruno, `{"nome":"Mia II"}`), http.StatusOK, "Mia II")
+	f.want(f.do(http.MethodPatch, "/api/pets/3", bruno, `{"nome":"Toby III"}`), http.StatusForbidden)
 
-	f.want(f.do(http.MethodDelete, "/cadastro-pets/api/pets/2", carla, ""), http.StatusForbidden, "fora_da_clinica")
-	f.want(f.do(http.MethodDelete, "/cadastro-pets/api/pets/3", carla, ""), http.StatusNoContent)
-	f.want(f.do(http.MethodDelete, "/cadastro-pets/api/pets/3", carla, ""), http.StatusNotFound)
+	f.want(f.do(http.MethodDelete, "/api/pets/2", carla, ""), http.StatusForbidden, "fora_da_clinica")
+	f.want(f.do(http.MethodDelete, "/api/pets/3", carla, ""), http.StatusNoContent)
+	f.want(f.do(http.MethodDelete, "/api/pets/3", carla, ""), http.StatusNotFound)
 
 	// The deleted pet's relation left the Hub too.
 	tuples := f.hubTuples()
@@ -176,8 +176,8 @@ func (f *fixture) hubTuples() []authz.Tuple {
 func TestAuthorizationDownDenies(t *testing.T) {
 	f := newFixture(t)
 	f.app.authz = newHubAuthz("http://127.0.0.1:1", "x")
-	f.want(f.do(http.MethodGet, "/cadastro-pets/api/pets", f.token("carla"), ""), http.StatusServiceUnavailable)
-	f.want(f.do(http.MethodDelete, "/cadastro-pets/api/pets/1", f.token("carla"), ""), http.StatusServiceUnavailable)
+	f.want(f.do(http.MethodGet, "/api/pets", f.token("carla"), ""), http.StatusServiceUnavailable)
+	f.want(f.do(http.MethodDelete, "/api/pets/1", f.token("carla"), ""), http.StatusServiceUnavailable)
 	if _, ok := f.app.pets.get(1); !ok {
 		t.Fatal("sem resposta do Hub nada pode ser excluído")
 	}
@@ -185,12 +185,12 @@ func TestAuthorizationDownDenies(t *testing.T) {
 
 func TestPageShowsPersonClinicsAndRule(t *testing.T) {
 	f := newFixture(t)
-	rec := f.do(http.MethodGet, "/cadastro-pets/", f.token("carla", "pets_ler", "pets_excluir"), "")
+	rec := f.do(http.MethodGet, "/", f.token("carla", "pets_ler", "pets_excluir"), "")
 	f.want(rec, http.StatusOK, "Carla Usuária", "<code>pets_ler</code>", "Suas clínicas: Clínica Centro", "Rex", "de outra clínica")
 	if strings.Contains(rec.Body.String(), "Novo pet") {
 		t.Fatal("sem pets_criar a página não oferece o cadastro")
 	}
-	rec = f.do(http.MethodGet, "/cadastro-pets/", f.token("davi"), "")
+	rec = f.do(http.MethodGet, "/", f.token("davi"), "")
 	f.want(rec, http.StatusOK, "Suas clínicas: nenhuma")
 }
 

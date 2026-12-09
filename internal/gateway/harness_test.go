@@ -19,12 +19,17 @@ import (
 	"github.com/alanyoshida/hub_portal/internal/authz"
 	"github.com/alanyoshida/hub_portal/internal/config"
 	"github.com/alanyoshida/hub_portal/internal/identity"
+	"github.com/alanyoshida/hub_portal/internal/origins"
 	"github.com/alanyoshida/hub_portal/internal/testutil/fakeoidc"
 	"github.com/alanyoshida/hub_portal/internal/testutil/fgatest"
 	"github.com/alanyoshida/hub_portal/internal/testutil/pgtest"
 )
 
-const publicURL = "http://hub.test"
+const (
+	publicURL  = "http://hub.test"
+	systemsURL = "http://{rota}.sistemas.test"
+	petsURL    = "http://cadastro-pets.sistemas.test"
+)
 
 type harness struct {
 	t      *testing.T
@@ -37,6 +42,7 @@ type harness struct {
 
 	mu        sync.Mutex
 	forwarded []*http.Request
+	menuCalls []*http.Request
 }
 
 func newHarness(t *testing.T) *harness {
@@ -51,8 +57,14 @@ func newHarness(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 	h := &harness{t: t, idp: idp, pool: pgtest.New(t), signer: signer, fga: fgatest.Client(t)}
+	o, err := origins.Parse(publicURL, systemsURL)
+	if err != nil {
+		t.Fatal(err)
+	}
 	cfg := config.Gateway{
 		PublicURL:        publicURL,
+		SystemsURL:       systemsURL,
+		Origins:          o,
 		OIDCIssuer:       idp.Issuer(),
 		OIDCDiscoveryURL: idp.Issuer(),
 		OIDCClientID:     fakeoidc.ClientID,
@@ -67,6 +79,13 @@ func newHarness(t *testing.T) *harness {
 			p, _ := PrincipalFrom(r.Context())
 			writeJSON(w, http.StatusOK, p)
 		}),
+		MenuForward: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			h.mu.Lock()
+			h.menuCalls = append(h.menuCalls, r)
+			h.mu.Unlock()
+			p, _ := PrincipalFrom(r.Context())
+			writeJSON(w, http.StatusOK, map[string]any{"path": r.URL.Path, "principal": p})
+		}),
 		Signer: signer,
 		FGA:    h.fga,
 	})
@@ -80,7 +99,7 @@ func newHarness(t *testing.T) *harness {
 // do sends a request through the gateway with the given cookies.
 func (h *harness) do(method, target string, cookies ...*http.Cookie) *http.Response {
 	h.t.Helper()
-	req := httptest.NewRequest(method, publicURL+target, nil)
+	req := httptest.NewRequest(method, absolute(target), nil)
 	for _, c := range cookies {
 		if c != nil {
 			req.AddCookie(&http.Cookie{Name: c.Name, Value: c.Value})
@@ -89,6 +108,36 @@ func (h *harness) do(method, target string, cookies ...*http.Cookie) *http.Respo
 	rec := httptest.NewRecorder()
 	h.h.ServeHTTP(rec, req)
 	return rec.Result()
+}
+
+// absolute puts a path on the Hub's origin; full addresses are kept.
+func absolute(target string) string {
+	if strings.HasPrefix(target, "http://") {
+		return target
+	}
+	return publicURL + target
+}
+
+// enter runs the entry into a system for someone with the Hub session hub,
+// and returns the session cookie for the system's origin.
+func (h *harness) enter(route string, hub *http.Cookie) *http.Cookie {
+	h.t.Helper()
+	origin := h.gw.cfg.Origins.System(route)
+	resp := h.send(http.MethodGet, origin+"/", "", navigation)
+	state := cookieNamed(resp, entryStateCookie)
+	if resp.StatusCode != http.StatusSeeOther || state == nil {
+		h.t.Fatalf("navegação sem sessão do sistema deveria ir ao Hub, veio %d", resp.StatusCode)
+	}
+	resp = h.send(http.MethodGet, resp.Header.Get("Location"), "", navigation, hub)
+	if resp.StatusCode != http.StatusSeeOther {
+		h.t.Fatalf("o Hub deveria devolver ao sistema com um código, veio %d: %s", resp.StatusCode, bodyString(resp))
+	}
+	resp = h.send(http.MethodGet, resp.Header.Get("Location"), "", navigation, state)
+	sys := cookieNamed(resp, systemSessionCookie)
+	if resp.StatusCode != http.StatusSeeOther || sys == nil {
+		h.t.Fatalf("o código deveria virar sessão do sistema, veio %d: %s", resp.StatusCode, bodyString(resp))
+	}
+	return sys
 }
 
 func cookieNamed(resp *http.Response, name string) *http.Cookie {

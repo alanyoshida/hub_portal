@@ -40,11 +40,13 @@ func NewForwarder(target *url.URL, signer *identity.Signer, audience string) htt
 	}
 }
 
+// stripHubCookies removes the gateway's own cookies, the Hub's and the system
+// sessions alike, so nobody behind the gateway ever sees them.
 func stripHubCookies(r *http.Request) {
 	cookies := r.Cookies()
 	r.Header.Del("Cookie")
 	for _, c := range cookies {
-		if strings.HasPrefix(c.Name, "hub_") {
+		if strings.HasPrefix(c.Name, "hub_") || strings.HasPrefix(c.Name, "__Host-hub_") {
 			continue
 		}
 		r.AddCookie(c)

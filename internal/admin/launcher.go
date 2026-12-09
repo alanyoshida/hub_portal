@@ -6,10 +6,12 @@ import (
 )
 
 type launcherCard struct {
-	ID           string `json:"id"`
-	Name         string `json:"name"`
-	Description  string `json:"description"`
-	Route        string `json:"route"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Route       string `json:"route"`
+	// URL is the system's own address, where the card leads.
+	URL          string `json:"url"`
 	HasImage     bool   `json:"has_image"`
 	ImageVersion int64  `json:"image_version,omitempty"`
 	Owned        bool   `json:"owned"`
@@ -38,7 +40,7 @@ func (s *Server) handleLauncher(w http.ResponseWriter, r *http.Request) {
 	cards := make([]launcherCard, 0, len(list))
 	for _, sys := range list {
 		cards = append(cards, launcherCard{
-			ID: sys.ID, Name: sys.Name, Description: sys.Description, Route: sys.Route,
+			ID: sys.ID, Name: sys.Name, Description: sys.Description, Route: sys.Route, URL: s.cfg.Origins.System(sys.Route) + "/",
 			HasImage: sys.HasImage, ImageVersion: sys.ImageVersion, Owned: sys.ownedBy(p.Groups),
 		})
 	}

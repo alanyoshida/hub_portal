@@ -109,7 +109,7 @@ export function EditSystem() {
         </dd>
         <dt>Rota</dt>
         <dd>
-          <code>/{system.route}</code>
+          <code>{system.route}</code>
         </dd>
         <dt>Endereço interno</dt>
         <dd>

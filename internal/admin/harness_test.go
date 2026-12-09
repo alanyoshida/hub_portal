@@ -17,6 +17,7 @@ import (
 	"github.com/alanyoshida/hub_portal/internal/authz"
 	"github.com/alanyoshida/hub_portal/internal/config"
 	"github.com/alanyoshida/hub_portal/internal/identity"
+	"github.com/alanyoshida/hub_portal/internal/origins"
 	"github.com/alanyoshida/hub_portal/internal/testutil/fgatest"
 	"github.com/alanyoshida/hub_portal/internal/testutil/pgtest"
 )
@@ -47,7 +48,11 @@ func newHarness(t *testing.T) *harness {
 	t.Cleanup(jwks.Close)
 	pool := pgtest.New(t)
 	fga := fgatest.Client(t)
-	srv := New(config.Admin{AdminGroup: "hub-admins", Namespace: "hub"}, pool, identity.NewVerifier(jwks.URL, jwks.Client()), fga)
+	o, err := origins.Parse("http://hub.test", "http://{rota}.sistemas.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := New(config.Admin{AdminGroup: "hub-admins", Namespace: "hub", Origins: o}, pool, identity.NewVerifier(jwks.URL, jwks.Client()), fga)
 	h := &harness{t: t, pool: pool, srv: srv, h: srv.Handler(), signer: signer, fga: fga}
 	// Stores created by the code under test are removed with the test database.
 	fgatest.TrackStores(t, fga, func() []string {

@@ -23,17 +23,18 @@ const (
 	DevPage      = "/_hub/dev"
 )
 
-// PublicHandler is the emulator's public side: the system under /<route>/
-// with the chosen person's token, the keys and the person switcher.
+// PublicHandler is the emulator's public side, laid out as a system's origin
+// behind the Hub: the system at the root with the chosen person's token, and
+// /_hub/ reserved for the Hub (the menu, the keys, the logout and the person
+// switcher).
 func (h *Hub) PublicHandler() http.Handler {
 	target, _ := url.Parse(h.Config.Upstream)
-	prefix := "/" + h.Config.Route
 	proxy := &httputil.ReverseProxy{
 		FlushInterval: -1,
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(target)
-			// SetURL joins paths; the system receives the whole path, prefix
-			// included, as behind the Hub.
+			// SetURL joins paths; the system receives the path as asked, as
+			// behind the Hub.
 			pr.Out.URL.Path, pr.Out.URL.RawPath = joinPath(target.Path, pr.In.URL.Path), ""
 			pr.SetXForwarded()
 			pr.Out.Host = pr.In.Host
@@ -61,34 +62,46 @@ func (h *Hub) PublicHandler() http.Handler {
 		},
 	}
 
-	mux := http.NewServeMux()
-	mux.Handle("GET "+JWKSPath, h.Signer.JWKSHandler())
-	mux.HandleFunc("GET "+DevPage, h.handleDevPage)
-	mux.HandleFunc("POST "+DevPage, h.handleChoosePerson)
+	hub := http.NewServeMux()
+	hub.Handle("GET "+JWKSPath, h.Signer.JWKSHandler())
+	hub.HandleFunc("GET "+DevPage, h.handleDevPage)
+	hub.HandleFunc("POST "+DevPage, h.handleChoosePerson)
 	// What the menu asks the Hub, answered for the chosen person.
-	mux.Handle("GET "+hubmenu.Path, hubmenu.Handler())
-	mux.HandleFunc("GET /api/me", func(w http.ResponseWriter, r *http.Request) {
-		p := h.current(r)
-		writeJSON(w, map[string]any{"subject": p.ID, "name": personName(p), "is_admin": false, "is_owner": false, "owned_systems": []string{}})
-	})
-	mux.HandleFunc("GET /api/launcher", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, map[string]any{"systems": []map[string]any{{"id": localSystem, "name": h.Config.systemName(), "description": "", "route": h.Config.Route}}})
-	})
-	(&notify.PersonAPI{Store: h.Notes, Viewer: h.viewer}).Register(mux)
-	mux.HandleFunc("POST /_hub/auth/logout", func(w http.ResponseWriter, r *http.Request) {
+	hub.Handle("GET "+hubmenu.Path, hubmenu.Handler())
+	(&notify.MenuAPI{Store: h.Notes, Request: h.menuRequest, URL: func(n notify.Notification) string { return n.Link }}).Register(hub, "/_hub/menu")
+	hub.HandleFunc("POST /_hub/sair", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, DevPage, http.StatusSeeOther)
 	})
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, prefix+"/", http.StatusFound)
+	hub.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "O caminho /_hub/ é reservado ao Hub e este endereço não existe nele. O sistema não serve nada sob /_hub/.", http.StatusNotFound)
 	})
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != prefix && !strings.HasPrefix(r.URL.Path, prefix+"/") {
-			http.Error(w, "Fora da rota do sistema: o emulador só serve "+prefix+"/ (e "+DevPage+" para trocar de pessoa).", http.StatusNotFound)
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/_hub" || strings.HasPrefix(r.URL.Path, "/_hub/") {
+			hub.ServeHTTP(w, r)
 			return
 		}
 		proxy.ServeHTTP(w, r)
 	})
-	return mux
+}
+
+// menuRequest is the menu's view in the emulator: the chosen person, the one
+// system, and the switcher standing in for the Hub's screens.
+func (h *Hub) menuRequest(r *http.Request) (notify.MenuRequest, error) {
+	p := h.current(r)
+	v, _ := h.viewer(r)
+	origin := "http://" + r.Host
+	return notify.MenuRequest{
+		Viewer:   v,
+		SystemID: localSystem,
+		Menu: notify.Menu{
+			Person:           notify.MenuPerson{Subject: p.ID, Name: personName(p)},
+			Current:          h.Config.Route,
+			Systems:          []notify.MenuSystem{{Route: h.Config.Route, Name: h.Config.systemName(), URL: origin + "/"}},
+			HubHome:          origin + DevPage,
+			HubNotifications: origin + DevPage,
+		},
+	}, nil
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
@@ -138,7 +151,7 @@ func (h *Hub) handleChoosePerson(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: PersonCookie, Value: id, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode})
-	http.Redirect(w, r, "/"+h.Config.Route+"/", http.StatusSeeOther)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 var devPage = template.Must(template.New("dev").Parse(`<!doctype html>
@@ -165,7 +178,7 @@ var devPage = template.Must(template.New("dev").Parse(`<!doctype html>
 <body>
 <main>
   <h1>Hub local: quem está usando o sistema?</h1>
-  <p>As requisições para <code>/{{.Route}}/</code> chegam ao sistema com o token da pessoa escolhida.</p>
+  <p>As requisições a este endereço, fora de <code>/_hub/</code>, chegam ao sistema <code>{{.Route}}</code> com o token da pessoa escolhida, como no Hub. <a href="/">Abrir o sistema</a></p>
   <form method="post">
     {{range .People}}
     <label>

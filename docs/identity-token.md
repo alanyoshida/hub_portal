@@ -10,7 +10,7 @@ O gateway anexa o token a cada requisição que encaminha, no cabeçalho:
 X-Hub-Identity: <token>
 ```
 
-O navegador nunca vê esse token. Se uma requisição vinda do navegador já trouxer um cabeçalho `X-Hub-Identity`, o gateway o descarta e coloca o dele. Os cookies do próprio Hub (todos com nome começando por `hub_`) também são removidos antes do encaminhamento.
+O navegador nunca vê esse token. Se uma requisição vinda do navegador já trouxer um cabeçalho `X-Hub-Identity`, o gateway o descarta e coloca o dele. Os cookies do próprio Hub (todos com nome começando por `hub_` ou `__Host-hub_`) também são removidos antes do encaminhamento. Cada sistema recebe as requisições no endereço próprio dele, com o caminho como a pessoa pediu: a rota está no nome do endereço e na audiência do token, não no caminho.
 
 Requisições que não vêm de uma pessoa logada, como as do pipeline na API de registro, chegam sem o cabeçalho.
 
@@ -21,7 +21,7 @@ O token é um JWT assinado com ES256 (ECDSA P-256 com SHA-256). O cabeçalho do 
 | Claim    | Conteúdo |
 |----------|----------|
 | `iss`    | Sempre `hub` |
-| `aud`    | Serviço de destino. Um sistema recebe a própria rota (`cadastro-pets`); o admin do Hub recebe `hub-admin` |
+| `aud`    | Serviço de destino. Um sistema recebe a própria rota (`cadastro-pets`); o admin do Hub recebe `hub-admin` nas telas do Hub e `hub-menu` nas chamadas do menu feitas de dentro de um sistema, que só valem em `/api/menu/` |
 | `sub`    | Identificador estável da pessoa, vindo do Keycloak |
 | `name`   | Nome para exibição |
 | `groups` | Grupos da pessoa, sem barra inicial (`/org/time-pets` vira `org/time-pets`). Lista vazia quando não há grupos |

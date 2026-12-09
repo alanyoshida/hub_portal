@@ -6,10 +6,10 @@ O Hub é a única porta de entrada dos sistemas internos. A pessoa entra uma vez
 
 | Nº | Ligação | O que passa |
 |----|---------|-------------|
-| 01 | Pessoa → gateway | Navegação e chamadas de API por HTTPS: as telas do Hub, `/api/` e `/<rota>/` de cada sistema |
+| 01 | Pessoa → gateway | Navegação e chamadas de API por HTTPS: as telas e a `/api/` do Hub no endereço do Hub, e cada sistema no endereço próprio dele (`<rota>.<domínio dos sistemas>`) |
 | 02 | Gateway ↔ Keycloak | Login OIDC com código de autorização. O Keycloak federa o AD e devolve os grupos da pessoa |
 | 03 | Gateway → admin | Telas e API do Hub, com o token de identidade para `hub-admin` |
-| 04 | Gateway → sistemas | `/<rota>/` com o token de identidade da rota (ES256, 60 segundos) e o menu do Hub injetado nas páginas |
+| 04 | Gateway → sistemas | O caminho pedido no endereço do sistema, com o token de identidade da rota (ES256, 60 segundos) e o menu do Hub injetado nas páginas |
 | 05 | Sistemas → `hub-authz` | API de autorização por registro, envio de notificações e chaves públicas do token, no endereço interno `:18002`, com a credencial de execução |
 | 06 | Pipeline → gateway | Registro do sistema e publicação do modelo de permissões, com a chave de registro |
 | 07 | Gateway → OpenFGA | Decisão de entrada e permissões gerais de cada pessoa em cada sistema |
@@ -20,7 +20,7 @@ O Hub é a única porta de entrada dos sistemas internos. A pessoa entra uma vez
 
 | Peça | Papel |
 |------|-------|
-| `hub-gateway` | Única entrada vinda de fora do cluster, com duas réplicas. Faz o login, guarda a sessão no Postgres (uma sessão criada numa réplica vale na outra), decide quem entra em cada sistema, assina o token de identidade, injeta o menu do Hub e encaminha. No endereço interno `:18002` (serviço `hub-authz`), atende a API de autorização dos sistemas. |
+| `hub-gateway` | Única entrada vinda de fora do cluster, com duas réplicas. Atende pelo host: o endereço do Hub (`HUB_PUBLIC_URL`) e o de cada sistema (`HUB_SYSTEMS_URL`). Faz o login, guarda a sessão no Postgres (uma sessão criada numa réplica vale na outra), decide quem entra em cada sistema, assina o token de identidade, injeta o menu do Hub e encaminha. No endereço interno `:18002` (serviço `hub-authz`), atende a API de autorização dos sistemas. |
 | `hub-admin` | API e aplicação web do Hub (React): sistemas, chaves de registro, roles, credenciais, auditoria e notificações. Só aceita requisições com o token de identidade do gateway; uma NetworkPolicy impede qualquer outro acesso. |
 | Keycloak | Login OIDC. Integra o AD e entrega os grupos da pessoa. O Hub nunca edita grupos. |
 | OpenFGA | Autorização. Cada sistema tem um store próprio, com o modelo publicado pelo pipeline do sistema e os tipos do Hub (roles e grupos). |
@@ -37,10 +37,15 @@ O Hub é a única porta de entrada dos sistemas internos. A pessoa entra uma vez
 
 ### Entrar num sistema
 
-1. A pessoa abre `/<rota>/`. O gateway consulta o OpenFGA, com os grupos da pessoa como contexto: ela tem pelo menos uma role no sistema?
-2. Sem role, quem responde é o próprio Hub, com a página "Sem acesso" (403). Sistema fora do ar: página "Indisponível" (502).
-3. Com role, o gateway assina um token com `aud` igual à rota e as permissões gerais da pessoa, remove os cookies do Hub e encaminha.
-4. Se a resposta é uma página HTML de navegação, o gateway acrescenta o menu do Hub logo depois de `<head>`, em streaming.
+Cada sistema tem um endereço próprio, `https://<rota>.<domínio dos sistemas>/`, e é servido na raiz dele, sem prefixo. A sessão do Hub fica só no endereço do Hub; cada sistema tem uma sessão própria, restrita ao endereço dele e presa à sessão do Hub.
+
+1. A pessoa abre o endereço do sistema. Sem sessão ali, o gateway guarda um estado aleatório num cookie desse endereço e a manda ao Hub, em `/_hub/entrar/<rota>`.
+2. No Hub, sem sessão, ela passa pelo login. O gateway consulta o OpenFGA, com os grupos da pessoa como contexto: ela tem pelo menos uma role no sistema? Sem role, quem responde é o próprio Hub, com a página "Sem acesso" (403).
+3. Com role, o Hub devolve o navegador ao endereço do sistema com um código de uso único, que vale 60 segundos e só junto com o estado guardado no passo 1. O gateway troca o código pela sessão do sistema e volta ao caminho pedido.
+4. A cada requisição, o gateway confere de novo o acesso, assina um token com `aud` igual à rota e as permissões gerais da pessoa, remove os cookies do Hub e encaminha. Sistema fora do ar: página "Indisponível" (502).
+5. Se a resposta é uma página HTML de navegação, o gateway acrescenta o menu do Hub logo depois de `<head>`, em streaming. O menu conversa só com `/_hub/` do próprio endereço do sistema, numa lista fechada de caminhos: estado e fluxo do menu, leitura de notificações e saída.
+
+Sair, pelo Hub ou pelo menu de qualquer sistema, encerra a sessão do Hub e todas as sessões de sistema presas a ela. Os endereços antigos, `/<rota>/...` no endereço do Hub, levam a navegação ao endereço do sistema.
 
 O sistema valida o token com as chaves públicas do Hub e usa o claim `permissions` para as permissões gerais. Para regras por registro ("pode editar o pet 7, porque é da clínica dele"), pergunta ao Hub pela [API de autorização](authz-api.md).
 
@@ -58,5 +63,6 @@ Toda mudança administrativa fica na auditoria, com quem fez, quando e o que mud
 - O navegador nunca vê o token de identidade; um `X-Hub-Identity` vindo de fora é descartado.
 - O admin e os sistemas só são alcançáveis pelo gateway (NetworkPolicy). A API de autorização (`hub-authz`) é interna ao cluster e não passa pelo Ingress.
 - O token vale 60 segundos e só para a rota de destino.
+- Cada sistema está numa origem própria. O JavaScript de um sistema não lê a sessão do Hub nem a de outro sistema (cookies `__Host-` presos a cada endereço) e, no endereço dele, só alcança do Hub a lista fechada de `/_hub/` do menu, que mostra o que a própria pessoa já vê. O Hub e o menu recusam escritas vindas de outra origem (`Sec-Fetch-Site` e `Origin`).
 - Chaves de registro e credenciais de execução aparecem uma única vez e podem ser revogadas a qualquer momento.
-- Hoje todos os sistemas ficam na mesma origem do Hub (`/<rota>/`). Isolar cada sistema numa origem própria é o próximo passo de segurança previsto.
+- Prefira um domínio de sistemas que não esteja sob o do Hub, e de preferência outro site (`sistemas.empresa-apps.com` em vez de `sistemas.hub.empresa.com`). No mesmo site, os cookies `SameSite=Lax` do Hub ainda viajam em requisições vindas de um sistema; o filtro de origem do Hub cobre as escritas, e outro site fecha também as leituras.

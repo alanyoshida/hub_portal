@@ -30,7 +30,7 @@ Os sistemas não implementam login nem cadastro de permissões: eles se registra
 - Login pelo Keycloak com Authorization Code Flow; o Hub não tem tela de usuário e senha.
 - Sistemas chegam pelo pipeline com uma chave de registro e ficam pendentes até um admin aprovar.
 - Toda mudança administrativa fica na auditoria.
-- O gateway encaminha `/<rota>/` ao sistema com um token de identidade assinado e as permissões gerais, e injeta o menu do Hub nas páginas.
+- Cada sistema tem um endereço próprio, isolado do Hub e dos outros sistemas; a pessoa entra nele pelo Hub, e o gateway encaminha ao sistema com um token de identidade assinado e as permissões gerais, e injeta o menu do Hub nas páginas.
 - Termos usados na interface: sistema, rota, endereço interno, grupo dono, chave de registro, credencial de execução, role, permissão, concessão, notificação, urgente, pendente, aprovado, recusado, desativado.
 
 ## Capabilities and Constraints

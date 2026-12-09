@@ -95,7 +95,7 @@ function SendForm({ onSent }: { onSent: (title: string) => void }) {
   const hints = {
     title: "Até 120 caracteres. É o que aparece primeiro.",
     body: "Opcional, até 2000 caracteres.",
-    link: "Opcional: um endereço do Hub, como /cadastro-pets/.",
+    link: "Opcional: um caminho no Hub, como /notificacoes.",
     groups: "Nomes dos grupos do diretório, separados por vírgula.",
   };
 

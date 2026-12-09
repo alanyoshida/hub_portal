@@ -33,9 +33,9 @@ func (s *Memory) Insert(_ context.Context, from Sender, d Draft) (Notification, 
 	s.mu.Lock()
 	s.next++
 	n := Notification{ID: s.next, CreatedAt: s.now(), SenderKind: from.Kind, SenderName: from.Name, SystemID: from.SystemID,
-		Title: d.Title, Body: d.Body, Link: d.Link, Urgent: d.Urgent, Audience: d.Audience, Groups: d.Groups}
+		Title: d.Title, Body: d.Body, Link: d.Link, Urgent: d.Urgent, Audience: d.Audience, Groups: d.Groups, SystemRoute: from.Route}
 	if from.Kind != FromSystem {
-		n.SystemID = ""
+		n.SystemID, n.SystemRoute = "", ""
 	}
 	s.items = append(s.items, memItem{n: n, subjects: slices.Clone(d.Subjects)})
 	s.mu.Unlock()

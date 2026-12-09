@@ -120,7 +120,7 @@ export function Systems() {
                           <small>{detail(s)}</small>
                         </td>
                         <td data-label="Rota">
-                          <code>/{s.route}</code>
+                          <code>{s.route}</code>
                         </td>
                         <td data-label="Endereço interno">
                           <code>{s.internal_address}</code>
@@ -265,7 +265,7 @@ function DecisionPanel({
         msg = `${s.name} foi aprovado. Dono: ${updated.owner_group}.`;
       } else if (kind === "refuse") {
         updated = await api<System>(`/api/admin/systems/${s.id}/refuse`, { method: "POST", body: { reason: value } });
-        msg = `${s.name} foi recusado. A rota /${s.route} está livre de novo.`;
+        msg = `${s.name} foi recusado. A rota ${s.route} está livre de novo.`;
       } else if (kind === "owner") {
         updated = await api<System>(`/api/admin/systems/${s.id}/owner`, { method: "PUT", body: { owner_group: value } });
         msg = `O grupo dono de ${s.name} agora é ${updated.owner_group}.`;
@@ -321,7 +321,7 @@ function DecisionPanel({
       {kind === "disable" && (
         <>
           <p>
-            {s.name} sai da tela inicial de todos até ser reativado. A rota <code>/{s.route}</code> continua reservada e nada
+            {s.name} sai da tela inicial de todos até ser reativado. A rota <code>{s.route}</code> continua reservada e nada
             é apagado.
           </p>
           <div className="form-actions">
