@@ -2,7 +2,8 @@
 # Checks the system template with the example system: exports the template,
 # fills its contract files with the example's, and runs the template's model
 # tests, the local Hub and the conformance suite through them against the
-# running example. Uses ports 8080, 18400 and 18402.
+# running example, the last time from the example's image, as the template's
+# CI does. Uses ports 8080, 18400 and 18402, and Docker.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -72,6 +73,7 @@ echo "ok: o sistema roda atrás do Hub local com os arquivos do template"
 kill "$system" "$dev"
 wait "$system" "$dev" 2>/dev/null || true
 
-echo "== conformidade pelo template"
-start_system
-make -s -C "$tmp/repo" conformance HUB_CONFORMANCE="$tmp/bin/hub-conformance"
+echo "== conformidade pelo template, com o sistema na imagem (o que a CI do template faz)"
+docker build -q -f examples/cadastro-pets/Dockerfile -t cadastro-pets:template-check . >/dev/null
+HUB_SYSTEM_IMAGE=cadastro-pets:template-check HUB_CONFORMANCE="$tmp/bin/hub-conformance" \
+  "$tmp/repo/hub/pipeline.sh" conformance-image

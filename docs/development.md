@@ -165,7 +165,7 @@ A CI renderiza o overlay a cada mudança (`go test ./deploy/...`, que precisa de
 
 Os sistemas atrás do Hub, de qualquer stack, cumprem um contrato: validar o token de identidade, usar as permissões gerais que vêm nele, aplicar regras por registro pela API de autorização do Hub e servir na raiz do próprio endereço, deixando `/_hub/` para o Hub.
 
-- `templates/hub-system/`: o repositório template, com o `AGENTS.md` (o contrato, para agentes de LLM e pessoas), os arquivos do contrato e o passo de pipeline. `./scripts/export-template.sh <destino>` exporta o template como um repositório git próprio.
+- `templates/hub-system/`: o repositório template, com o `AGENTS.md` (o contrato, para agentes de LLM e pessoas), os arquivos do contrato, o passo de pipeline e a CI que o roda (`.github/workflows/hub.yml`: modelo e conformidade pela imagem do sistema em todo push, registro na `main` com `HUB_URL` e `HUB_REGISTRATION_KEY`). `./scripts/export-template.sh <destino>` exporta o template como um repositório git próprio.
 - `hub-dev-gateway`: o Hub local, que fica na frente do sistema em desenvolvimento.
 - `hub-conformance`: a suíte que verifica o contrato com o sistema rodando, usada no pipeline.
 - `docs/identity-token.md`, `docs/permission-model.md`, `docs/authz-api.md`, `docs/hub-menu.md` e `docs/notifications.md`: as referências. O gateway injeta o menu do Hub nas páginas dos sistemas; `docs/hub-menu.md` diz quando e o que isso exige da página.

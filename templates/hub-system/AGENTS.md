@@ -17,6 +17,7 @@ Tudo o que é específico do Hub fica em `hub/`. O código da aplicação fica o
 | `hub/hub-dev.yaml` | Configuração do Hub local: pessoas simuladas, grupos, permissões e relações iniciais |
 | `hub/conformance.yaml` | Roteiro de conformidade: as rotas do sistema e a permissão que cada uma exige |
 | `hub/pipeline.sh` | Passo de pipeline: testa o modelo, roda a conformidade, registra o sistema e publica o modelo. Não edite |
+| `.github/workflows/hub.yml` | CI do contrato: roda o `hub/pipeline.sh` a cada push e pull request e registra o sistema na `main`. Não edite; os testes do sistema vão em outro workflow |
 
 Troque `meu-sistema` pela rota do sistema em todos eles.
 
@@ -162,6 +163,8 @@ As ferramentas do Hub (`hub-dev-gateway` e `hub-conformance`) são usadas do `PA
 4. Conformidade: pare o `make dev` (as duas usam a porta 18402) e rode `make conformance` com o sistema no ar. Todas as verificações precisam passar. Ao criar uma rota nova, declare-a em `hub/conformance.yaml` antes. O roteiro pode guardar um valor de uma resposta para as verificações seguintes (`save`, por exemplo o id de um registro criado) e rodar uma verificação como outra pessoa (`person`), o que permite testar uma regra por registro esperando 403. O formato dos dois arquivos está em [docs/contract-files.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/contract-files.md).
 
 O Hub local e a suíte assinam com a mesma chave de desenvolvimento em toda execução, então o sistema não precisa reiniciar entre elas; o espaço de autorização, porém, começa só com as relações de `hub/hub-dev.yaml`.
+
+A CI (`.github/workflows/hub.yml`) roda o mesmo a cada push: testa o modelo, constrói a imagem pelo `Dockerfile` da raiz e roda a conformidade contra ela (`./hub/pipeline.sh conformance-image`, que também roda na máquina, com Docker). Por isso o repositório precisa de um `Dockerfile` na raiz cuja imagem sirva o sistema na porta de `upstream` do `hub/hub-dev.yaml`, lendo as quatro variáveis acima. Sem ele, a CI avisa que a conformidade não rodou.
 
 Não marque a tarefa como pronta com alguma verificação falhando.
 

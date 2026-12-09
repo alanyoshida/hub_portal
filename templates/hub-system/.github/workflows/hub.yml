@@ -1,0 +1,62 @@
+# Contrato com o Hub. Não edite: o template do Hub atualiza este arquivo.
+# Os testes próprios do sistema vão em outro workflow.
+#
+# Em todo push e pull request: testa o modelo de permissões e roda a
+# conformidade contra o sistema construído pelo Dockerfile da raiz.
+# Num push na main: registra o sistema e publica o modelo no Hub, se o
+# repositório tiver a variável HUB_URL e o segredo HUB_REGISTRATION_KEY.
+# HUB_INTERNAL_ADDRESS (variável) substitui o endereço de hub/registration.json,
+# HUB_RUNNER (variável) escolhe o runner do registro, para um Hub que só é
+# alcançável de dentro da rede, e HUB_TOOLS_VERSION (variável) fixa a versão
+# das ferramentas do Hub.
+name: Hub
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HUB_TOOLS_VERSION: ${{ vars.HUB_TOOLS_VERSION || 'main' }}
+
+jobs:
+  contract:
+    name: Contrato com o Hub
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Testes do modelo de permissões
+        run: bash hub/pipeline.sh model-test
+      - name: Conformidade
+        run: |
+          if [[ -f Dockerfile ]]; then
+            bash hub/pipeline.sh conformance-image
+          else
+            echo "::warning::Sem Dockerfile na raiz: a conformidade não rodou. Crie um que sirva o sistema na porta do upstream de hub/hub-dev.yaml."
+          fi
+
+  register:
+    name: Registro no Hub
+    needs: contract
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.HUB_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    env:
+      HUB_URL: ${{ vars.HUB_URL }}
+      HUB_REGISTRATION_KEY: ${{ secrets.HUB_REGISTRATION_KEY }}
+      HUB_INTERNAL_ADDRESS: ${{ vars.HUB_INTERNAL_ADDRESS }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Registro e modelo de permissões
+        run: |
+          if [[ -z "$HUB_URL" || -z "$HUB_REGISTRATION_KEY" ]]; then
+            echo "::warning::Sem a variável HUB_URL ou o segredo HUB_REGISTRATION_KEY: o sistema não foi registrado no Hub. Peça a chave de registro a um admin do Hub."
+            exit 0
+          fi
+          bash hub/pipeline.sh register
+          bash hub/pipeline.sh publish

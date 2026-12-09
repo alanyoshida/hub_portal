@@ -28,12 +28,13 @@ tool-images: ## Constrói as imagens hub-dev-gateway:dev e hub-conformance:dev
 	docker build --target hub-dev-gateway -t hub-dev-gateway:dev .
 	docker build --target hub-conformance -t hub-conformance:dev .
 
-lint: ## Verificações estáticas da CI: gofmt, go vet, actionlint e specs do OpenSpec
+lint: ## Verificações estáticas da CI: gofmt, go vet, actionlint (Hub e template) e specs do OpenSpec
 	@unformatted="$$(gofmt -l $$(git ls-files '*.go'))"; \
 	  if [ -n "$$unformatted" ]; then echo "arquivos Go sem gofmt:"; echo "$$unformatted"; exit 1; fi
 	go vet ./...
 	go vet -tags e2e ./e2e/...
 	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ACTIONLINT_IMAGE) -no-color
+	docker run --rm -v "$(CURDIR):/repo" -w /repo $(ACTIONLINT_IMAGE) -no-color templates/hub-system/.github/workflows/hub.yml
 	$(OPENSPEC) validate --specs --no-interactive
 
 test: ## Testes de unidade e integração (precisa de `make up`)

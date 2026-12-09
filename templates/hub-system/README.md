@@ -33,12 +33,27 @@ Os testes do modelo usam Docker (`openfga/cli`). O `hub/pipeline.sh` usa também
 | `make dev` | Sobe o Hub local em `http://localhost:18400` |
 | `make conformance` | Verifica o contrato com o sistema rodando |
 | `make pipeline` | Passo de pipeline completo |
+| `./hub/pipeline.sh conformance-image` | Constrói a imagem pelo `Dockerfile` da raiz, sobe o sistema e roda a conformidade, como a CI |
 
 A documentação do Hub para os times está em [docs/](https://github.com/alanyoshida/hub_portal/tree/main/docs): o formato de `hub-dev.yaml` e `conformance.yaml` em [contract-files.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/contract-files.md) e a API de registro usada pelo pipeline em [registration-api.md](https://github.com/alanyoshida/hub_portal/blob/main/docs/registration-api.md). O nome em `module` no `hub/authz/model.fga` é livre; a rota é a de `hub/registration.json`.
 
+## CI
+
+O workflow `.github/workflows/hub.yml` já vem pronto. Em todo push e pull request, ele testa o modelo de permissões, constrói a imagem pelo `Dockerfile` da raiz (que precisa servir o sistema na porta de `upstream` do `hub/hub-dev.yaml`) e roda a conformidade contra ela. Num push na `main`, registra o sistema e publica o modelo no Hub. Configure em *Settings → Secrets and variables → Actions*:
+
+| Nome | Tipo | Conteúdo |
+|------|------|----------|
+| `HUB_URL` | Variável | Endereço do Hub |
+| `HUB_REGISTRATION_KEY` | Segredo | Chave de registro emitida por um admin do Hub |
+| `HUB_INTERNAL_ADDRESS` | Variável, opcional | Substitui o endereço interno de `hub/registration.json` |
+| `HUB_RUNNER` | Variável, opcional | Runner do registro, para um Hub que só é alcançável de dentro da rede (um runner próprio) |
+| `HUB_TOOLS_VERSION` | Variável, opcional | Versão das ferramentas do Hub (padrão `main`) |
+
+Sem `HUB_URL` ou sem a chave, a CI avisa que o registro não foi feito e passa; sem `Dockerfile`, avisa que a conformidade não rodou. Os testes do próprio sistema vão em outro workflow: o `hub.yml` é atualizado com o template.
+
 ## Pipeline
 
-O pipeline do sistema roda `hub/pipeline.sh all` depois de subir o sistema para a conformidade. O registro e a publicação do modelo usam:
+Em outra CI, o pipeline do sistema roda `hub/pipeline.sh all` depois de subir o sistema para a conformidade (ou `model-test`, `conformance-image`, `register` e `publish`, nessa ordem). O registro e a publicação do modelo usam:
 
 | Variável | Conteúdo |
 |----------|----------|
