@@ -12,4 +12,4 @@
 ## 3. Documentação e publicação
 
 - [x] 3.1 Explicar o workflow no `AGENTS.md` e no `README.md` do template e em `docs/development.md`, e verificar com grep
-- [ ] 3.2 Republicar o template e sincronizar a Agenda Clínica, e verificar que a CI passa no `hub-system-template` (sem `Dockerfile`) e na Agenda (com a conformidade)
+- [x] 3.2 Republicar o template e sincronizar a Agenda Clínica, e verificar que a CI passa no `hub-system-template` (sem `Dockerfile`) e na Agenda (com a conformidade)
