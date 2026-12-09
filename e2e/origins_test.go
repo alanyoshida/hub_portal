@@ -129,6 +129,16 @@ func TestSystemOriginsAreIsolated(t *testing.T) {
 		if code, _ := carla.at(a, http.MethodPost, "/_hub/menu/notificacoes/lidas", nil, "Sec-Fetch-Site", "same-origin"); code != http.StatusOK {
 			t.Errorf("escrita no menu pela própria origem deveria passar, veio %d", code)
 		}
+		// The system's own paths too: another system is same-site. Nothing
+		// runs behind these systems, so a forwarded write answers 502.
+		for _, h := range [][]string{{"Sec-Fetch-Site", "same-site"}, {"Origin", systemURL(b)}} {
+			if code, _ := carla.at(a, http.MethodPost, "/api/itens", map[string]string{"nome": "x"}, h[0], h[1]); code != http.StatusForbidden {
+				t.Errorf("escrita num caminho do sistema com %s: %s deveria ser 403, veio %d", h[0], h[1], code)
+			}
+		}
+		if code, _ := carla.at(a, http.MethodPost, "/api/itens", map[string]string{"nome": "x"}, "Sec-Fetch-Site", "same-origin"); code == http.StatusForbidden {
+			t.Errorf("escrita da própria página do sistema deveria ser encaminhada, veio %d", code)
+		}
 	})
 
 	t.Run("endereço antigo redirecionado", func(t *testing.T) {

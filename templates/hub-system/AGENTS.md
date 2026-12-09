@@ -136,7 +136,7 @@ O Hub acrescenta a cada página do sistema uma linha que carrega o menu do Hub: 
 - Não remova, esconda nem estilize o elemento `<hub-menu>`, e não use esse nome de elemento.
 - Não reserve espaço para o menu: ele fica por cima, e a pessoa o arrasta para onde não atrapalhe.
 - Não sirva nada sob `/_hub/`: é do Hub.
-- **Origem própria**: o sistema não compartilha a origem com o Hub nem com outros sistemas, mas o menu do Hub roda na página dele, com o nome da pessoa, os sistemas dela e as notificações que cabem ali. Não sirva scripts de terceiros, e nas ações que mudam dados recuse requisições de outros sites (por exemplo, `Sec-Fetch-Site` diferente de `same-origin` e `none`).
+- **Origem própria**: o sistema não compartilha a origem com o Hub nem com outros sistemas, mas o menu do Hub roda na página dele, com o nome da pessoa, os sistemas dela e as notificações que cabem ali. Não sirva scripts de terceiros. O Hub recusa, antes de chegar ao sistema, as escritas que o navegador indica virem de outra origem (outro site ou outro sistema do Hub); recusar também no sistema (`Sec-Fetch-Site` diferente de `same-origin` e `none`) é uma defesa a mais, bem-vinda. Por isso o sistema não recebe pelo navegador formulários enviados de outros sites.
 
 A suíte verifica, na página inicial:
 

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/alanyoshida/hub_portal/internal/hubmenu"
@@ -28,6 +29,7 @@ func systemFrom(ctx context.Context) catalogEntry {
 // systemHub is the closed list of what the Hub answers under /_hub/ at a
 // system's origin: the menu, the end of the entry, and the logout. Anything
 // else there is a 404, so a system's pages reach nothing else of the Hub.
+// Writes from other origins never get here (Handler filters the whole origin).
 func (g *Gateway) systemHub() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET "+hubmenu.Path, hubmenu.Handler())
@@ -40,7 +42,7 @@ func (g *Gateway) systemHub() http.Handler {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		g.page(w, r, http.StatusNotFound, "Endereço não encontrado", "Este endereço não existe.")
 	})
-	return g.sameOrigin(g.cfg.Origins.Scheme(), mux)
+	return mux
 }
 
 // serveSystemOrigin answers every request made at a system's own origin.
@@ -229,16 +231,17 @@ func (g *Gateway) handleSystemLogout(w http.ResponseWriter, r *http.Request) {
 }
 
 // sameOrigin refuses requests that change something when the browser says
-// they come from another origin. Pipelines, which send neither header, and
-// the registration API are not affected.
-func (g *Gateway) sameOrigin(scheme string, next http.Handler) http.Handler {
+// they come from another origin, before anything else looks at them.
+// Clients that are not browsers send neither header and are not affected,
+// nor are paths under exempt (the registration API, on the Hub's host).
+func (g *Gateway) sameOrigin(scheme string, next http.Handler, exempt ...string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet, http.MethodHead, http.MethodOptions:
 		default:
-			if !strings.HasPrefix(r.URL.Path, "/api/registration/") && crossOrigin(r, scheme) {
+			if !slices.ContainsFunc(exempt, func(p string) bool { return strings.HasPrefix(r.URL.Path, p) }) && crossOrigin(r, scheme) {
 				g.page(w, r, http.StatusForbidden, "Requisição recusada",
-					"O Hub só aceita esta ação vinda das próprias páginas.")
+					"Esta ação só é aceita vinda das páginas do próprio endereço.")
 				return
 			}
 		}

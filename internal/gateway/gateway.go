@@ -108,7 +108,13 @@ func (g *Gateway) Handler() http.Handler {
 	// Pipelines authenticate with a registration key, checked by the admin.
 	hub.Handle("/api/registration/", g.forward)
 	hub.HandleFunc("/", g.dispatch)
-	hubOnly := g.sameOrigin(g.cfg.Origins.HubScheme(), hub)
+	hubOnly := g.sameOrigin(g.cfg.Origins.HubScheme(), hub, "/api/registration/")
+	// At a system's origin every write is filtered, the system's own paths
+	// included: another system, at a neighbouring address, is same-site.
+	systemOrigin := g.sameOrigin(g.cfg.Origins.Scheme(), http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		route, _ := g.cfg.Origins.RouteForHost(r.Host)
+		g.serveSystemOrigin(w, r, route)
+	}))
 
 	other := http.NewServeMux()
 	g.infra(other)
@@ -121,8 +127,8 @@ func (g *Gateway) Handler() http.Handler {
 			hubOnly.ServeHTTP(w, r)
 			return
 		}
-		if route, ok := g.cfg.Origins.RouteForHost(r.Host); ok {
-			g.serveSystemOrigin(w, r, route)
+		if _, ok := g.cfg.Origins.RouteForHost(r.Host); ok {
+			systemOrigin.ServeHTTP(w, r)
 			return
 		}
 		other.ServeHTTP(w, r)

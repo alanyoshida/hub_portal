@@ -49,7 +49,7 @@ Na origem de um sistema, o Hub atende só esta lista; qualquer outro caminho sob
 
 As notificações do menu são só as dos admins e as do próprio sistema. As de outros sistemas não chegam à origem deste: o menu recebe só a contagem delas (`unread_other_systems`) e um link para as notificações no Hub. `unread` é o total de não lidas, o mesmo número do Hub.
 
-Tudo isso também fica ao alcance do código do sistema, que roda na mesma origem: é o mínimo que o menu precisa para existir dentro da página. As escritas (`POST`) só são aceitas vindas da própria origem do sistema; uma página de outro sistema não consegue marcar notificações nem tirar a pessoa do Hub.
+Tudo isso também fica ao alcance do código do sistema, que roda na mesma origem: é o mínimo que o menu precisa para existir dentro da página. As escritas só são aceitas vindas da própria origem do sistema, aqui e em qualquer caminho do sistema: o gateway recusa com 403, antes de encaminhar, toda escrita que o navegador indica ter vindo de outra origem. Uma página de outro sistema não consegue marcar notificações, tirar a pessoa do Hub nem mudar dados do sistema em nome dela.
 
 ## No desenvolvimento
 

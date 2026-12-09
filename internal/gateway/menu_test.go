@@ -279,3 +279,50 @@ func TestHubRefusesWritesFromOtherOrigins(t *testing.T) {
 	}
 	decodePrincipal(t, h.send(http.MethodGet, "/api/me", "", apiCall, hub))
 }
+
+// TestSystemOriginRefusesWritesFromOtherOrigins: at a system's origin the
+// gateway refuses every write that comes from another origin, the system's
+// own paths included, before it reaches the system.
+func TestSystemOriginRefusesWritesFromOtherOrigins(t *testing.T) {
+	h := newHarness(t)
+	backend, calls := echoBackend(t)
+	h.liveSystem("cadastro-pets", backend.URL, map[string][]string{"veterinarios": {"pets_criar"}})
+	hub := h.login("carla", "/")
+	sys := h.enter("cadastro-pets", hub)
+	agenda := "http://agenda.sistemas.test"
+	cases := []struct {
+		name   string
+		method string
+		header http.Header
+		status int
+	}{
+		{"página de outro sistema", http.MethodPost, http.Header{"Sec-Fetch-Site": {"same-site"}}, 403},
+		{"formulário de outro site", http.MethodPost, http.Header{"Sec-Fetch-Site": {"cross-site"}}, 403},
+		{"Origin de outro sistema", http.MethodDelete, http.Header{"Origin": {agenda}}, 403},
+		{"Origin do Hub", http.MethodPatch, http.Header{"Origin": {publicURL}}, 403},
+		{"página do próprio sistema", http.MethodPost, http.Header{"Sec-Fetch-Site": {"same-origin"}, "Origin": {petsURL}}, 200},
+		{"Origin do próprio sistema", http.MethodPost, http.Header{"Origin": {petsURL}}, 200},
+		{"sem cabeçalhos de navegador", http.MethodPost, nil, 200},
+		{"leitura de outro sistema", http.MethodGet, http.Header{"Sec-Fetch-Site": {"same-site"}}, 200},
+		{"/api/registration/ é do sistema aqui", http.MethodPost, http.Header{"Sec-Fetch-Site": {"cross-site"}}, 403},
+	}
+	for _, c := range cases {
+		path := "/api/pets"
+		if strings.HasPrefix(c.name, "/api/registration/") {
+			path = "/api/registration/system"
+		}
+		hdr := http.Header{"Accept": {"application/json"}}
+		for k, v := range c.header {
+			hdr[k] = v
+		}
+		before := *calls
+		resp := h.send(c.method, petsURL+path, "{}", hdr, sys)
+		resp.Body.Close()
+		if resp.StatusCode != c.status {
+			t.Errorf("%s: esperava %d, veio %d", c.name, c.status, resp.StatusCode)
+		}
+		if reached := *calls != before; reached != (c.status == 200) {
+			t.Errorf("%s: chegou ao sistema = %v", c.name, reached)
+		}
+	}
+}
