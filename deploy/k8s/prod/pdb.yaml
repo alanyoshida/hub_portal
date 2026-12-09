@@ -1,0 +1,12 @@
+# Keeps a gateway replica up during node drains and cluster upgrades: the
+# gateway is the only way into the Hub and its systems.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: hub-gateway
+  namespace: hub
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hub-gateway

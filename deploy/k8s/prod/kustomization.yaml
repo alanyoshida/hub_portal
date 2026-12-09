@@ -1,0 +1,45 @@
+# Production: the Hub from ../base with production values. The environment
+# provides everything else (docs/development.md, "Produção"):
+#   - Secret hub/hub-secrets: database-url, oidc-client-secret, openfga-token
+#   - Secret hub/hub-signing-key: signing-key.pem (go run ./cmd/gateway genkey)
+#   - Secrets hub/hub-tls and hub/hub-sistemas-tls: certificates for the Hub's
+#     host and for the systems' wildcard host
+#   - Postgres, Keycloak (realm federating the AD) and OpenFGA with a
+#     preshared key
+# The domains are examples (.example): replace them with your own. Systems
+# go on another site than the Hub's. Pin the images to a published version:
+#   kustomize edit set image hub-gateway=ghcr.io/alanyoshida/hub-gateway:sha-<commit>
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../base
+  - pdb.yaml
+patches:
+  - path: ingress.yaml
+  - path: openfga-token.yaml
+images:
+  - name: hub-gateway
+    newName: ghcr.io/alanyoshida/hub-gateway
+    newTag: main
+  - name: hub-admin
+    newName: ghcr.io/alanyoshida/hub-admin
+    newTag: main
+configMapGenerator:
+  - name: hub-gateway
+    namespace: hub
+    literals:
+      - HUB_PUBLIC_URL=https://hub.empresa.example
+      - HUB_SYSTEMS_URL=https://{rota}.empresa-apps.example
+      - HUB_OIDC_ISSUER=https://login.empresa.example/realms/hub
+      - HUB_OIDC_CLIENT_ID=hub-gateway
+      - HUB_ADMIN_URL=http://hub-admin.hub.svc:18001
+      - HUB_OPENFGA_URL=http://openfga.openfga.svc:8080
+  - name: hub-admin
+    namespace: hub
+    literals:
+      - HUB_PUBLIC_URL=https://hub.empresa.example
+      - HUB_SYSTEMS_URL=https://{rota}.empresa-apps.example
+      - HUB_GATEWAY_JWKS_URL=http://hub-gateway.hub.svc/_hub/.well-known/jwks.json
+      - HUB_ADMIN_GROUP=hub-admins
+      - HUB_NAMESPACE=hub
+      - HUB_OPENFGA_URL=http://openfga.openfga.svc:8080

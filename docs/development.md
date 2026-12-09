@@ -113,6 +113,7 @@ As imagens saem de um único `Dockerfile`, com os alvos `gateway` e `admin` (est
 
 - `base`: namespace `hub`, gateway com duas réplicas, admin com as migrações num init container, Ingress só para o gateway e uma NetworkPolicy que deixa apenas o gateway alcançar o admin.
 - `dev`: acrescenta Postgres e Keycloak de desenvolvimento no namespace `hub-deps` e a configuração para rodar num cluster local.
+- `prod`: a base com os valores de produção, sem nenhuma dependência (veja [Produção](#produção)).
 
 Para subir tudo num cluster [kind](https://kind.sigs.k8s.io/) próprio, chamado `hub-portal`:
 
@@ -128,7 +129,37 @@ O Hub fica em `http://localhost:18300`, cada sistema em `http://<rota>.localhost
 
 Para remover o cluster, use `make kind-down`.
 
-Em produção, o banco, o Keycloak, a chave de assinatura (`hub-signing-key`) e o segredo do cliente OIDC (`hub-secrets`) vêm do ambiente; o overlay `dev` só serve para testes locais.
+O overlay `dev` só serve para testes locais.
+
+## Produção
+
+O overlay `deploy/k8s/prod` aplica o Hub com endereços `https`, TLS no Ingress, a chave do OpenFGA obrigatória e um PodDisruptionBudget que mantém uma réplica do gateway durante manutenções do cluster. Ele não sobe nada além do Hub. Copie-o para o repositório de deploy da sua organização (ou referencie-o como base remota) e troque os domínios de exemplo (`.example`) pelos seus:
+
+- `HUB_PUBLIC_URL`, o endereço do Hub, como `https://hub.empresa.com`.
+- `HUB_SYSTEMS_URL`, o endereço de cada sistema, como `https://{rota}.empresa-apps.com`, **num site diferente do do Hub**: não um subdomínio dele. Num mesmo site, a página de um sistema faz o navegador mandar os cookies do Hub e conta como `same-site`.
+- `HUB_OIDC_ISSUER`, o realm do Keycloak, e os hosts do Ingress, que precisam bater com os dois endereços acima.
+
+O ambiente fornece, no namespace `hub`:
+
+| O quê | Onde |
+|---|---|
+| URL do Postgres, segredo do cliente OIDC e chave do OpenFGA | Secret `hub-secrets`, chaves `database-url`, `oidc-client-secret` e `openfga-token` |
+| Chave de assinatura do token de identidade | Secret `hub-signing-key`, chave `signing-key.pem` (`go run ./cmd/gateway genkey`) |
+| Certificado do host do Hub | Secret TLS `hub-tls` |
+| Certificado curinga dos sistemas (`*.empresa-apps.com`) | Secret TLS `hub-sistemas-tls`; com cert-manager, o curinga exige o desafio DNS-01 |
+| DNS | o host do Hub e o curinga dos sistemas apontando para o Ingress |
+| Postgres, Keycloak (com o realm federando o AD) e OpenFGA com chave pré-compartilhada | serviços da organização; os endereços internos ficam nos ConfigMaps do overlay |
+
+As imagens `ghcr.io/alanyoshida/hub-gateway` e `hub-admin` são publicadas pelo workflow `Imagens do Hub` a cada push na `main` (tags `main` e `sha-<commit>`) e a cada tag `v*`. O overlay usa `main` só como exemplo; em produção, fixe uma versão:
+
+```bash
+cd deploy/k8s/prod
+kustomize edit set image hub-gateway=ghcr.io/alanyoshida/hub-gateway:sha-<commit> hub-admin=ghcr.io/alanyoshida/hub-admin:sha-<commit>
+```
+
+As notificações e o menu do Hub usam fluxos SSE, que ficam abertos por muito tempo: configure o controlador de Ingress para não cortar conexões ociosas em menos de alguns minutos e para não guardar as respostas em buffer.
+
+A CI renderiza o overlay a cada mudança (`go test ./deploy/...`, que precisa de `kubectl`) e falha se ele trouxer endereço `http` ou `localhost`, sistemas no mesmo site do Hub, ConfigMaps do gateway e do admin divergentes, host do Ingress sem TLS, imagem `dev` ou `latest`, recursos de `hub-deps`, ou faltar a chave do OpenFGA ou o PodDisruptionBudget. Rode o mesmo teste no seu repositório de deploy depois de trocar os valores.
 
 ## Ferramentas do contrato
 

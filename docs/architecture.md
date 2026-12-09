@@ -62,6 +62,7 @@ Toda mudança administrativa fica na auditoria, com quem fez, quando e o que mud
 
 - O navegador nunca vê o token de identidade; um `X-Hub-Identity` vindo de fora é descartado.
 - O admin e os sistemas só são alcançáveis pelo gateway (NetworkPolicy). A API de autorização (`hub-authz`) é interna ao cluster e não passa pelo Ingress.
+- Em produção (`deploy/k8s/prod`), o Hub e os sistemas ficam em `https`, os sistemas num site diferente do do Hub, com certificado curinga, e o OpenFGA exige chave. O banco, o Keycloak e o OpenFGA vêm do ambiente; o Hub não os sobe.
 - O token vale 60 segundos e só para a rota de destino.
 - Cada sistema está numa origem própria. O JavaScript de um sistema não lê a sessão do Hub nem a de outro sistema (cookies `__Host-` presos a cada endereço) e, no endereço dele, só alcança do Hub a lista fechada de `/_hub/` do menu, que mostra o que a própria pessoa já vê. O gateway recusa, antes de encaminhar, as escritas vindas de outra origem (`Sec-Fetch-Site` e `Origin`) no Hub e em todo o endereço de cada sistema, inclusive nos caminhos do próprio sistema: outro sistema, num endereço vizinho, conta como o mesmo site e seria aceito pelos cookies `SameSite=Lax`.
 - Chaves de registro e credenciais de execução aparecem uma única vez e podem ser revogadas a qualquer momento.

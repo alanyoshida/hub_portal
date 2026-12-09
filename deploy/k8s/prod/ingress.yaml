@@ -1,0 +1,37 @@
+# The Hub's host and the systems' wildcard host, both over TLS. The
+# certificates come from the environment (the wildcard one needs a DNS-01
+# challenge with cert-manager, or the organization's PKI). Whatever the
+# controller, do not cut idle connections in less than a few minutes and do
+# not buffer responses: notifications and the Hub menu are SSE streams.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hub
+  namespace: hub
+spec:
+  tls:
+    - hosts: [hub.empresa.example]
+      secretName: hub-tls
+    - hosts: ["*.empresa-apps.example"]
+      secretName: hub-sistemas-tls
+  rules:
+    - host: hub.empresa.example
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hub-gateway
+                port:
+                  name: http
+    - host: "*.empresa-apps.example"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hub-gateway
+                port:
+                  name: http

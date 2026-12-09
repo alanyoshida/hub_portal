@@ -1,0 +1,31 @@
+# In production OpenFGA requires its preshared key: without it in
+# hub-secrets, the pods do not start.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hub-gateway
+  namespace: hub
+spec:
+  template:
+    spec:
+      containers:
+        - name: gateway
+          env:
+            - name: HUB_OPENFGA_TOKEN
+              valueFrom:
+                secretKeyRef: { name: hub-secrets, key: openfga-token }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hub-admin
+  namespace: hub
+spec:
+  template:
+    spec:
+      containers:
+        - name: admin
+          env:
+            - name: HUB_OPENFGA_TOKEN
+              valueFrom:
+                secretKeyRef: { name: hub-secrets, key: openfga-token }

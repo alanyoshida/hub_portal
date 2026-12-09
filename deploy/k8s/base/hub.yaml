@@ -114,9 +114,9 @@ spec:
                 port:
                   name: http
     # Each system has its own origin, <rota>.<systems domain>
-    # (HUB_SYSTEMS_URL). Prefer a domain that is not under the Hub's own, and
-    # give it a wildcard DNS record and certificate.
-    - host: "*.sistemas.example.internal"
+    # (HUB_SYSTEMS_URL), on another site than the Hub's (not under its domain),
+    # with a wildcard DNS record and certificate. See deploy/k8s/prod.
+    - host: "*.example-apps.internal"
       http:
         paths:
           - path: /
