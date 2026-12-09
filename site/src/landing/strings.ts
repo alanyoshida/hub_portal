@@ -1,0 +1,223 @@
+// Landing page copy, in Portuguese and English. The technical documentation
+// stays in Portuguese; English links point at it with a note.
+export type Lang = 'pt' | 'en';
+
+const template = 'https://github.com/alanyoshida/hub-system-template';
+const repo = 'https://github.com/alanyoshida/hub_portal';
+
+export const strings = {
+	pt: {
+		title: 'Seu sistema não implementa login.',
+		lead: 'O Hub é a porta de entrada única dos sistemas internos. A pessoa entra uma vez pelo Keycloak, o Hub decide no OpenFGA quem entra em cada sistema e com quais permissões, e o sistema recebe a identidade num token assinado.',
+		start: 'Começar com o template',
+		docs: 'Ler a documentação',
+		docsPath: 'docs/architecture/',
+		code: 'O sistema declara as permissões como código,',
+		check: 'prova o contrato antes de cada entrega',
+		shot: 'e o grupo dono concede as permissões no portal, a grupos do AD.',
+		shotAlt: 'Tela de acesso do Cadastro de Pets: a role Atendimento com pets_criar, pets_editar e pets_ler, concedida ao grupo veterinarios',
+		stamp: 'Aprovado',
+		omitted: '… 31 verificações',
+		passed: 'Todas as 37 verificações passaram.',
+
+		protocolTitle: 'Do pipeline ao menu: o protocolo de um sistema',
+		protocolLead: 'Cada sistema entra no Hub como um pedido numerado. Cada passo tem dono, e toda decisão fica na auditoria.',
+		heads: ['Nº', 'Passo', 'No portal'],
+		steps: [
+			{
+				who: 'Pipeline do sistema',
+				title: 'Registro',
+				text: 'Um admin emite a chave de registro, que aparece uma única vez. O pipeline registra o sistema e publica o modelo de permissões.',
+				code: 'PUT /api/registration/system',
+				img: 'chaves',
+				alt: 'Tela de chaves de registro, com o formulário de emissão e as chaves emitidas',
+			},
+			{
+				who: 'Admin do Hub',
+				title: 'Aprovação',
+				text: 'O admin lê o livro de protocolo, vê o carimbo de cada pedido, aprova e indica o grupo dono, ou recusa com um motivo.',
+				img: 'aprovar',
+				alt: 'Tela de Sistemas com o painel de aprovação aberto na linha do Estoque da Farmácia',
+			},
+			{
+				who: 'Grupo dono',
+				title: 'Acesso',
+				text: 'O dono monta roles com as permissões do modelo e as concede a grupos do AD. Se o sistema usa regras por registro, emite a credencial de execução.',
+				img: 'acesso',
+				alt: 'Tela de acesso do Cadastro de Pets com roles, permissões e grupos',
+			},
+			{
+				who: 'Pessoa',
+				title: 'Entrada',
+				text: 'A pessoa vê só os sistemas em que tem role. O gateway encaminha /<rota>/ com o token de identidade; sem role, quem responde é o próprio Hub.',
+				img: 'inicio',
+				alt: 'Tela inicial da Carla com Agenda Clínica, Cadastro de Pets e Prontuário Veterinário',
+			},
+			{
+				who: 'Gateway',
+				title: 'Dentro do sistema',
+				text: 'O menu do Hub entra em cada página do sistema, com as notificações e os outros sistemas da pessoa. O sistema não escreve nada para isso.',
+				img: 'menu',
+				alt: 'Cadastro de Pets com o menu do Hub aberto, mostrando notificações e os sistemas da pessoa',
+			},
+		],
+
+		archTitle: 'Arquitetura',
+		archLead: 'Uma única entrada, dois serviços em Go e a autorização num lugar só. Os sistemas ficam em namespaces próprios e só o gateway os alcança.',
+		archAlt: 'Diagrama da arquitetura do Hub',
+		archMore: 'Arquitetura em detalhes',
+		legend: [
+			'Pessoa → gateway: telas, API e /<rota>/ por HTTPS',
+			'Gateway ↔ Keycloak: login OIDC; o Keycloak federa o AD',
+			'Gateway → admin: telas e API do Hub, com token de identidade',
+			'Gateway → sistemas: token ES256 de 60 s e o menu do Hub',
+			'Sistemas → hub-authz: regras por registro e notificações',
+			'Pipeline → gateway: registro e modelo, com a chave de registro',
+			'Gateway → OpenFGA: decisão de entrada e permissões',
+			'Admin → OpenFGA: modelos, roles e concessões',
+			'Gateway e admin → Postgres: sessões, auditoria, notificações',
+		],
+
+		kitTitle: 'O kit do contrato',
+		kitLead: 'Um time escreve o sistema na stack que quiser, inclusive com agentes de LLM, sem conhecer o Hub por dentro. O contrato está no AGENTS.md do template e a suíte de conformidade diz se ele foi cumprido.',
+		kitHeads: ['Ferramenta', 'O que faz', 'Como usar'],
+		kit: [
+			['Repositório template', 'AGENTS.md com o contrato, os arquivos do contrato e o passo de pipeline.', 'Use this template'],
+			['Hub local', 'Fica na frente do sistema em desenvolvimento, com pessoas simuladas, o modelo de permissões e o menu.', 'make dev'],
+			['Conformidade', 'Verifica o contrato com o sistema rodando: tokens recusados, permissões gerais, regras por registro e o menu.', 'make conformance'],
+			['Testes do modelo', 'Testa o modelo de permissões com o OpenFGA, antes de publicar.', 'make model-test'],
+			['Passo de pipeline', 'Testa, verifica, registra o sistema e publica o modelo.', 'hub/pipeline.sh all'],
+		],
+		kitNote: 'As ferramentas saem como imagens para amd64 e arm64 no GitHub Container Registry, ou com go install.',
+
+		moreTitle: 'Também no portal',
+		more: [
+			{ img: 'urgente', caption: 'Notificação urgente: aparece no topo até a pessoa confirmar.' },
+			{ img: 'auditoria', caption: 'Auditoria: quem mudou o quê, quando, com o valor de antes e o de depois.' },
+			{ img: 'sistemas', caption: 'Livro de protocolo: aprovados, pendentes, recusados e desativados.' },
+			{ img: 'sem-acesso', caption: 'Sem role, sem entrada: a resposta é do Hub, não do sistema.' },
+		],
+		demo: 'Telas do portal de verdade, com dados de demonstração.',
+		allScreens: 'Todas as telas',
+		allScreensPath: 'docs/portal/',
+
+		closeTitle: 'Comece um sistema',
+		closeLead: 'Crie o repositório a partir do template, suba o Hub local e passe na conformidade. O resto do caminho está no AGENTS.md.',
+		commands: [
+			['gh repo create minha-org/meu-sistema --template alanyoshida/hub-system-template --private --clone', ''],
+			['make dev', 'Hub local em http://localhost:18400'],
+			['make conformance', 'verifica o contrato'],
+		],
+		develop: 'Desenvolver o Hub',
+		developPath: 'docs/development/',
+		code_label: 'Código no GitHub',
+	},
+	en: {
+		title: 'Your system doesn’t implement login.',
+		lead: 'Hub is the single front door to your internal systems. People sign in once through Keycloak, Hub decides in OpenFGA who gets into each system and with which permissions, and the system receives the identity in a signed token.',
+		start: 'Start from the template',
+		docs: 'Read the docs (Portuguese)',
+		docsPath: 'en/docs/architecture/',
+		code: 'The system declares its permissions as code,',
+		check: 'proves the contract before every release',
+		shot: 'and the owning group grants those permissions in the portal, to AD groups.',
+		shotAlt: 'Access screen of Cadastro de Pets: the Atendimento role with pets_criar, pets_editar and pets_ler, granted to the veterinarios group',
+		stamp: 'Approved',
+		omitted: '… 31 checks',
+		passed: 'Todas as 37 verificações passaram.',
+
+		protocolTitle: 'From pipeline to menu: how a system gets in',
+		protocolLead: 'Every system enters Hub as a numbered request. Each step has an owner, and every decision lands in the audit log.',
+		heads: ['No.', 'Step', 'In the portal'],
+		steps: [
+			{
+				who: 'System pipeline',
+				title: 'Registration',
+				text: 'An admin issues a registration key, shown only once. The pipeline registers the system and publishes its permission model.',
+				code: 'PUT /api/registration/system',
+				img: 'chaves',
+				alt: 'Registration keys screen, with the issue form and the issued keys',
+			},
+			{
+				who: 'Hub admin',
+				title: 'Approval',
+				text: 'The admin reads the protocol book, sees each request’s stamp, approves it and names the owning group, or refuses it with a reason.',
+				img: 'aprovar',
+				alt: 'Systems screen with the approval panel open on the Estoque da Farmácia row',
+			},
+			{
+				who: 'Owning group',
+				title: 'Access',
+				text: 'The owner builds roles from the model’s permissions and grants them to AD groups. Systems with record-level rules get a runtime credential.',
+				img: 'acesso',
+				alt: 'Access screen of Cadastro de Pets with roles, permissions and groups',
+			},
+			{
+				who: 'Person',
+				title: 'Entry',
+				text: 'People see only the systems where they hold a role. The gateway forwards /<route>/ with the identity token; without a role, Hub itself answers.',
+				img: 'inicio',
+				alt: 'Carla’s home screen with Agenda Clínica, Cadastro de Pets and Prontuário Veterinário',
+			},
+			{
+				who: 'Gateway',
+				title: 'Inside the system',
+				text: 'The Hub menu joins every page of the system, with notifications and the person’s other systems. The system writes nothing for it.',
+				img: 'menu',
+				alt: 'Cadastro de Pets with the Hub menu open, showing notifications and the person’s systems',
+			},
+		],
+
+		archTitle: 'Architecture',
+		archLead: 'One entry point, two Go services and authorization in one place. Systems live in their own namespaces and only the gateway reaches them.',
+		archAlt: 'Hub architecture diagram',
+		archMore: 'Architecture in detail (Portuguese)',
+		legend: [
+			'Person → gateway: screens, API and /<route>/ over HTTPS',
+			'Gateway ↔ Keycloak: OIDC login; Keycloak federates AD',
+			'Gateway → admin: Hub screens and API, with identity token',
+			'Gateway → systems: 60 s ES256 token and the Hub menu',
+			'Systems → hub-authz: record-level rules and notifications',
+			'Pipeline → gateway: registration and model, with the key',
+			'Gateway → OpenFGA: entry decision and permissions',
+			'Admin → OpenFGA: models, roles and grants',
+			'Gateway and admin → Postgres: sessions, audit, notifications',
+		],
+
+		kitTitle: 'The contract kit',
+		kitLead: 'A team writes the system in any stack, LLM agents included, without knowing Hub’s internals. The contract lives in the template’s AGENTS.md, and the conformance suite tells whether it holds.',
+		kitHeads: ['Tool', 'What it does', 'How to use it'],
+		kit: [
+			['Template repository', 'AGENTS.md with the contract, the contract files and the pipeline step.', 'Use this template'],
+			['Local Hub', 'Sits in front of the system under development, with simulated people, the permission model and the menu.', 'make dev'],
+			['Conformance', 'Checks the contract against the running system: refused tokens, permissions, record-level rules and the menu.', 'make conformance'],
+			['Model tests', 'Tests the permission model with OpenFGA before publishing.', 'make model-test'],
+			['Pipeline step', 'Tests, checks, registers the system and publishes the model.', 'hub/pipeline.sh all'],
+		],
+		kitNote: 'The tools ship as amd64 and arm64 images on GitHub Container Registry, or through go install.',
+
+		moreTitle: 'Also in the portal',
+		more: [
+			{ img: 'urgente', caption: 'Urgent notification: stays on top until the person confirms it.' },
+			{ img: 'auditoria', caption: 'Audit log: who changed what, when, with before and after.' },
+			{ img: 'sistemas', caption: 'Protocol book: approved, pending, refused and disabled.' },
+			{ img: 'sem-acesso', caption: 'No role, no entry: Hub answers, not the system.' },
+		],
+		demo: 'Screens from the real portal (in Portuguese), with demonstration data.',
+		allScreens: 'All screens (Portuguese)',
+		allScreensPath: 'en/docs/portal/',
+
+		closeTitle: 'Start a system',
+		closeLead: 'Create the repository from the template, run the local Hub and pass conformance. The rest of the way is in AGENTS.md.',
+		commands: [
+			['gh repo create my-org/my-system --template alanyoshida/hub-system-template --private --clone', ''],
+			['make dev', 'local Hub at http://localhost:18400'],
+			['make conformance', 'checks the contract'],
+		],
+		develop: 'Developing Hub (Portuguese)',
+		developPath: 'en/docs/development/',
+		code_label: 'Code on GitHub',
+	},
+};
+
+export const links = { template, repo };

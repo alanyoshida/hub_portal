@@ -1,180 +1,109 @@
 # Hub
 
-Portal que centraliza identidade e acesso aos sistemas da organização. As decisões de arquitetura estão em `openspec/changes/hub-foundation/design.md`.
+[![CI](https://img.shields.io/github/actions/workflow/status/alanyoshida/hub_portal/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/alanyoshida/hub_portal/actions/workflows/ci.yml)
+[![Site](https://img.shields.io/github/actions/workflow/status/alanyoshida/hub_portal/pages.yml?branch=main&style=flat-square&label=site)](https://alanyoshida.github.io/hub_portal/)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-1f3fa6?style=flat-square)](LICENSE)
+[![Go](https://img.shields.io/github/go-mod/go-version/alanyoshida/hub_portal?style=flat-square&logo=go&logoColor=white)](go.mod)
+[![React](https://img.shields.io/badge/React-19-1d1f24?style=flat-square&logo=react)](web/package.json)
+[![Keycloak](https://img.shields.io/badge/login-Keycloak-1d1f24?style=flat-square&logo=keycloak)](https://www.keycloak.org)
+[![OpenFGA](https://img.shields.io/badge/autoriza%C3%A7%C3%A3o-OpenFGA-1d1f24?style=flat-square)](https://openfga.dev)
+[![Kubernetes](https://img.shields.io/badge/Kubernetes-kustomize-1d1f24?style=flat-square&logo=kubernetes&logoColor=white)](deploy/k8s)
 
-O Hub tem dois serviços em Go e uma aplicação web em React:
+**Seu sistema não implementa login.** O Hub é a porta de entrada única dos sistemas internos: a pessoa entra uma vez pelo Keycloak, o Hub decide no OpenFGA quem entra em cada sistema e com quais permissões, e o sistema recebe a identidade num token assinado.
 
-- **gateway**: ponto único de entrada. Faz o login pelo Keycloak, guarda a sessão e encaminha as requisições.
-- **admin**: cadastros, APIs e telas. Só aceita requisições que passaram pelo gateway.
-- **web**: aplicação React servida pelo admin.
+[Site e documentação](https://alanyoshida.github.io/hub_portal/) · [English](README.en.md) · [Repositório template](https://github.com/alanyoshida/hub-system-template)
 
-## Pré-requisitos
+![Tela de acesso de um sistema no Hub: roles com permissões do modelo, concedidas a grupos do AD](docs/assets/screens/acesso.png)
 
-- Go 1.26 ou mais recente
-- Node.js 24 ou mais recente
-- Docker com o plugin Compose
+## Contrato como código
 
-## Ambiente local
+Cada sistema declara as permissões no próprio repositório, em `hub/authz/model.fga`, e o pipeline publica o modelo no Hub. O grupo dono do sistema monta roles com essas permissões no portal e as concede a grupos do AD. Antes de cada entrega, a suíte de conformidade prova que o sistema cumpre o contrato:
 
-Suba o Postgres e o Keycloak. O comando espera os dois ficarem saudáveis:
-
-```bash
-make up
+```
+$ make conformance
+ok     responde sob /cadastro-pets/       GET /cadastro-pets/
+ok     permite o menu do Hub              GET /cadastro-pets/
+ok     recusa sem token                   GET /cadastro-pets/api/pets
+ok     recusa sem pets_ler                GET /cadastro-pets/api/pets
+ok     atende com pets_ler                GET /cadastro-pets/api/pets
+…
+Todas as 37 verificações passaram.
 ```
 
-| Serviço  | Endereço                 | Acesso                         |
-|----------|--------------------------|--------------------------------|
-| Postgres | `localhost:55432`        | usuário `hub`, senha `hub`     |
-| Keycloak | `http://localhost:18180` | console: `admin` / `admin`     |
-| OpenFGA  | `http://localhost:18380` | API HTTP, sem autenticação     |
-| Gateway  | `http://localhost:18000` | ponto de entrada do Hub        |
-| Admin    | `http://localhost:18001` | só acessado através do gateway |
+O contrato fica no [`AGENTS.md`](templates/hub-system/AGENTS.md) do template, escrito para pessoas e para agentes de LLM. Um time escreve o sistema na stack que quiser, sem conhecer o Hub por dentro.
 
-O Keycloak importa o realm `hub` de `deploy/local/keycloak/hub-realm.json`. Os usuários de teste têm a senha `dev-senha-123`:
+## Como um sistema entra no Hub
 
-| Usuário         | Grupo          | Perfil esperado no Hub     |
-|-----------------|----------------|----------------------------|
-| `ana.admin`     | `hub-admins`   | admin                      |
-| `bruno.dono`    | `time-pets`    | dono, depois de aprovado um sistema com esse grupo dono |
-| `carla.usuaria` | `veterinarios` | usuário                    |
+| Nº | Passo | Quem | O que acontece |
+|----|-------|------|----------------|
+| 0001 | Registro | Pipeline do sistema | Com a chave de registro, o pipeline registra o sistema e publica o modelo de permissões |
+| 0002 | Aprovação | Admin do Hub | O admin aprova e indica o grupo dono, ou recusa com um motivo |
+| 0003 | Acesso | Grupo dono | O dono monta roles e as concede a grupos do AD |
+| 0004 | Entrada | Pessoa | A pessoa vê só os sistemas em que tem role; o gateway encaminha `/<rota>/` com o token de identidade |
+| 0005 | Dentro do sistema | Gateway | O menu do Hub entra em cada página, com notificações e os outros sistemas da pessoa |
 
-O realm envia os grupos no claim `groups`, em formato de caminho (`/hub-admins`). A sessão no Keycloak expira após 30 minutos sem uso ou 10 horas no total, e a sessão do Hub acompanha esses limites.
+| Tela inicial | Menu do Hub dentro de um sistema |
+|---|---|
+| ![Tela inicial com os sistemas da pessoa](docs/assets/screens/inicio.png) | ![Menu do Hub aberto dentro do Cadastro de Pets](docs/assets/screens/menu.png) |
+| **Livro de protocolo dos sistemas** | **Auditoria** |
+| ![Tela de Sistemas com aprovação em linha](docs/assets/screens/aprovar.png) | ![Auditoria das mudanças administrativas](docs/assets/screens/auditoria.png) |
 
-Para parar o ambiente, use `make down`. Para apagar também os dados, `make reset`.
+As telas são do portal de verdade, com dados de demonstração. Todas estão em [Telas do portal](docs/portal.md).
 
-## Banco de dados
+## Arquitetura
 
-As migrações ficam em `internal/db/migrations` e são embutidas no binário do admin:
+![Arquitetura do Hub](docs/assets/architecture.pt.svg)
 
-```bash
-make migrate
-```
+| Nº | Ligação | O que passa |
+|----|---------|-------------|
+| 01 | Pessoa → gateway | Telas do Hub, `/api/` e `/<rota>/` de cada sistema, por HTTPS |
+| 02 | Gateway ↔ Keycloak | Login OIDC; o Keycloak federa o AD e devolve os grupos |
+| 03 | Gateway → admin | Telas e API do Hub, com o token de identidade |
+| 04 | Gateway → sistemas | `/<rota>/` com token ES256 de 60 segundos e o menu do Hub injetado |
+| 05 | Sistemas → `hub-authz` | Regras por registro, notificações e chaves públicas, com a credencial de execução |
+| 06 | Pipeline → gateway | Registro do sistema e publicação do modelo, com a chave de registro |
+| 07 | Gateway → OpenFGA | Decisão de entrada e permissões gerais |
+| 08 | Admin → OpenFGA | Modelos, roles e concessões, num store por sistema |
+| 09 | Gateway e admin → Postgres | Sessões, sistemas, roles, auditoria e notificações |
 
-O admin também aceita `migrate down` (reverte a última) e `migrate status`.
+Peças, caminhos e fronteiras de segurança em [Arquitetura](docs/architecture.md).
 
-## Configuração
+## Começar
 
-Os serviços são configurados por variáveis de ambiente e se recusam a iniciar quando falta um valor obrigatório, listando todos os que faltam. Os valores do ambiente local estão em `deploy/local/dev.env`.
-
-| Variável                 | Serviço | Obrigatória | Descrição |
-|--------------------------|---------|-------------|-----------|
-| `HUB_DATABASE_URL`       | ambos   | sim | Conexão com o Postgres |
-| `HUB_GATEWAY_ADDR`       | gateway | não (`:18000`) | Endereço em que o gateway escuta |
-| `HUB_GATEWAY_INTERNAL_ADDR` | gateway | não (`:18002`) | Endereço da API de autorização para os sistemas, fora do acesso público (veja `docs/authz-api.md`) |
-| `HUB_PUBLIC_URL`         | gateway | sim | Endereço público do Hub, usado no retorno do login |
-| `HUB_OIDC_ISSUER`        | gateway | sim | Issuer do realm no Keycloak |
-| `HUB_OIDC_DISCOVERY_URL` | gateway | não (igual ao issuer) | Endereço interno do Keycloak, quando difere do público |
-| `HUB_OIDC_CLIENT_ID`     | gateway | sim | Cliente do Hub no Keycloak |
-| `HUB_OIDC_CLIENT_SECRET` | gateway | sim | Segredo desse cliente |
-| `HUB_ADMIN_URL`          | gateway | sim | Endereço interno do admin |
-| `HUB_SIGNING_KEY_FILE`   | gateway | sim | Chave privada que assina o token de identidade |
-| `HUB_ADMIN_ADDR`         | admin   | não (`:18001`) | Endereço em que o admin escuta |
-| `HUB_GATEWAY_JWKS_URL`   | admin   | sim | Chaves públicas do gateway |
-| `HUB_ADMIN_GROUP`        | admin   | não (`hub-admins`) | Grupo cujos integrantes são admins do Hub |
-| `HUB_WEB_DIR`            | admin   | não | Pasta com a aplicação web compilada |
-| `HUB_NAMESPACE`          | admin   | não (`hub`) | Namespace do Hub no cluster; nenhum sistema pode apontar para ele |
-| `HUB_OPENFGA_URL`        | ambos   | sim | Endereço da API HTTP do OpenFGA |
-| `HUB_OPENFGA_TOKEN`      | ambos   | não | Chave pré-compartilhada do OpenFGA, quando ele exige autenticação |
-
-## Testes
-
-Os testes de integração criam um banco descartável por teste no Postgres local, então precisam de `make up`:
+Um sistema novo, a partir do template:
 
 ```bash
-make test
-```
-
-Os testes de ponta a ponta compilam e sobem o gateway e o admin com a configuração de `deploy/local/dev.env`, fazem login no Keycloak local como uma pessoa faria e param os serviços no fim:
-
-```bash
-make e2e
-```
-
-As verificações estáticas (`gofmt`, `go vet`, `actionlint` nos workflows e a validação das specs do OpenSpec) rodam com:
-
-```bash
-make lint
-```
-
-### CI
-
-O workflow [`ci.yml`](.github/workflows/ci.yml) roda a cada envio ao `main`, a cada pull request e sob demanda, com os mesmos comandos da máquina local, em jobs paralelos:
-
-| Job | O que roda |
-|-----|------------|
-| Verificações estáticas | `make lint` |
-| Aplicação web | `make web` (TypeScript e Vite) |
-| Testes Go e de ponta a ponta | `make up`, `make test` e `make e2e`; em falha, os logs do ambiente local |
-| Exemplo e template | `make example-test` |
-| Hub no kind | `scripts/kind-up.sh --no-forward`, `make kind-example` e `scripts/kind-check.sh`; em falha, o estado e os logs dos pods |
-
-O workflow [`tools.yml`](.github/workflows/tools.yml) continua publicando as ferramentas do contrato.
-
-Para rodar os serviços à mão, use `make run-admin` e `make run-gateway` em terminais separados. A chave de assinatura de desenvolvimento é gerada na primeira execução (`make keys`). O formato do token que o gateway entrega aos serviços está em `docs/identity-token.md`.
-
-## Kubernetes
-
-As imagens saem de um único `Dockerfile`, com os alvos `gateway` e `admin` (este já leva a aplicação web compilada). Os manifests ficam em `deploy/k8s`:
-
-- `base`: namespace `hub`, gateway com duas réplicas, admin com as migrações num init container, Ingress só para o gateway e uma NetworkPolicy que deixa apenas o gateway alcançar o admin.
-- `dev`: acrescenta Postgres e Keycloak de desenvolvimento no namespace `hub-deps` e a configuração para rodar num cluster local.
-
-Para subir tudo num cluster [kind](https://kind.sigs.k8s.io/) próprio, chamado `hub-portal`:
-
-```bash
-make kind-up
-```
-
-O Hub fica em `http://localhost:18300` e o Keycloak em `http://localhost:18280`, por port-forward, até você encerrar com Ctrl+C (`./scripts/kind-up.sh --no-forward` só implanta, sem port-forward). O sistema de exemplo (`examples/cadastro-pets`) é implantado com `make kind-example`. Para conferir que o admin e o exemplo só são alcançáveis pelo gateway, que uma sessão criada numa réplica vale na outra e que o exemplo funciona de ponta a ponta pelo Hub, com o cluster no ar:
-
-```bash
-./scripts/kind-check.sh
-```
-
-Para remover o cluster, use `make kind-down`.
-
-Em produção, o banco, o Keycloak, a chave de assinatura (`hub-signing-key`) e o segredo do cliente OIDC (`hub-secrets`) vêm do ambiente; o overlay `dev` só serve para testes locais.
-
-## Contrato para sistemas
-
-Os sistemas atrás do Hub, de qualquer stack, cumprem um contrato: validar o token de identidade, usar as permissões gerais que vêm nele, aplicar regras por registro pela API de autorização do Hub e servir sob o prefixo da rota.
-
-- `templates/hub-system/`: o repositório template, com o `AGENTS.md` (o contrato, para agentes de LLM e pessoas), os arquivos do contrato e o passo de pipeline. `./scripts/export-template.sh <destino>` exporta o template como um repositório git próprio.
-- `hub-dev-gateway`: o Hub local, que fica na frente do sistema em desenvolvimento.
-- `hub-conformance`: a suíte que verifica o contrato com o sistema rodando, usada no pipeline.
-- `docs/identity-token.md`, `docs/permission-model.md`, `docs/authz-api.md`, `docs/hub-menu.md` e `docs/notifications.md`: as referências. O gateway injeta o menu do Hub nas páginas dos sistemas; `docs/hub-menu.md` diz quando e o que isso exige da página.
-
-Times de fora do Hub obtêm as ferramentas sem clonar este repositório:
-
-```bash
-go install github.com/alanyoshida/hub_portal/cmd/hub-dev-gateway@main
+gh repo create minha-org/meu-sistema --template alanyoshida/hub-system-template --private --clone
 ```
 
 ```bash
-go install github.com/alanyoshida/hub_portal/cmd/hub-conformance@main
+make dev          # Hub local em http://localhost:18400, na frente do sistema
+make conformance  # verifica o contrato com o sistema rodando
 ```
 
-ou usam as imagens publicadas pelo workflow `tools.yml` a cada mudança no `main` (etiqueta `main`) e a cada tag de versão, para amd64 e arm64:
+O Hub, a partir deste repositório (Go, Node, Docker e kind):
 
 ```bash
-docker run --rm --network host -v "$PWD/hub:/hub" ghcr.io/alanyoshida/hub-dev-gateway:main -config /hub/hub-dev.yaml
+make up                     # Postgres, Keycloak e OpenFGA
+make run-admin              # e, em outro terminal, make run-gateway
 ```
-
-O template publicado em [alanyoshida/hub-system-template](https://github.com/alanyoshida/hub-system-template) já usa o que estiver instalado ou, na falta, as imagens. `./scripts/publish-template.sh` sincroniza o template publicado com `templates/hub-system`.
-
-Dentro deste repositório:
 
 ```bash
-make tools        # bin/hub-dev-gateway e bin/hub-conformance
-make tool-images  # imagens hub-dev-gateway:dev e hub-conformance:dev
+./scripts/kind-up.sh        # o Hub inteiro num cluster kind
 ```
 
-O sistema de exemplo (`examples/cadastro-pets`) usa tudo isso; `make example-test` testa o exemplo e o template com ele.
+Pré-requisitos, ambiente local, testes, CI e implantação em [Desenvolvimento](docs/development.md).
 
-## Compilação
+## Documentação
 
-```bash
-make build
-```
+| Para | Leia |
+|------|------|
+| Entender o Hub | [Arquitetura](docs/architecture.md) · [Telas do portal](docs/portal.md) |
+| Times de sistemas | [O contrato (AGENTS.md)](templates/hub-system/AGENTS.md) · [Arquivos do contrato](docs/contract-files.md) · [Modelo de permissões](docs/permission-model.md) · [Token de identidade](docs/identity-token.md) · [API de autorização](docs/authz-api.md) · [API de registro](docs/registration-api.md) · [Menu do Hub](docs/hub-menu.md) · [Notificações](docs/notifications.md) |
+| Desenvolver o Hub | [Desenvolvimento](docs/development.md) |
 
-Gera `bin/gateway`, `bin/admin` e `web/dist`.
+O site de documentação ([alanyoshida.github.io/hub_portal](https://alanyoshida.github.io/hub_portal/)) é gerado a partir destes mesmos arquivos.
+
+## Licença
+
+[MIT](LICENSE).

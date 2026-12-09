@@ -1,0 +1,22 @@
+{
+  "name": "hub-site",
+  "type": "module",
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "npm run sync && astro dev",
+    "start": "astro dev",
+    "build": "npm run sync && astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "sync": "node scripts/sync-docs.mjs",
+    "architecture": "node scripts/architecture.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.3.6",
+    "sharp": "^0.35.3"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

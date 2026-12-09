@@ -1,0 +1,132 @@
+/* The Hub's design system (DESIGN.md) applied to Starlight: office paper,
+   carbon ink, hairline rules, one pen blue for what can be acted on, and
+   stamp inks only for state. Dark mode is the same paper turned to carbon. */
+
+:root {
+	--sl-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Liberation Sans', sans-serif;
+	--sl-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'JetBrains Mono', 'Liberation Mono', Menlo, monospace;
+	--sl-text-h1: 2.25rem;
+	--sl-text-h2: 1.5rem;
+	--sl-text-h3: 1.1875rem;
+	--sl-nav-height: 4rem;
+	--sl-content-width: 46rem;
+
+	/* Carbon: dark is the default palette Starlight starts from. */
+	--hub-paper: #15171b;
+	--hub-raised: #1c1f24;
+	--hub-sunk: #101215;
+	--hub-ink: #eceee8;
+	--hub-ink-2: #c3c6bf;
+	--hub-ink-3: #9a9ea6;
+	--hub-rule: #2c3036;
+	--hub-rule-strong: #5b6069;
+	--hub-pen: #9db0f5;
+	--hub-pen-strong: #c3cefa;
+	--hub-pen-tint: #1f2a4d;
+	--hub-stamp: #b7a3ec;
+	--hub-stamp-red: #f08a80;
+
+	--sl-color-white: var(--hub-ink);
+	--sl-color-gray-1: #dcdfd8;
+	--sl-color-gray-2: var(--hub-ink-2);
+	--sl-color-gray-3: var(--hub-ink-3);
+	--sl-color-gray-4: #6c7079;
+	--sl-color-gray-5: var(--hub-rule);
+	--sl-color-gray-6: var(--hub-raised);
+	--sl-color-black: var(--hub-paper);
+	--sl-color-accent-low: var(--hub-pen-tint);
+	--sl-color-accent: #6f87e6;
+	--sl-color-accent-high: var(--hub-pen);
+	--sl-color-text-accent: var(--hub-pen);
+	--sl-color-bg-nav: var(--hub-paper);
+	--sl-color-bg-sidebar: var(--hub-paper);
+	--sl-color-hairline: var(--hub-rule);
+	--sl-color-hairline-light: var(--hub-rule);
+	--sl-color-hairline-shade: var(--hub-ink);
+}
+
+:root[data-theme='light'] {
+	--hub-paper: #f2f3ef;
+	--hub-raised: #fbfbf9;
+	--hub-sunk: #e7e9e3;
+	--hub-ink: #1d1f24;
+	--hub-ink-2: #474b54;
+	--hub-ink-3: #62666f;
+	--hub-rule: #d3d6cf;
+	--hub-rule-strong: #8f939b;
+	--hub-pen: #1f3fa6;
+	--hub-pen-strong: #172f80;
+	--hub-pen-tint: #e4e8f6;
+	--hub-stamp: #5b3fa0;
+	--hub-stamp-red: #b3261e;
+
+	--sl-color-white: var(--hub-ink);
+	--sl-color-gray-1: #2b2e34;
+	--sl-color-gray-2: var(--hub-ink-2);
+	--sl-color-gray-3: var(--hub-ink-3);
+	--sl-color-gray-4: var(--hub-rule-strong);
+	--sl-color-gray-5: var(--hub-rule);
+	--sl-color-gray-6: var(--hub-raised);
+	--sl-color-gray-7: var(--hub-sunk);
+	--sl-color-black: var(--hub-paper);
+	--sl-color-accent-low: var(--hub-pen-tint);
+	--sl-color-accent: var(--hub-pen);
+	--sl-color-accent-high: var(--hub-pen-strong);
+	--sl-color-text-accent: var(--hub-pen);
+	--sl-color-bg-nav: var(--hub-paper);
+	--sl-color-bg-sidebar: var(--hub-paper);
+	--sl-color-bg-inline-code: var(--hub-sunk);
+	--sl-color-hairline: var(--hub-rule);
+	--sl-color-hairline-light: var(--hub-rule);
+	--sl-color-hairline-shade: var(--hub-ink);
+}
+
+::selection { background: var(--hub-pen-tint); color: var(--hub-ink); }
+html { caret-color: var(--hub-pen); accent-color: var(--hub-pen); }
+
+/* Top bar: the portal's, resting on a 2px carbon rule. */
+.header { border-bottom: 2px solid var(--hub-ink) !important; }
+.site-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--hub-ink); }
+.site-title:hover { color: var(--hub-ink); }
+
+/* Flat, near-square: no shadows, 2px corners. */
+:root { --sl-shadow-sm: none; --sl-shadow-md: none; --sl-shadow-lg: none; }
+.sl-markdown-content :is(img, picture img) { border: 1px solid var(--hub-rule-strong); border-radius: 2px; }
+
+/* Current place in the sidebar, as in the portal's navigation. */
+.sidebar-content a[aria-current='page'] {
+	background: transparent;
+	color: var(--hub-pen);
+	font-weight: 600;
+	box-shadow: inset 3px 0 0 var(--hub-pen);
+	border-radius: 0;
+}
+.sidebar-content a:hover { color: var(--hub-pen); }
+
+/* Links underlined, pen blue. */
+.sl-markdown-content a:not(:where(.not-content *)) {
+	color: var(--hub-pen);
+	text-underline-offset: 0.18em;
+	text-decoration-thickness: 1px;
+}
+.sl-markdown-content a:not(:where(.not-content *)):hover { color: var(--hub-pen-strong); text-decoration-thickness: 2px; }
+
+/* Tables read like the protocol table. */
+.sl-markdown-content table { font-size: 0.9375rem; }
+.sl-markdown-content th {
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--hub-ink-2);
+	border-bottom: 1px solid var(--hub-ink);
+	background: transparent;
+}
+.sl-markdown-content :is(th, td) { border-inline: 0; }
+.sl-markdown-content code { font-variant-numeric: tabular-nums; border-radius: 2px; }
+
+:focus-visible { outline: 2px solid var(--hub-pen); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+	* { animation: none !important; transition: none !important; }
+}

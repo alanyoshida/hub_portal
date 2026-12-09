@@ -1,0 +1,206 @@
+---
+// Replaces Starlight's hero on the landing pages: the contract as the
+// product. The permission model and the conformance run sit beside the
+// portal screen they turn into.
+import { Image } from 'astro:assets';
+import { strings, links, type Lang } from '../landing/strings';
+import roles from '../assets/hub/screens/acesso-roles.png';
+
+const lang: Lang = Astro.locals.starlightRoute.locale === 'en' ? 'en' : 'pt';
+const t = strings[lang];
+const base = import.meta.env.BASE_URL;
+
+const model = [
+	['kw', 'module'], [' cadastro-pets\n\n'],
+	['kw', 'extend type'], [' system\n  '], ['kw', 'relations'], ['\n'],
+	['    '], ['kw', 'define'], [' '], ['perm', 'pets_ler'], [': [role#assignee]\n'],
+	['    '], ['kw', 'define'], [' '], ['perm', 'pets_criar'], [': [role#assignee]\n'],
+	['    '], ['kw', 'define'], [' '], ['perm', 'pets_editar'], [': [role#assignee]\n'],
+	['    '], ['kw', 'define'], [' '], ['perm', 'pets_excluir'], [': [role#assignee]\n\n'],
+	['kw', 'type'], [' pet\n  '], ['kw', 'relations'], ['\n'],
+	['    '], ['kw', 'define'], [' clinic: [clinic]\n'],
+	['    '], ['kw', 'define'], [' editor: member from clinic'],
+] as const;
+
+const run = [
+	['responde sob /cadastro-pets/', 'GET /cadastro-pets/'],
+	['permite o menu do Hub', 'GET /cadastro-pets/'],
+	['recusa sem token', 'GET /cadastro-pets/api/pets'],
+	['recusa sem pets_ler', 'GET /cadastro-pets/api/pets'],
+	['atende com pets_ler', 'GET /cadastro-pets/api/pets'],
+];
+---
+
+<section class="hero-hub not-content" aria-labelledby="_top">
+	<div class="intro">
+		<h1 id="_top">{t.title}</h1>
+		<div class="lead-row">
+			<p class="lead">{t.lead}</p>
+			<div class="actions">
+				<a class="btn primary" href={links.template}>{t.start}</a>
+				<a class="btn ghost" href={base + t.docsPath}>{t.docs}</a>
+			</div>
+		</div>
+	</div>
+
+	<div class="contract">
+		<div class="files">
+			<p class="caption">{t.code}</p>
+			<figure class="file">
+				<figcaption><span class="path">hub/authz/model.fga</span></figcaption>
+				<pre><code>{model.map((part) => (part.length === 2 ? <span class={part[0]}>{part[1]}</span> : part[0]))}</code></pre>
+			</figure>
+			<p class="caption">{t.check}</p>
+			<figure class="file terminal">
+				<figcaption><span class="path">$ make conformance</span></figcaption>
+				<pre><code>{run.map(([name, path]) => (
+					<span class="line"><span class="ok">ok</span>{'     ' + name.padEnd(29)}<span class="dim">{path}</span>{'\n'}</span>
+				))}<span class="dim">{t.omitted + '\n'}</span><span class="line"><span class="ok">ok</span>{'     ' + 'atende com pets_excluir'.padEnd(29)}<span class="dim">DELETE /cadastro-pets/api/pets/3</span>{'\n\n'}</span><strong>{t.passed}</strong></code></pre>
+			</figure>
+		</div>
+		<figure class="sheet">
+			<p class="caption">{t.shot}</p>
+			<div class="frame">
+				<Image src={roles} alt={t.shotAlt} widths={[640, 960, 1280, 2080]} sizes="(min-width: 1100px) 680px, 100vw" loading="eager" fetchpriority="high" />
+				<span class="stamp" aria-hidden="true">{t.stamp}</span>
+			</div>
+		</figure>
+	</div>
+</section>
+
+<style>
+	.hero-hub {
+		--gap: 2rem;
+		padding-block: 2.5rem 1rem;
+	}
+	h1 {
+		font-size: clamp(2.25rem, 4.6vw, 4rem);
+		font-weight: 800;
+		line-height: 1.02;
+		letter-spacing: -0.035em;
+		color: var(--hub-ink);
+		max-width: 18ch;
+		margin: 0;
+		text-wrap: balance;
+	}
+	.lead-row {
+		display: grid;
+		grid-template-columns: minmax(0, 62ch) auto;
+		gap: 1.5rem 3rem;
+		align-items: end;
+		justify-content: space-between;
+		margin-top: 1.5rem;
+	}
+	.lead {
+		font-size: 1.125rem;
+		line-height: 1.55;
+		color: var(--hub-ink-2);
+		margin: 0;
+	}
+	.actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 1.25rem;
+		border-radius: 2px;
+		font-weight: 600;
+		text-decoration: none;
+		border: 1px solid var(--hub-pen);
+		transition: background-color 120ms, color 120ms;
+		white-space: nowrap;
+	}
+	.btn.primary { background: var(--hub-pen); color: var(--hub-paper); }
+	.btn.primary:hover { background: var(--hub-pen-strong); border-color: var(--hub-pen-strong); }
+	.btn.ghost { color: var(--hub-pen); }
+	.btn.ghost:hover { background: var(--hub-pen-tint); color: var(--hub-pen-strong); }
+
+	.contract {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--gap);
+		margin-top: 2.5rem;
+		padding-top: 2rem;
+		border-top: 2px solid var(--hub-ink);
+	}
+	.caption {
+		margin: 0 0 0.5rem;
+		font-size: 0.9375rem;
+		font-weight: 600;
+		color: var(--hub-ink);
+	}
+	.file + .caption { margin-top: 1.25rem; }
+	.file {
+		margin: 0;
+		border: 1px solid var(--hub-rule-strong);
+		border-radius: 2px;
+		background: var(--hub-raised);
+	}
+	.file figcaption {
+		padding: 0.5rem 1rem;
+		border-bottom: 1px solid var(--hub-rule);
+		font-family: var(--sl-font-mono);
+		font-size: 0.8125rem;
+		color: var(--hub-ink-2);
+	}
+	.file pre {
+		margin: 0;
+		padding: 0.875rem 1rem 1rem;
+		overflow-x: auto;
+		font-family: var(--sl-font-mono);
+		font-size: 0.8125rem;
+		line-height: 1.6;
+		color: var(--hub-ink);
+		background: transparent;
+		border: 0;
+		font-variant-numeric: tabular-nums;
+	}
+	.kw { color: var(--hub-ink-3); }
+	.perm { font-weight: 700; background: var(--hub-sunk); box-shadow: 0 0 0 2px var(--hub-sunk); }
+	.terminal pre { font-size: 0.75rem; }
+	.ok { font-weight: 700; }
+	.dim { color: var(--hub-ink-3); }
+
+	.files, .sheet { min-width: 0; }
+	.sheet { margin: 0; }
+	.frame { position: relative; }
+	.frame :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+		border: 1px solid var(--hub-rule-strong);
+		border-radius: 2px;
+	}
+	.stamp {
+		position: absolute;
+		right: 1.5rem;
+		bottom: 1.5rem;
+		padding: 0.35rem 1rem 0.25rem;
+		font-size: 1.125rem;
+		font-weight: 800;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--hub-stamp);
+		border: 4px double var(--hub-stamp);
+		border-radius: 3px;
+		background: color-mix(in srgb, var(--hub-paper) 70%, transparent);
+		transform: rotate(-4deg);
+		opacity: 0.9;
+		animation: press 420ms cubic-bezier(0.16, 1, 0.3, 1) 700ms both;
+	}
+	@keyframes press {
+		0% { transform: rotate(-9deg) scale(1.6); filter: blur(3px); opacity: 0; }
+		70% { transform: rotate(-4deg) scale(0.96); filter: blur(0); opacity: 0.9; }
+		100% { transform: rotate(-4deg) scale(1); opacity: 0.9; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.stamp { animation: none; }
+	}
+
+	@media (max-width: 72rem) {
+		.lead-row { grid-template-columns: 1fr; }
+	}
+	@media (max-width: 56rem) {
+		.contract { grid-template-columns: minmax(0, 1fr); }
+	}
+</style>

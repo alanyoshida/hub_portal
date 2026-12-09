@@ -1,0 +1,271 @@
+---
+// The landing page body after the hero: the protocol a system goes through,
+// the architecture, the contract kit, more screens and how to start.
+import { Image } from 'astro:assets';
+import { strings, links, type Lang } from '../landing/strings';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = strings[lang];
+const base = import.meta.env.BASE_URL;
+
+const screens = import.meta.glob<{ default: ImageMetadata }>('../assets/hub/screens/*.png', { eager: true });
+const screen = (name: string) => screens[`../assets/hub/screens/${name}.png`].default;
+const diagrams = import.meta.glob<{ default: ImageMetadata }>('../assets/hub/architecture.*.svg', { eager: true });
+const diagram = diagrams[`../assets/hub/architecture.${lang}.svg`].default;
+const no = (i: number) => String(i + 1).padStart(4, '0');
+---
+
+<div class="landing not-content">
+	<section aria-labelledby="protocolo">
+		<header class="section-head">
+			<h2 id="protocolo">{t.protocolTitle}</h2>
+			<p>{t.protocolLead}</p>
+		</header>
+		<ol class="protocol">
+			{t.steps.map((step, i) => (
+				<li class="step">
+					<div class="step-text">
+						<span class="no">{no(i)}</span>
+						<div>
+							<p class="who">{step.who}</p>
+							<h3>{step.title}</h3>
+							<p>{step.text}</p>
+							{step.code && <code class="call">{step.code}</code>}
+						</div>
+					</div>
+					<figure class="shot">
+						<Image src={screen(step.img)} alt={step.alt} widths={[640, 960, 1440]} sizes="(min-width: 1100px) 720px, 100vw" />
+					</figure>
+				</li>
+			))}
+		</ol>
+		<p class="demo">{t.demo}</p>
+	</section>
+
+	<section aria-labelledby="arquitetura">
+		<header class="section-head">
+			<h2 id="arquitetura">{t.archTitle}</h2>
+			<p>{t.archLead}</p>
+		</header>
+		<figure class="diagram">
+			<img src={diagram.src} width={diagram.width} height={diagram.height} alt={t.archAlt} loading="lazy" />
+		</figure>
+		<ol class="legend">
+			{t.legend.map((line, i) => <li><span class="mark">{String(i + 1).padStart(2, '0')}</span>{line}</li>)}
+		</ol>
+		<p><a class="more" href={base + (lang === 'en' ? 'en/' : '') + 'docs/architecture/'}>{t.archMore} →</a></p>
+	</section>
+
+	<section aria-labelledby="kit">
+		<header class="section-head">
+			<h2 id="kit">{t.kitTitle}</h2>
+			<p>{t.kitLead}</p>
+		</header>
+		<div class="table-wrap">
+			<table>
+				<thead><tr>{t.kitHeads.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+				<tbody>
+					{t.kit.map(([tool, what, how], i) => (
+						<tr>
+							<th scope="row">{i === 0 ? <a href={links.template}>{tool}</a> : tool}</th>
+							<td>{what}</td>
+							<td><code>{how}</code></td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+		<p class="note">{t.kitNote}</p>
+	</section>
+
+	<section aria-labelledby="mais">
+		<header class="section-head">
+			<h2 id="mais">{t.moreTitle}</h2>
+		</header>
+		<div class="gallery">
+			{t.more.map((item) => (
+				<figure>
+					<Image src={screen(item.img)} alt={item.caption} widths={[480, 720, 1080]} sizes="(min-width: 900px) 520px, 100vw" />
+					<figcaption>{item.caption}</figcaption>
+				</figure>
+			))}
+		</div>
+		<p><a class="more" href={base + t.allScreensPath}>{t.allScreens} →</a></p>
+	</section>
+
+	<section class="close" aria-labelledby="comece">
+		<h2 id="comece">{t.closeTitle}</h2>
+		<p>{t.closeLead}</p>
+		<pre class="commands"><code>{t.commands.map(([cmd, note]) => (
+			<span class="cmd"><span class="prompt">$ </span>{cmd}{note && <span class="dim">{'  # ' + note}</span>}{'\n'}</span>
+		))}</code></pre>
+		<div class="actions">
+			<a class="btn primary" href={links.template}>{t.start}</a>
+			<a class="btn ghost" href={base + t.developPath}>{t.develop}</a>
+			<a class="btn ghost" href={links.repo}>{t.code_label}</a>
+		</div>
+	</section>
+</div>
+
+<style>
+	.landing { display: grid; gap: 5rem; padding-block: 3rem 2rem; }
+	section { min-width: 0; }
+	.section-head { max-width: 62ch; margin-bottom: 2rem; }
+	h2 {
+		margin: 0;
+		font-size: clamp(1.6rem, 2.6vw, 2.25rem);
+		font-weight: 800;
+		letter-spacing: -0.025em;
+		line-height: 1.1;
+		color: var(--hub-ink);
+		text-wrap: balance;
+	}
+	.section-head p { margin: 0.75rem 0 0; color: var(--hub-ink-2); font-size: 1.0625rem; line-height: 1.55; }
+
+	.protocol { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--hub-ink); }
+	.step {
+		display: grid;
+		grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+		gap: 2.5rem;
+		padding-block: 2rem;
+		border-bottom: 1px solid var(--hub-rule);
+		align-items: start;
+	}
+	.step-text { display: grid; grid-template-columns: 4.5rem 1fr; gap: 1rem; }
+	.no {
+		font-family: var(--sl-font-mono);
+		font-size: 0.9375rem;
+		font-weight: 700;
+		color: var(--hub-ink-3);
+		font-variant-numeric: tabular-nums;
+		padding-top: 0.2rem;
+	}
+	.who {
+		margin: 0;
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--hub-ink-3);
+	}
+	h3 { margin: 0.25rem 0 0.5rem; font-size: 1.375rem; font-weight: 750; letter-spacing: -0.015em; color: var(--hub-ink); }
+	.step-text p:not(.who) { margin: 0; color: var(--hub-ink-2); line-height: 1.55; }
+	.call {
+		display: inline-block;
+		margin-top: 0.875rem;
+		padding: 0.25rem 0.5rem;
+		font-family: var(--sl-font-mono);
+		font-size: 0.8125rem;
+		background: var(--hub-sunk);
+		border-radius: 2px;
+	}
+	.shot { margin: 0; }
+	.shot :global(img), .gallery :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+		border: 1px solid var(--hub-rule-strong);
+		border-radius: 2px;
+	}
+	.demo, .note { margin: 1rem 0 0; font-size: 0.875rem; color: var(--hub-ink-3); }
+
+	.diagram {
+		margin: 0;
+		padding: 1rem;
+		background: #f2f3ef;
+		border: 1px solid var(--hub-rule-strong);
+		border-radius: 2px;
+	}
+	.diagram img { display: block; width: 100%; height: auto; }
+	.legend {
+		list-style: none;
+		margin: 1.5rem 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+		gap: 0.625rem 2rem;
+		font-size: 0.9375rem;
+		color: var(--hub-ink-2);
+	}
+	.legend li { display: flex; gap: 0.75rem; align-items: baseline; }
+	.mark {
+		flex: none;
+		display: inline-grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.375rem;
+		font-family: var(--sl-font-mono);
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: var(--hub-paper);
+		background: var(--hub-ink);
+		border-radius: 2px;
+	}
+	.more { color: var(--hub-pen); font-weight: 600; text-underline-offset: 0.18em; }
+	.more:hover { color: var(--hub-pen-strong); }
+	section > p:last-child { margin: 1.5rem 0 0; }
+
+	.table-wrap { overflow-x: auto; border-top: 2px solid var(--hub-ink); }
+	table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+	thead th {
+		text-align: left;
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--hub-ink-2);
+		padding: 0.75rem 1rem 0.75rem 0;
+		border-bottom: 1px solid var(--hub-ink);
+	}
+	tbody th, td { padding: 1rem 1rem 1rem 0; border-bottom: 1px solid var(--hub-rule); vertical-align: top; text-align: left; }
+	tbody th { font-weight: 700; color: var(--hub-ink); white-space: nowrap; }
+	tbody th a { color: var(--hub-pen); text-underline-offset: 0.18em; }
+	td { color: var(--hub-ink-2); line-height: 1.5; }
+	td code { font-family: var(--sl-font-mono); font-size: 0.8125rem; white-space: nowrap; background: var(--hub-sunk); padding: 0.15rem 0.4rem; border-radius: 2px; }
+
+	.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+	.gallery figure { margin: 0; }
+	.gallery figcaption { margin-top: 0.75rem; font-size: 0.9375rem; color: var(--hub-ink-2); }
+
+	.close { border-top: 2px solid var(--hub-ink); padding-top: 2.5rem; }
+	.close > p { max-width: 62ch; color: var(--hub-ink-2); font-size: 1.0625rem; margin: 0.75rem 0 1.5rem; }
+	.commands {
+		margin: 0;
+		padding: 1.25rem 1.5rem;
+		overflow-x: auto;
+		font-family: var(--sl-font-mono);
+		font-size: 0.875rem;
+		line-height: 1.8;
+		background: var(--hub-raised);
+		border: 1px solid var(--hub-rule-strong);
+		border-radius: 2px;
+		color: var(--hub-ink);
+	}
+	.prompt, .dim { color: var(--hub-ink-3); }
+	.actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem; }
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 1.25rem;
+		border-radius: 2px;
+		font-weight: 600;
+		text-decoration: none;
+		border: 1px solid var(--hub-pen);
+		transition: background-color 120ms, color 120ms;
+	}
+	.btn.primary { background: var(--hub-pen); color: var(--hub-paper); }
+	.btn.primary:hover { background: var(--hub-pen-strong); border-color: var(--hub-pen-strong); }
+	.btn.ghost { color: var(--hub-pen); }
+	.btn.ghost:hover { background: var(--hub-pen-tint); color: var(--hub-pen-strong); }
+
+	@media (max-width: 56rem) {
+		.step { grid-template-columns: 1fr; gap: 1.25rem; }
+		.gallery { grid-template-columns: 1fr; }
+		.landing { gap: 3.5rem; }
+	}
+	@media (max-width: 30rem) {
+		.step-text { grid-template-columns: 1fr; gap: 0.5rem; }
+	}
+</style>
